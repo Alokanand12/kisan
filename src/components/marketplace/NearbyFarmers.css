@@ -1,0 +1,200 @@
+/* KisanSetu Premium Nearby Farmers Section - Glassmorphism Design */
+
+.nearby-farmers-section {
+  margin-top: var(--space-10);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-border);
+  animation: fadeInUp 0.4s ease-out;
+}
+
+.nearby-farmers-section h2 {
+  font-size: clamp(1.25rem, 2.2vw, var(--font-size-2xl));
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  margin-bottom: var(--space-5);
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-6);
+}
+
+.view-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-base) ease-out;
+}
+
+.view-all-btn:hover {
+  color: var(--color-accent);
+  transform: translateY(-2px);
+}
+
+.farmers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-5);
+}
+
+.farmer-mini-card {
+  background: var(--color-white);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: transform var(--transition-base) ease-out, box-shadow var(--transition-base) ease-out;
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.farmer-mini-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-2xl);
+}
+
+.farmer-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.farmer-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--gradient-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-white);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-lg);
+}
+
+.farmer-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.farmer-info h4 {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0 0 0.25rem 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.farmer-location {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin: 0 0 0.5rem 0;
+}
+
+.farmer-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.star-filled {
+  color: var(--color-accent);
+  width: 16px;
+  height: 16px;
+}
+
+.location-match-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: none;
+  border: 1.5px solid var(--color-primary);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-base) ease-out;
+}
+
+.location-match-btn:hover {
+  background: var(--gradient-primary);
+  color: var(--color-white);
+}
+
+.farmer-stats {
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  display: flex;
+  justify-content: space-between;
+}
+
+.farmer-stats .products-count {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary);
+}
+
+.empty-nearby-farmers {
+  text-align: center;
+  padding: var(--space-8) var(--space-4);
+  color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  margin: 2rem 0;
+}
+
+.empty-nearby-farmers h3 {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  margin-bottom: var(--space-4);
+}
+
+.subtext {
+  font-size: var(--font-size-base);
+  margin-top: 0;
+}
+
+.nearby-section {
+  margin-top: var(--space-10);
+  padding: 0 var(--space-2);
+}
+
+@media (max-width: 768px) {
+  .farmers-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .farmer-header {
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+    padding: var(--space-5);
+  }
+
+  .location-match-btn {
+    align-self: flex-start;
+  }
+
+  .farmer-stats {
+    flex-direction: column;
+    gap: 0.25rem;
+    text-align: center;
+  }
+}

@@ -1,16 +1,29 @@
 :root {
-  /* Color Palette - Glassmorphism */
-  --color-primary: #123D2B;
-  --color-secondary: #1F6B45;
-  --color-light-green: #B9E8C8;
-  --color-bg: #F5F5EC;
-  --color-white: #FFFFFF;
-  --color-accent: #F0A23A;
-  --color-text-primary: #20392C;
-  --color-text-secondary: #5A6B66;
+  /* KisanSetu Premium Design System - Brand Colors */
+  --color-primary: #174D32;    /* Forest Green - Primary */
+  --color-secondary: #2E7D50;   /* Primary Green - Secondary */
+  --color-deep-green: #123D2B; /* Deep Green - Dark/Limit */
+  --color-cream: #F4F3E8;      /* Cream - Background */
+  --color-white: #FFFFFF;     /* White - Text/Background */
+  --color-accent: #E9A23B;    /* Accent Orange - Highlights */
+
+  /* Text Colors */
+  --color-text-primary: #26382B;  /* Main Text */
+  --color-text-secondary: #6B786D; /* Secondary Text */
+  --color-text-muted: #8A9B8F;
+
+  /* Legacy aliases for backward compatibility */
+  --color-bg: #F4F3E8;
+  --color-background: var(--color-bg);
+  --color-card: #FFFFFF;
+  --color-light-green: #E8F5E9;
   --color-border: #D0D8D1;
   --color-error: #DC4545;
   --color-success: #25834D;
+
+  /* Component Colors */
+  --color-warning: #F5A623;
+  --color-info: #3B82F6;
 
   /* Typography */
   --font-family-base: 'Inter', 'Noto Sans Devanagari', 'Noto Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -50,16 +63,29 @@
   --radius-xl: 16px;
   --radius-full: 9999px;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.1);
+  /* Shadows - Premium Glassmorphism */
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-glass: 0 4px 14px rgba(255, 255, 255, 0.3), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --shadow-button: 0 2px 6px rgba(18, 61, 43, 0.15), 0 1px 3px rgba(0, 0, 0, 0.1);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+
+  /* Glassmorphism Gradients */
+  --gradient-primary: linear-gradient(135deg, #174D32 0%, #2E7D50 100%);
+  --gradient-secondary: linear-gradient(135deg, #2E7D50 0%, #4CAF4D 100%);
+  --gradient-cream: linear-gradient(135deg, #F4F3E8 0%, #FFFFFF 100%);
+  --gradient-accent: linear-gradient(135deg, #E9A23B 0%, #F5B85A 100%);
+  --gradient-success: linear-gradient(135deg, #25834D 0%, #4CAF4D 100%);
 
   /* Container Widths */
   --container-sm: 640px;
   --container-md: 768px;
   --container-lg: 1024px;
   --container-xl: 1280px;
+  --container-2xl: 1400px;
 
   /* Transitions */
   --transition-fast: 150ms ease;

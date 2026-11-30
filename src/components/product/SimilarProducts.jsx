@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
-import { ChevronRight, Heart, ShoppingCartPlus } from 'lucide-react';
+import { Heart, ShoppingCartPlus } from 'lucide-react';
 import { useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { ProductContext } from '../../context/ProductContext';
 import { CartContext } from '../../context/CartContext';
 import { WishlistContext } from '../../context/WishlistContext';
 import { NotificationContext } from '../../context/NotificationContext';
+import { applyProductImageFallback } from '../../utils/productImageFallback';
 import './SimilarProducts.css';
 
 const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
@@ -39,10 +40,12 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
     const cartItem = {
       id: product.id,
       name: product.name,
-      price: product.pricePerKg,
+      price: product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0,
       quantity: 1,
       farmerName: product.farmerName,
       image: product.image,
+      unit: product.unit || 'kg',
+      stock: product.quantity ?? product.stock ?? 120,
     };
 
     setCartItems(prev => [...prev, cartItem]);
@@ -100,6 +103,8 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
                   src={product.image}
                   alt={product.name}
                   className="similar-image"
+                  loading="lazy"
+                  onError={(event) => applyProductImageFallback(event, product.category, product.name)}
                 />
                 <button
                   className="similar-wishlist"
@@ -126,7 +131,9 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
                   {product.farmerName}
                 </p>
                 <div className="similar-footer">
-                  <span className="similar-price">₹{product.pricePerKg}/kg</span>
+                  <span className="similar-price">
+                    ₹{product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0}/{product.unit || 'kg'}
+                  </span>
                   <span className="similar-location">{product.location}</span>
                 </div>
               </div>
@@ -140,7 +147,7 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
                 handleAddToCart(product);
               }}
             >
-              <CartPlus size={16} /> Add to Cart
+              <ShoppingCartPlus size={16} /> Add to Cart
             </button>
           </motion.article>
         ))}

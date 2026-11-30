@@ -1,0 +1,215 @@
+/* KisanSetu Premium Product Card - Matches Marketplace.css design system */
+
+.product-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--transition-base) ease-out, box-shadow var(--transition-base) ease-out;
+  animation: fadeIn 0.4s ease-out backwards;
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-2xl);
+}
+
+.product-image-wrapper {
+  position: relative;
+  height: 220px;
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.product-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-base) ease-out;
+}
+
+.product-card:hover .product-image {
+  transform: scale(1.08);
+}
+
+.product-quick-actions {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+  opacity: 0;
+  transition: opacity var(--transition-base) ease-out;
+  z-index: 2;
+}
+
+.product-card:hover .product-quick-actions {
+  opacity: 1;
+}
+
+.action-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--gradient-primary);
+  color: var(--color-white);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-base) ease-out;
+  box-shadow: var(--shadow-button);
+}
+
+.action-btn:hover {
+  background: var(--gradient-secondary);
+  transform: scale(1.1);
+}
+
+.product-info {
+  padding: var(--space-4);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-category {
+  font-size: var(--font-size-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.product-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: 0.25rem;
+  color: var(--color-text-primary);
+  line-height: 1.3;
+}
+
+.product-variety {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+.product-rating {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+.star-filled {
+  color: var(--color-accent);
+}
+
+.rating-value {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+}
+
+.rating-count {
+  color: var(--color-text-secondary);
+}
+
+.product-footer {
+  padding: 0 var(--space-4) var(--space-4);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.product-price {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+}
+
+.product-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.marketplace-product-card .wishlist-btn,
+.product-actions .wishlist-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-base) ease-out;
+  box-shadow: var(--shadow-button);
+}
+
+.marketplace-product-card .wishlist-btn.active,
+.product-actions .wishlist-btn.active {
+  background: var(--gradient-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.marketplace-product-card .wishlist-btn:hover:not(.active),
+.product-actions .wishlist-btn:hover:not(.active) {
+  background: var(--color-cream);
+  color: var(--color-primary);
+}
+
+.marketplace-product-card .cart-btn,
+.product-actions .cart-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-lg);
+  background: var(--gradient-primary);
+  color: var(--color-white);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--transition-base) ease-out;
+  box-shadow: var(--shadow-button);
+}
+
+.marketplace-product-card .cart-btn:hover,
+.product-actions .cart-btn:hover {
+  background: var(--gradient-secondary);
+  transform: translateY(-2px);
+}
+
+.product-farmer-info {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.farmer-name {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary);
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+.farmer-location {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}

@@ -1,0 +1,461 @@
+/* Farmer AI Insights Page Styles */
+.farmer-ai-insights {
+  padding: var(--space-6);
+  max-width: 100%;
+}
+
+.farmer-ai-insights__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-6);
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.farmer-ai-insights__title {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 var(--space-1);
+}
+
+.farmer-ai-insights__subtitle {
+  font-size: var(--font-size-base);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.farmer-ai-insights__header-actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.farmer-ai-insights__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.farmer-ai-insights__btn--primary {
+  background: var(--color-primary);
+  color: white;
+}
+
+.farmer-ai-insights__btn--primary:hover {
+  background: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.farmer-ai-insights__btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.farmer-ai-insights__btn--secondary:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-hover);
+}
+
+/* Tab Navigation */
+.farmer-ai-insights__tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+
+.farmer-ai-insights__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.farmer-ai-insights__tab:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.farmer-ai-insights__tab--active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  background: rgba(var(--color-primary-rgb), 0.05);
+}
+
+.farmer-ai-insights__tab-icon {
+  flex-shrink: 0;
+}
+
+/* Tab Panels */
+.farmer-ai-insights__tab-panel {
+  animation: farmer-ai-insights-fade-in 0.3s ease;
+}
+
+@keyframes farmer-ai-insights-fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Overview Stats Grid */
+.farmer-ai-insights__stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.farmer-ai-insights__stat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  transition: all var(--transition-normal);
+}
+
+.farmer-ai-insights__stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--color-border-hover);
+}
+
+.farmer-ai-insights__stat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+.farmer-ai-insights__stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  color: white;
+}
+
+.farmer-ai-insights__stat-title {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.farmer-ai-insights__stat-value {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 var(--space-1);
+}
+
+.farmer-ai-insights__stat-change {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.farmer-ai-insights__stat-change--positive {
+  color: var(--color-success);
+}
+
+.farmer-ai-insights__stat-change--negative {
+  color: var(--color-error);
+}
+
+.farmer-ai-insights__stat-subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+/* Section Headers */
+.farmer-ai-insights__section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.farmer-ai-insights__section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.farmer-ai-insights__demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-warning);
+  background: rgba(245, 158, 11, 0.1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.farmer-ai-insights__view-all {
+  font-size: var(--font-size-sm);
+  color: var(--color-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast);
+}
+
+.farmer-ai-insights__view-all:hover {
+  background: var(--color-primary-light);
+}
+
+/* Cards Grid */
+.farmer-ai-insights__cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+/* Chart Section */
+.farmer-ai-insights__charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.farmer-ai-insights__chart-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.farmer-ai-insights__chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.farmer-ai-insights__chart-title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.farmer-ai-insights__chart-wrapper {
+  width: 100%;
+  height: 350px;
+}
+
+/* Alerts List */
+.farmer-ai-insights__alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Recommendations Grid */
+.farmer-ai-insights__recommendations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+}
+
+/* Loading State */
+.farmer-ai-insights__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12);
+  gap: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.farmer-ai-insights__loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: farmer-ai-insights-spin 1s linear infinite;
+}
+
+@keyframes farmer-ai-insights-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Explanation Modal Overlay */
+.farmer-ai-insights__explanation-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--space-4);
+  animation: farmer-ai-insights-fade-in 0.2s ease;
+}
+
+/* Empty State */
+.farmer-ai-insights__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12);
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.farmer-ai-insights__empty-icon {
+  font-size: 48px;
+  margin-bottom: var(--space-4);
+  opacity: 0.5;
+}
+
+.farmer-ai-insights__empty-title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 var(--space-2);
+}
+
+.farmer-ai-insights__empty-text {
+  margin: 0;
+  max-width: 400px;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .farmer-ai-insights__charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1024px) {
+  .farmer-ai-insights {
+    padding: var(--space-4);
+  }
+
+  .farmer-ai-insights__tabs {
+    gap: var(--space-0);
+  }
+
+  .farmer-ai-insights__tab {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-xs);
+  }
+}
+
+@media (max-width: 768px) {
+  .farmer-ai-insights__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .farmer-ai-insights__header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .farmer-ai-insights__stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .farmer-ai-insights__cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .farmer-ai-insights__recommendations-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .farmer-ai-insights__chart-wrapper {
+    height: 300px;
+  }
+
+  .farmer-ai-insights__section-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .farmer-ai-insights {
+    padding: var(--space-3);
+  }
+
+  .farmer-ai-insights__btn {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-xs);
+  }
+
+  .farmer-ai-insights__btn span {
+    display: none;
+  }
+
+  .farmer-ai-insights__stat-card {
+    padding: var(--space-4);
+  }
+
+  .farmer-ai-insights__chart-card {
+    padding: var(--space-4);
+  }
+
+  .farmer-ai-insights__chart-wrapper {
+    height: 250px;
+  }
+}

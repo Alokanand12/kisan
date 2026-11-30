@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Upload } from 'lucide-react';
+import { validateRequired, validatePrice, validateImageFile } from '../../utils/validation';
+import { safeCreateObjectURL, safeRevokeObjectURL } from '../../utils/safeImage';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
-
-const DEFAULT_IMAGE =
-  'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80';
+import { ErrorMessage } from '../common/ErrorMessage';
 
 const INITIAL_STATE = {
   name: '',
@@ -20,51 +20,42 @@ const INITIAL_STATE = {
   image: '',
 };
 
+function getProductFormState(editingProduct) {
+  if (!editingProduct) return { ...INITIAL_STATE };
+
+  const [village = '', district = '', state = ''] = (editingProduct.location || '')
+    .split(',')
+    .map((part) => part.trim());
+
+  return {
+    name: editingProduct.name || '',
+    category: editingProduct.category || 'Vegetables',
+    pricePerKg: editingProduct.pricePerUnit ?? editingProduct.pricePerKg ?? '',
+    quantity: editingProduct.quantity ?? '',
+    unit: editingProduct.unit || 'kg',
+    state: editingProduct.state || state,
+    district: editingProduct.district || district,
+    village: editingProduct.village || village,
+    description: editingProduct.description || '',
+    harvestDate: editingProduct.harvestDate || '',
+    image: editingProduct.image || '',
+  };
+}
+
 function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
-  const [form, setForm] = useState(INITIAL_STATE);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const [form, setForm] = useState(() => getProductFormState(editingProduct));
+  const [previewUrl, setPreviewUrl] = useState(() => editingProduct?.image || '');
   const [errors, setErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState('');
 
   useEffect(() => {
-    if (editingProduct) {
-      const [village = '', district = '', state = ''] = (
-        editingProduct.location || ''
-      )
-        .split(',')
-        .map((s) => s.trim());
-
-      setForm({
-        name: editingProduct.name || '',
-        category: editingProduct.category || 'Vegetables',
-        pricePerKg: editingProduct.pricePerKg || '',
-        quantity: editingProduct.quantity || '',
-        unit: editingProduct.unit || 'kg',
-        state: editingProduct.state || state,
-        district: editingProduct.district || district,
-        village: editingProduct.village || village,
-        description: editingProduct.description || '',
-        harvestDate: editingProduct.harvestDate || '',
-        image: editingProduct.image || '',
-      });
-      setPreviewUrl(editingProduct.image || '');
-    } else {
-      setForm(INITIAL_STATE);
-      setPreviewUrl('');
-    }
-    setErrors({});
-    setSuccessMsg('');
-  }, [editingProduct]);
-
-  useEffect(() => {
     return () => {
-      if (previewUrl && previewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(previewUrl);
-      }
+      safeRevokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
 
   const handleChange = (field) => (e) => {
+    setErrors(prev => ({ ...prev, [field]: '' }));
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
@@ -72,8 +63,14 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Temporary preview using URL.createObjectURL
-    const objectUrl = URL.createObjectURL(file);
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      setErrors({ image: validation.error });
+      return;
+    }
+
+    // Temporary preview using safe object URL
+    const objectUrl = safeCreateObjectURL(file);
     setPreviewUrl(objectUrl);
 
     // Persistable data URL for localStorage survival across page reloads
@@ -83,20 +80,24 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
         setForm((prev) => ({ ...prev, image: reader.result }));
       }
     };
+    reader.onerror = () => {
+      setErrors((previous) => ({ ...previous, image: 'Image could not be read. Please choose another file.' }));
+    };
     reader.readAsDataURL(file);
   };
 
   const validate = () => {
     const nextErrors = {};
-    if (!form.name.trim()) nextErrors.name = 'Product name is required.';
-    if (!form.pricePerKg || Number(form.pricePerKg) <= 0) {
+    if (!validateRequired(form.name)) nextErrors.name = 'Product name is required.';
+    if (!validateRequired(form.pricePerKg) || !validatePrice(Number(form.pricePerKg))) {
       nextErrors.pricePerKg = 'Enter a valid price.';
     }
-    if (!form.quantity || Number(form.quantity) <= 0) {
-      nextErrors.quantity = 'Enter a valid quantity.';
+    if (!validateRequired(form.quantity) || !Number.isFinite(Number(form.quantity)) || Number(form.quantity) < 0) {
+      nextErrors.quantity = 'Enter a valid quantity (zero or more).';
     }
-    if (!form.state.trim()) nextErrors.state = 'State is required.';
-    if (!form.district.trim()) nextErrors.district = 'District is required.';
+    if (!validateRequired(form.state)) nextErrors.state = 'State is required.';
+    if (!validateRequired(form.district)) nextErrors.district = 'District is required.';
+    if (!validateRequired(form.village)) nextErrors.village = 'Village is required.';
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -113,6 +114,7 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
     const payload = {
       name: form.name.trim(),
       category: form.category,
+      pricePerUnit: Number(form.pricePerKg),
       pricePerKg: Number(form.pricePerKg),
       quantity: Number(form.quantity),
       unit: form.unit,
@@ -122,8 +124,8 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
       location: locationParts.join(', '),
       description: form.description.trim(),
       harvestDate: form.harvestDate,
-      farmerName: farmerName || 'Farmer',
-      image: form.image || DEFAULT_IMAGE,
+      farmerName: farmerName || '',
+      image: form.image || '',
     };
 
     onSave(payload);
@@ -143,29 +145,27 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
     <div className="ks-fd-panel">
       <div className="ks-fd-panel__header">
         <div>
-          <h3>{editingProduct ? 'Edit Product' : 'Add New Product'}</h3>
+          <h3 id="farmer-product-form-title">{editingProduct ? 'Edit Product' : 'Add New Product'}</h3>
           <p className="ks-fd-muted">
             List your farm produce with transparent pricing and harvest details.
           </p>
         </div>
         {editingProduct && (
           <Button variant="outline" onClick={onCancel}>
-            Cancel Edit
+            Cancel
           </Button>
         )}
       </div>
 
       <form className="ks-fd-form" onSubmit={handleSubmit} noValidate>
         {successMsg && (
-          <div className="ks-auth-alert ks-auth-alert--success" role="status">
-            {successMsg}
-          </div>
+          <ErrorMessage message={successMsg} type="success" />
         )}
 
         <div className="ks-fd-form-grid">
           <Input
             id="prod-name"
-            label="Product Name"
+            label="Product name"
             placeholder="e.g. Fresh Tomatoes"
             value={form.name}
             onChange={handleChange('name')}
@@ -225,6 +225,8 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
               <option value="quintal">quintal</option>
               <option value="litre">litre</option>
               <option value="dozen">dozen</option>
+              <option value="bunch">bunch</option>
+              <option value="piece">piece</option>
             </select>
           </div>
         </div>
@@ -252,6 +254,7 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
             placeholder="e.g. Pimpalgaon"
             value={form.village}
             onChange={handleChange('village')}
+            error={errors.village}
           />
         </div>
 
@@ -268,6 +271,7 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
             <label htmlFor="prod-image-upload" className="ks-input-label">
               Product Image
             </label>
+            {errors.image && <ErrorMessage message={errors.image} type="error" />}
             <label htmlFor="prod-image-upload" className="ks-fd-upload-box">
               <Upload size={16} aria-hidden="true" />
               <span>Upload product photo</span>
@@ -303,8 +307,11 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
         </div>
 
         <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
           <Button type="submit" variant="primary">
-            {editingProduct ? 'Save Changes' : 'Add Product'}
+            {editingProduct ? 'Save changes' : 'Add product'}
           </Button>
         </div>
       </form>

@@ -1,430 +1,171 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  Search,
-  Filter,
-  Tag,
+  ArrowUpRight,
   Heart,
-  ShoppingCart,
-  Truck,
   Leaf,
+  Package,
+  ShoppingCart,
   Sparkles,
-  ChevronDown,
-  X,
 } from 'lucide-react';
-import { CartContext } from '../../context/CartContext';
-import { WishlistContext } from '../../context/WishlistContext';
+import { useProducts } from '../../context/ProductContext';
+import { useCart } from '../../context/CartContext';
+import { useWishlist } from '../../context/WishlistContext';
+import { useAuth } from '../../context/AuthContext';
+import { useNotifications } from '../../context/NotificationContext';
+import useCustomerOrders from '../../hooks/useCustomerOrders';
+import { getCustomerStorageKey, getMostPurchasedCategories } from '../../utils/customerDashboardData';
+import { getStorageItem } from '../../utils/storage';
 
-const allProducts = [
-  {
-    id: 'rec-1',
-    name: 'Organic Alphonso Mangoes',
-    price: 299,
-    originalPrice: 399,
-    unit: 'kg',
-    image: '🥭',
-    farmer: 'Ratnagiri Orchards',
-    category: 'Fruits',
-    inStock: true,
-    discount: 25,
-    tags: ['seasonal', 'organic', 'premium'],
-  },
-  {
-    id: 'rec-2',
-    name: 'Fresh Organic Strawberries',
-    price: 189,
-    unit: '500g',
-    image: '🍓',
-    farmer: 'Mahabaleshwar Berry Farm',
-    category: 'Fruits',
-    inStock: true,
-    discount: 10,
-    tags: ['seasonal', 'organic'],
-  },
-  {
-    id: 'rec-3',
-    name: 'Baby Spinach Leaves',
-    price: 69,
-    unit: '200g',
-    image: '🥬',
-    farmer: 'Green Valley Farms',
-    category: 'Vegetables',
-    inStock: true,
-    discount: 0,
-    tags: ['organic', 'healthy'],
-  },
-  {
-    id: 'rec-4',
-    name: 'Organic Avocados',
-    price: 249,
-    originalPrice: 320,
-    unit: '4 pcs',
-    image: '🥑',
-    farmer: 'Tropical Fruit Co.',
-    category: 'Fruits',
-    inStock: false,
-    discount: 22,
-    tags: ['organic', 'healthy', 'premium'],
-  },
-  {
-    id: 'rec-5',
-    name: 'Fresh Basil Leaves',
-    price: 45,
-    unit: 'bunch',
-    image: '🌿',
-    farmer: 'Herb Garden Co.',
-    category: 'Herbs',
-    inStock: true,
-    discount: 0,
-    tags: ['organic', 'herbs'],
-  },
-  {
-    id: 'rec-6',
-    name: 'Organic Sweet Corn',
-    price: 89,
-    unit: '6 pcs',
-    image: '🌽',
-    farmer: 'Golden Fields Farm',
-    category: 'Vegetables',
-    inStock: true,
-    discount: 15,
-    tags: ['organic', 'seasonal'],
-  },
-  {
-    id: 'rec-7',
-    name: 'Farm Fresh Eggs',
-    price: 89,
-    originalPrice: 110,
-    unit: '12 pcs',
-    image: '🥚',
-    farmer: 'Happy Hen Farm',
-    category: 'Dairy & Eggs',
-    inStock: true,
-    discount: 19,
-    tags: ['organic', 'protein'],
-  },
-  {
-    id: 'rec-8',
-    name: 'Organic Whole Wheat Flour',
-    price: 120,
-    unit: '5 kg',
-    image: '🌾',
-    farmer: 'Golden Grains Mill',
-    category: 'Pantry',
-    inStock: true,
-    discount: 0,
-    tags: ['organic', 'staples'],
-  },
-  {
-    id: 'rec-9',
-    name: 'Cold Pressed Coconut Oil',
-    price: 349,
-    originalPrice: 420,
-    unit: '1 L',
-    image: '🥥',
-    farmer: 'Coastal Oil Works',
-    category: 'Pantry',
-    inStock: true,
-    discount: 17,
-    tags: ['organic', 'healthy', 'premium'],
-  },
-  {
-    id: 'rec-10',
-    name: 'Organic Turmeric Powder',
-    price: 189,
-    unit: '200g',
-    image: '🟡',
-    farmer: 'Spice Route Co.',
-    category: 'Spices',
-    inStock: true,
-    discount: 5,
-    tags: ['organic', 'healthy', 'spices'],
-  },
-  {
-    id: 'rec-11',
-    name: 'Fresh Paneer',
-    price: 149,
-    unit: '200g',
-    image: '🧀',
-    farmer: 'Pure Dairy Farm',
-    category: 'Dairy & Eggs',
-    inStock: true,
-    discount: 0,
-    tags: ['protein', 'fresh'],
-  },
-  {
-    id: 'rec-12',
-    name: 'Organic Green Tea',
-    price: 299,
-    originalPrice: 380,
-    unit: '100g',
-    image: '🍵',
-    farmer: 'Misty Mountain Tea',
-    category: 'Beverages',
-    inStock: true,
-    discount: 21,
-    tags: ['organic', 'healthy', 'premium'],
-  },
-];
+const priceOf = (product) => Number(product.price ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
+const available = (product) => product.status !== 'Out of Stock' && Number(product.quantity ?? product.stock ?? 1) > 0;
 
-const categories = ['All', 'Fruits', 'Vegetables', 'Herbs', 'Dairy & Eggs', 'Pantry', 'Spices', 'Beverages'];
-const allTags = ['seasonal', 'organic', 'premium', 'healthy', 'protein', 'staples', 'herbs', 'spices'];
+function ProductTile({ product }) {
+  const image = product.image && /^https?:\/\//i.test(product.image);
+  return (
+    <Link className="ks-cd-product-card__image" to={`/product/${encodeURIComponent(product.id)}`} aria-label={`View ${product.name}`}>
+      {image ? <img src={product.image} alt="" loading="lazy" /> : <Package size={28} aria-hidden="true" />}
+    </Link>
+  );
+}
 
 export default function Recommendations() {
-  const { addToCart } = useContext(CartContext);
-  const { toggleWishlist, isInWishlist } = useContext(WishlistContext);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedTags, setSelectedTags] = useState([]);
-  const [showTagFilter, setShowTagFilter] = useState(false);
+  const { products } = useProducts();
+  const { addToCart } = useCart();
+  const { items: wishlist, toggleWishlist, isInWishlist } = useWishlist();
+  const { user } = useAuth();
+  const { addNotification } = useNotifications();
+  const orders = useCustomerOrders();
+  const [category, setCategory] = useState('All');
+  const [notice, setNotice] = useState('');
+  const recentKey = getCustomerStorageKey('kisansetu_recently_viewed', user);
+  const recentIds = getStorageItem(recentKey, []);
+  const availableProducts = useMemo(() => products.filter(available), [products]);
 
-  const filteredProducts = useMemo(() => {
-    return allProducts.filter(product => {
-      const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.farmer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.category.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory;
-      const matchesTags = selectedTags.length === 0 || selectedTags.every(tag => product.tags.includes(tag));
-      return matchesSearch && matchesCategory && matchesTags;
-    });
-  }, [searchTerm, selectedCategory, selectedTags]);
+  const purchaseCounts = useMemo(() => {
+    const counts = new Map();
+    orders.forEach((order) => order.items.forEach((item) => {
+      const id = String(item.id);
+      counts.set(id, (counts.get(id) || 0) + Number(item.quantity || 0));
+    }));
+    return counts;
+  }, [orders]);
+  const categoryCounts = useMemo(() => getMostPurchasedCategories(orders, products), [orders, products]);
+  const topCategories = categoryCounts.slice(0, 4);
+  const recentProducts = useMemo(
+    () => (Array.isArray(recentIds) ? recentIds : [])
+      .map((id) => products.find((product) => String(product.id) === String(id)))
+      .filter((product) => product && available(product))
+      .slice(0, 8),
+    [products, recentIds],
+  );
+  const frequentProducts = useMemo(
+    () => availableProducts
+      .filter((product) => purchaseCounts.has(String(product.id)))
+      .sort((left, right) => (purchaseCounts.get(String(right.id)) || 0) - (purchaseCounts.get(String(left.id)) || 0))
+      .slice(0, 8),
+    [availableProducts, purchaseCounts],
+  );
+  const suggestedProducts = useMemo(() => {
+    const preferredCategories = new Map(topCategories.map((entry, index) => [entry.category, topCategories.length - index]));
+    return availableProducts
+      .filter((product) => category === 'All' || product.category === category)
+      .sort((left, right) => {
+        const categoryDifference = (preferredCategories.get(right.category) || 0) - (preferredCategories.get(left.category) || 0);
+        if (categoryDifference) return categoryDifference;
+        return Number(right.rating || 0) - Number(left.rating || 0);
+      })
+      .slice(0, 12);
+  }, [availableProducts, category, topCategories]);
+  const categories = [...new Set(availableProducts.map((product) => product.category).filter(Boolean))].sort();
 
   const handleAddToCart = (product) => {
     addToCart(product, 1);
+    addNotification({ type: 'success', title: 'Added to cart', message: product.name });
+    setNotice(`${product.name} added to cart.`);
   };
 
-  const handleTagClick = (tag) => {
-    setSelectedTags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]);
+  const handleWishlist = (product) => {
+    const wasSaved = isInWishlist(product.id);
+    toggleWishlist(product);
+    addNotification({
+      type: 'wishlist',
+      title: wasSaved ? 'Removed from wishlist' : 'Added to wishlist',
+      message: product.name,
+    });
+    setNotice(wasSaved ? 'Removed from your wishlist.' : 'Saved to your wishlist.');
   };
 
-  const clearFilters = () => {
-    setSearchTerm('');
-    setSelectedCategory('All');
-    setSelectedTags([]);
-  };
-
-  const hasActiveFilters = searchTerm || selectedCategory !== 'All' || selectedTags.length > 0;
+  const renderProducts = (list) => list.length ? (
+    <div className="ks-cd-product-grid">
+      {list.map((product) => (
+        <article className="ks-cd-product-card" key={product.id}>
+          <ProductTile product={product} />
+          <div className="ks-cd-product-card__body">
+            <span className="ks-cd-product-category">{product.category || 'Farm fresh'}</span>
+            <Link to={`/product/${encodeURIComponent(product.id)}`} className="ks-cd-product-title">{product.name}</Link>
+            <span className="ks-cd-product-farmer">{product.farmerName || 'Local farmer'}</span>
+            <div className="ks-cd-product-price"><strong>₹{priceOf(product).toLocaleString('en-IN')}</strong><span>/{product.unit || 'kg'}</span></div>
+            <span className="ks-cd-availability"><span /> Available now</span>
+            <div className="ks-cd-product-actions">
+              <button type="button" className="ks-cd-button ks-cd-button--primary" onClick={() => handleAddToCart(product)}><ShoppingCart size={15} /> Add to cart</button>
+              <button type="button" className={`ks-cd-icon-button${isInWishlist(product.id) ? ' is-selected' : ''}`} onClick={() => handleWishlist(product)} aria-label={isInWishlist(product.id) ? 'Remove from wishlist' : 'Save to wishlist'}><Heart size={17} fill={isInWishlist(product.id) ? 'currentColor' : 'none'} /></button>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <div className="ks-cd-empty-inline"><Package size={21} /> No matching available products in the current catalog.</div>
+  );
 
   return (
-    <div className="customer-recommendations">
-      <div className="section-header">
+    <div className="ks-cd-page">
+      <div className="ks-cd-page-heading">
         <div>
-          <h2 className="section-title">Recommended for You</h2>
-          <p className="section-subtitle">Personalized picks based on your preferences</p>
+          <span className="ks-cd-eyebrow">PERSONALIZED DISCOVERY</span>
+          <h1>Picked for you</h1>
+          <p>Suggestions are calculated locally from your order history and the current marketplace catalog.</p>
         </div>
+        <span className="ks-cd-demo-label"><Sparkles size={14} /> Local demo recommendations</span>
       </div>
+      {notice && <p className="ks-cd-inline-message" role="status">{notice}</p>}
 
-      {/* Search and Filters */}
-      <motion.div
-        className="recommendations-toolbar"
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <div className="search-box">
-          <Search size={18} className="search-icon" />
-          <input
-            type="text"
-            placeholder="Search products, farmers, categories..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="search-input"
-          />
+      <section className="ks-cd-panel ks-cd-category-panel">
+        <div className="ks-cd-panel-heading">
+          <div><span className="ks-cd-eyebrow">SHOP BY INTEREST</span><h2>Categories from your purchases</h2></div>
+          <Link to="/marketplace" className="ks-cd-text-link">Marketplace <ArrowUpRight size={15} /></Link>
         </div>
-        <div className="filter-group">
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="filter-select"
-          >
-            {categories.map(cat => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
-        </div>
-        <div className="filter-group">
-          <button
-            className={`btn-secondary ${showTagFilter ? 'active' : ''}`}
-            onClick={() => setShowTagFilter(!showTagFilter)}
-          >
-            <Tag size={16} /> Tags
-            <ChevronDown size={14} />
-          </button>
-        </div>
-        {hasActiveFilters && (
-          <button className="btn-secondary" onClick={clearFilters}>
-            <X size={16} /> Clear Filters
-          </button>
-        )}
-      </motion.div>
-
-      {/* Tag Filter Dropdown */}
-      <AnimatePresence>
-        {showTagFilter && (
-          <motion.div
-            className="tag-filter-panel"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-          >
-            <div className="tag-filter-header">
-              <span>Filter by Tags</span>
-              <button className="btn-icon" onClick={() => setShowTagFilter(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <div className="tag-list">
-              {allTags.map(tag => (
-                <button
-                  key={tag}
-                  className={`tag-pill ${selectedTags.includes(tag) ? 'active' : ''}`}
-                  onClick={() => handleTagClick(tag)}
-                >
-                  {tag}
-                  {selectedTags.includes(tag) && <X size={12} />}
-                </button>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Results Count */}
-      <motion.div
-        className="results-info"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-      >
-        <span>{filteredProducts.length} product{filteredProducts.length !== 1 ? 's' : ''} found</span>
-      </motion.div>
-
-      {/* Product Grid */}
-      <motion.div
-        className="recommendations-grid"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
-        <AnimatePresence>
-          {filteredProducts.map((product, index) => (
-            <motion.article
-              key={product.id}
-              className="recommendation-card"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ delay: index * 0.05 }}
-            >
-              <div className="recommendation-image" style={{ fontSize: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-bg)' }}>
-                {product.image}
-              </div>
-              {product.discount > 0 && (
-                <div className="recommendation-badge">
-                  {product.discount}% OFF
-                </div>
-              )}
-              {!product.inStock && (
-                <div className="recommendation-badge out-of-stock">
-                  Out of Stock
-                </div>
-              )}
-              <div className="recommendation-body">
-                <div className="recommendation-meta">
-                  <span className="recommendation-category">{product.category}</span>
-                  {product.tags.slice(0, 2).map(tag => (
-                    <span key={tag} className="recommendation-tag">#{tag}</span>
-                  ))}
-                </div>
-                <h4 className="recommendation-title">{product.name}</h4>
-                <p className="recommendation-farmer">{product.farmer}</p>
-                <div className="recommendation-price-row">
-                  <span className="recommendation-price">₹{product.price}</span>
-                  {product.originalPrice && (
-                    <span className="recommendation-original-price">₹{product.originalPrice}</span>
-                  )}
-                  <span className="recommendation-unit">/{product.unit}</span>
-                </div>
-                <div className="recommendation-actions">
-                  <button
-                    className={`btn-icon ${!product.inStock ? 'disabled' : ''}`}
-                    onClick={() => handleAddToCart(product)}
-                    disabled={!product.inStock}
-                    aria-label="Add to cart"
-                  >
-                    <ShoppingCart size={16} />
-                    <span>Add to Cart</span>
-                  </button>
-                  <button
-                    className={`btn-icon ${isInWishlist(product.id) ? 'active' : ''}`}
-                    onClick={() => toggleWishlist(product)}
-                    aria-label={isInWishlist(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
-                  >
-                    <Heart size={16} />
-                    <span>{isInWishlist(product.id) ? 'Saved' : 'Save'}</span>
-                  </button>
-                </div>
-              </div>
-              {product.tags.includes('seasonal') && (
-                <div className="seasonal-indicator">
-                  <Leaf size={14} /> Seasonal Pick
-                </div>
-              )}
-            </motion.article>
+        <div className="ks-cd-category-pills">
+          <button type="button" className={category === 'All' ? 'is-active' : ''} onClick={() => setCategory('All')}>All available</button>
+          {categories.map((item) => (
+            <button type="button" key={item} className={category === item ? 'is-active' : ''} onClick={() => setCategory(item)}>
+              <Leaf size={14} /> {item}
+              {topCategories.find((entry) => entry.category === item) && <small>{topCategories.find((entry) => entry.category === item).quantity} bought</small>}
+            </button>
           ))}
-        </AnimatePresence>
-      </motion.div>
+        </div>
+      </section>
 
-      {filteredProducts.length === 0 && (
-        <motion.div
-          className="empty-state"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div className="empty-state-icon" style={{ fontSize: '64px' }}>🔍</div>
-          <h3 className="empty-state-title">No products match your filters</h3>
-          <p className="empty-state-text">
-            Try adjusting your search or filter criteria to find what you're looking for.
-          </p>
-          <button className="btn-primary" onClick={clearFilters}>
-            <X size={16} /> Clear All Filters
-          </button>
-        </motion.div>
+      {recentProducts.length > 0 && (
+        <section className="ks-cd-discovery-section">
+          <div className="ks-cd-panel-heading"><div><span className="ks-cd-eyebrow">YOUR BROWSING</span><h2>Recently viewed</h2></div><Link to="/customer-dashboard/recently-viewed" className="ks-cd-text-link">View history <ArrowUpRight size={15} /></Link></div>
+          {renderProducts(recentProducts)}
+        </section>
       )}
 
-      {/* Why These Recommendations */}
-      <motion.div
-        className="recommendations-explanation"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-      >
-        <div className="explanation-header">
-          <Sparkles size={20} />
-          <h3>Why these recommendations?</h3>
-        </div>
-        <div className="explanation-reasons">
-          <div className="reason">
-            <Leaf size={18} />
-            <div>
-              <strong>Seasonal Freshness</strong>
-              <p>Prioritizing in-season produce for best taste and value</p>
-            </div>
-          </div>
-          <div className="reason">
-            <Truck size={18} />
-            <div>
-              <strong>Local Farmers</strong>
-              <p>Supporting nearby farms for fresher delivery</p>
-            </div>
-          </div>
-          <div className="reason">
-            <Heart size={18} />
-            <div>
-              <strong>Your Preferences</strong>
-              <p>Based on your past orders and saved items</p>
-            </div>
-          </div>
-        </div>
-      </motion.div>
+      {frequentProducts.length > 0 && (
+        <section className="ks-cd-discovery-section">
+          <div className="ks-cd-panel-heading"><div><span className="ks-cd-eyebrow">PAST PURCHASES</span><h2>Frequently purchased</h2></div></div>
+          {renderProducts(frequentProducts)}
+        </section>
+      )}
+
+      <section className="ks-cd-discovery-section">
+        <div className="ks-cd-panel-heading"><div><span className="ks-cd-eyebrow">AVAILABLE NOW</span><h2>Explore the catalog</h2></div><span className="ks-cd-footnote">From the current local product catalog</span></div>
+        {renderProducts(suggestedProducts)}
+      </section>
+      {wishlist.length > 0 && <p className="ks-cd-footnote">You have {wishlist.length} saved item{wishlist.length === 1 ? '' : 's'} in your wishlist.</p>}
     </div>
   );
 }

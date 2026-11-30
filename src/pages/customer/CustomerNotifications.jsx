@@ -1,221 +1,91 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { useContext } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Bell,
   Check,
+  CheckCheck,
+  PackageCheck,
   Trash2,
-  Mail,
-  Package,
-  AlertCircle,
+  Truck,
+  Heart,
   Info,
-  Clock,
-  CheckCircle,
-  X,
-  Filter,
-  ChevronDown,
 } from 'lucide-react';
-import { NotificationContext } from '../../context/NotificationContext';
+import { useNotifications } from '../../context/NotificationContext';
 
-const filterOptions = [
-  { value: 'all', label: 'All', icon: Bell },
-  { value: 'unread', label: 'Unread', icon: Bell },
-  { value: 'order', label: 'Orders', icon: Package },
-  { value: 'promo', label: 'Promotions', icon: AlertCircle },
-  { value: 'system', label: 'System', icon: Info },
-];
-
-const typeIcons = {
-  order: Package,
-  promo: AlertCircle,
-  system: Info,
-  info: Info,
+const iconByType = {
+  order: PackageCheck,
+  delivery: Truck,
+  wishlist: Heart,
+  promotion: Info,
+  promo: Info,
 };
 
-const typeColors = {
-  order: 'var(--color-primary)',
-  promo: 'var(--color-accent)',
-  system: 'var(--color-info)',
-  info: 'var(--color-info)',
-};
+function timeLabel(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Time unavailable';
+  const minutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h ago`;
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 export default function CustomerNotifications() {
-  const { notifications, markAsRead, markAllAsRead, deleteNotification, unreadCount, clearAll } = useContext(NotificationContext);
+  const {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
+    clearAll,
+  } = useNotifications();
   const [filter, setFilter] = useState('all');
-  const [showFilterDropdown, setShowFilterDropdown] = useState(false);
-
-  const filteredNotifications = notifications.filter(n => {
-    if (filter === 'all') return true;
-    if (filter === 'unread') return !n.read;
-    return n.type === filter;
-  });
-
-  const handleMarkAllRead = () => {
-    if (unreadCount > 0) {
-      markAllAsRead();
-    }
-  };
-
-  const handleDeleteAllRead = () => {
-    const readNotifications = notifications.filter(n => n.read);
-    if (readNotifications.length > 0) {
-      if (window.confirm(`Delete ${readNotifications.length} read notification${readNotifications.length !== 1 ? 's' : ''}?`)) {
-        readNotifications.forEach(n => deleteNotification(n.id));
-      }
-    }
-  };
-
-  const formatTime = (dateStr) => {
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-  };
-
-  const getTypeIcon = (type) => {
-    const Icon = typeIcons[type] || Info;
-    return <Icon size={18} style={{ color: typeColors[type] }} />;
-  };
-
-  const getTypeLabel = (type) => {
-    const labels = { order: 'Order', promo: 'Promotion', system: 'System', info: 'Info' };
-    return labels[type] || 'Notification';
-  };
+  const visibleNotifications = useMemo(() => notifications.filter((notification) => {
+    if (filter === 'unread') return !notification.read;
+    if (filter === 'order') return notification.type === 'order';
+    if (filter === 'delivery') return notification.type === 'delivery';
+    if (filter === 'wishlist') return notification.type === 'wishlist';
+    return true;
+  }), [filter, notifications]);
 
   return (
-    <div className="customer-notifications">
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">Notifications</h2>
-          <p className="section-subtitle">Stay updated with your orders and offers</p>
-        </div>
-        <div className="section-actions">
-          <div className="filter-dropdown">
-            <button
-              className="btn-secondary"
-              onClick={() => setShowFilterDropdown(!showFilterDropdown)}
-              aria-haspopup="listbox"
-              aria-expanded={showFilterDropdown}
-            >
-              <Filter size={16} />
-              <span>{filterOptions.find(f => f.value === filter)?.label || 'All'}</span>
-              <ChevronDown size={14} />
-            </button>
-            <AnimatePresence>
-              {showFilterDropdown && (
-                <motion.div
-                  className="filter-dropdown-menu"
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                >
-                  {filterOptions.map(opt => (
-                    <button
-                      key={opt.value}
-                      className={`filter-option ${filter === opt.value ? 'active' : ''}`}
-                      onClick={() => { setFilter(opt.value); setShowFilterDropdown(false); }}
-                    >
-                      <opt.icon size={16} />
-                      <span>{opt.label}</span>
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-          {unreadCount > 0 && (
-            <button className="btn-primary" onClick={handleMarkAllRead}>
-              <CheckCircle size={16} /> Mark All Read
-            </button>
-          )}
-          {notifications.some(n => n.read) && (
-            <button className="btn-secondary" onClick={handleDeleteAllRead}>
-              <Trash2 size={16} /> Clear Read
-            </button>
-          )}
+    <div className="ks-cd-page">
+      <div className="ks-cd-page-heading">
+        <div><span className="ks-cd-eyebrow">ACCOUNT UPDATES</span><h1>Notifications</h1><p>Order and wishlist updates saved for this customer account.</p></div>
+        <div className="ks-cd-heading-actions">
+          {unreadCount > 0 && <button type="button" className="ks-cd-button ks-cd-button--outline" onClick={markAllAsRead}><CheckCheck size={16} /> Mark all read</button>}
+          {notifications.length > 0 && <button type="button" className="ks-cd-button ks-cd-button--outline" onClick={() => { if (window.confirm('Clear all notifications for this account?')) clearAll(); }}><Trash2 size={16} /> Clear all</button>}
         </div>
       </div>
-
-      {filteredNotifications.length === 0 ? (
-        <motion.div
-          className="empty-state"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div className="empty-state-icon" style={{ fontSize: '64px' }}>🔔</div>
-          <h3 className="empty-state-title">
-            {filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}
-          </h3>
-          <p className="empty-state-text">
-            {filter === 'unread'
-              ? "You're all caught up! New notifications will appear here."
-              : 'Your order updates, promotions, and system messages will appear here.'}
-          </p>
-        </motion.div>
-      ) : (
-        <motion.div
-          className="notifications-list"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <AnimatePresence>
-            {filteredNotifications.map((notification, index) => (
-              <motion.article
-                key={notification.id}
-                className={`notification-card ${!notification.read ? 'unread' : ''}`}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, x: 50 }}
-                transition={{ delay: index * 0.03 }}
-              >
-                <div className="notification-icon" style={{ backgroundColor: `${typeColors[notification.type]}20` }}>
-                  {getTypeIcon(notification.type)}
-                </div>
-                <div className="notification-content">
-                  <div className="notification-header">
-                    <h4 className="notification-title">{notification.title}</h4>
-                    <span className="notification-time">{formatTime(notification.createdAt)}</span>
+      <section className="ks-cd-panel">
+        <div className="ks-cd-notification-filters" role="tablist" aria-label="Filter notifications">
+          {[
+            ['all', 'All'],
+            ['unread', 'Unread'],
+            ['order', 'Orders'],
+            ['delivery', 'Delivery'],
+            ['wishlist', 'Wishlist'],
+          ].map(([value, label]) => <button type="button" role="tab" aria-selected={filter === value} className={filter === value ? 'is-active' : ''} key={value} onClick={() => setFilter(value)}>{label}</button>)}
+        </div>
+        {visibleNotifications.length ? (
+          <div className="ks-cd-notification-list">
+            {visibleNotifications.map((notification) => {
+              const Icon = iconByType[notification.type] || Bell;
+              return (
+                <article className={`ks-cd-notification${notification.read ? '' : ' is-unread'}`} key={notification.id}>
+                  <span className="ks-cd-notification__icon"><Icon size={18} /></span>
+                  <div className="ks-cd-notification__copy"><div><strong>{notification.title || 'Account update'}</strong><time>{timeLabel(notification.timestamp || notification.createdAt)}</time></div><p>{notification.message || 'An update is available.'}</p>{notification.orderId && <small>Order {notification.orderId}</small>}</div>
+                  <div className="ks-cd-notification__actions">
+                    {!notification.read && <button type="button" className="ks-cd-icon-button" aria-label="Mark notification as read" onClick={() => markAsRead(notification.id)}><Check size={16} /></button>}
+                    <button type="button" className="ks-cd-icon-button" aria-label="Delete notification" onClick={() => deleteNotification(notification.id)}><Trash2 size={16} /></button>
                   </div>
-                  <p className="notification-message">{notification.message}</p>
-                  <div className="notification-meta">
-                    <span className="notification-type">{getTypeLabel(notification.type)}</span>
-                    {!notification.read && (
-                      <span className="unread-indicator" />
-                    )}
-                  </div>
-                </div>
-                <div className="notification-actions">
-                  {!notification.read && (
-                    <button
-                      className="btn-icon"
-                      onClick={() => markAsRead(notification.id)}
-                      aria-label="Mark as read"
-                      title="Mark as read"
-                    >
-                      <Check size={16} />
-                    </button>
-                  )}
-                  <button
-                    className="btn-icon"
-                    onClick={() => deleteNotification(notification.id)}
-                    aria-label="Delete notification"
-                    title="Delete"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </motion.article>
-            ))}
-          </AnimatePresence>
-        </motion.div>
-      )}
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="ks-cd-empty-state"><span className="ks-cd-empty-state__icon"><Bell size={25} /></span><h2>{filter === 'unread' ? 'You’re all caught up' : 'No notifications yet'}</h2><p>Relevant local demo updates will appear here after activity on this account.</p></div>
+        )}
+      </section>
     </div>
   );
 }

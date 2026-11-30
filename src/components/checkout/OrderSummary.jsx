@@ -1,7 +1,8 @@
+import { useContext } from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingCartPlus, Truck, Gift, CheckCircle, X } from 'lucide-react';
 import { CartContext } from '../../context/CartContext';
-import './Checkout.css';
+import '../../pages/Checkout.css';
 
 const OrderSummary = ({ subtotal, delivery, discount, total, formattedSubtotal, formattedTotal }) => {
   const { items } = useContext(CartContext);
@@ -47,7 +48,7 @@ const OrderSummary = ({ subtotal, delivery, discount, total, formattedSubtotal, 
       {items && items.length > 0 ? (
         <div className="cart-count-info">
           <span>
-            <ShoppingCartPlus size={14} /> {items.length} items
+            <ShoppingCartPlus size={14} /> {items.reduce((count, item) => count + (item.quantity || 0), 0)} items
           </span>
         </div>
       ) : null}

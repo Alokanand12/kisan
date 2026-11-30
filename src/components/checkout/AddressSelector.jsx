@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { useContext } from 'react';
 import { AddressContext } from '../../context/AddressContext';
 import { Link } from 'react-router-dom';
-import { MapPin, User, Building, Mail, Phone, MailCheck } from 'lucide-react';
+import { MapPin, User, Building, Check, Plus } from 'lucide-react';
 
 const AddressSelector = ({ onAddressSelect, showAddAddress }) => {
   const { addresses, getDefaultAddress, setDefaultAddress } = useContext(AddressContext);
@@ -31,47 +31,10 @@ const AddressSelector = ({ onAddressSelect, showAddAddress }) => {
         <small>Select from saved addresses</small>
       </div>
 
-      {addresses.length === 1 && (
-        <motion.div
-          className="single-address"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-        >
-          <div className="address-card">
-            <div className="address-header-wrapper">
-              <span className="address-type">
-                <MapPin size={16} /> {defaultAddress.type.charAt(0).toUpperCase() + defaultAddress.type.slice(1)}
-              </span>
-              <button
-                className="set-default-btn"
-                onClick={() => handleDefaultToggle(defaultAddress.id)}
-                title="Set as default"
-              >
-                <Check size={14} /> Default
-              </button>
-            </div>
-            <div className="address-details">
-              <h4>{defaultAddress.name}</h4>
-              <p>
-                {defaultAddress.street}<br />
-                {defaultAddress.city}, {defaultAddress.state} - {defaultAddress.pincode}<br />
-                Phone: {defaultAddress.phone}
-              </p>
-            </div>
-            <button
-              className="select-address-btn"
-              onClick={() => handleSelect(defaultAddress)}
-            >
-              Select
-            </button>
-          </div>
-        </motion.div>
-      )}
-
       {addresses.map((address) => {
         const isDefault = address.id === defaultAddress.id;
         return (
-          <motion.key
+          <motion.div
             key={address.id}
             className="address-card"
             initial={{ opacity: 0, x: -20 }}
@@ -97,7 +60,9 @@ const AddressSelector = ({ onAddressSelect, showAddAddress }) => {
                   title="Set as default"
                 >
                   {isDefault ? (
-                    <Check size={14} /> Default
+                    <>
+                      <Check size={14} /> Default
+                    </>
                   ) : (
                     <Check size={14} />
                   )}
@@ -118,7 +83,7 @@ const AddressSelector = ({ onAddressSelect, showAddAddress }) => {
                 Select
               </button>
             </div>
-          </div>
+          </motion.div>
         );
       })}
 

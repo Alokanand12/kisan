@@ -15,7 +15,7 @@
 }
 
 .ks-role-card {
-  background-color: var(--color-white);
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   overflow: hidden;
@@ -62,7 +62,7 @@
 .ks-reg-form-card {
   max-width: 780px;
   margin: 0 auto;
-  background-color: var(--color-white);
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   padding: var(--space-8);
@@ -107,7 +107,7 @@
   padding: 0.6875rem 0.875rem;
   font-size: var(--font-size-base);
   color: var(--color-text-primary);
-  background-color: var(--color-white);
+  background-color: var(--color-surface);
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-md);
   outline: none;

@@ -1,0 +1,1149 @@
+/* Logistics Settings Styles */
+.logistics-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-height: 100%;
+}
+
+/* Header */
+.logistics-settings__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.logistics-settings__header-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.logistics-settings__title {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.logistics-settings__subtitle {
+  font-size: var(--font-size-base);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.logistics-settings__header-right {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.logistics-settings__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.logistics-settings__btn--primary {
+  background: var(--color-primary);
+  color: white;
+}
+
+.logistics-settings__btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.logistics-settings__btn--primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.logistics-settings__btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.logistics-settings__btn--secondary:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-hover);
+}
+
+.logistics-settings__btn--outline {
+  background: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+}
+
+.logistics-settings__btn--outline:hover {
+  background: var(--color-primary-light);
+}
+
+.logistics-settings__btn--danger {
+  background: var(--color-error-light);
+  color: var(--color-error);
+  border: 1px solid var(--color-error);
+}
+
+.logistics-settings__btn--danger:hover {
+  background: var(--color-error);
+  color: white;
+}
+
+.logistics-settings__btn .spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Toast */
+.logistics-settings__toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  animation: toast-in 0.3s ease-out;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.logistics-settings__toast--success {
+  background: var(--color-success-light);
+  color: var(--color-success);
+  border: 1px solid var(--color-success);
+}
+
+.logistics-settings__toast--error {
+  background: var(--color-error-light);
+  color: var(--color-error);
+  border: 1px solid var(--color-error);
+}
+
+/* Tabs */
+.logistics-settings__tabs {
+  display: flex;
+  gap: var(--space-1);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2);
+  overflow-x: auto;
+}
+
+.logistics-settings__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.logistics-settings__tab:hover {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.logistics-settings__tab.active {
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+/* Content */
+.logistics-settings__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.logistics-settings__panel {
+  animation: panel-fade 0.2s ease-out;
+}
+
+@keyframes panel-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Sections */
+.logistics-settings__section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+}
+
+.logistics-settings__section--with-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.logistics-settings__section h2 {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 var(--space-1);
+}
+
+.logistics-settings__section-desc {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-4);
+}
+
+/* Grid */
+.logistics-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+/* Fields */
+.logistics-settings__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.logistics-settings__field label {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.logistics-settings__input {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  color: var(--color-text);
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+  background: var(--color-surface);
+}
+
+.logistics-settings__input.error {
+  border-color: var(--color-error);
+}
+
+.logistics-settings__input.error:focus {
+  box-shadow: 0 0 0 3px var(--color-error-light);
+}
+
+.logistics-settings__input--multiplier {
+  width: 80px;
+}
+
+.logistics-settings__input--slab {
+  width: 100%;
+  min-width: 80px;
+}
+
+.logistics-settings__select {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  color: var(--color-text);
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+
+.logistics-settings__select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+  background: var(--color-surface);
+}
+
+.logistics-settings__help {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.logistics-settings__error {
+  font-size: var(--font-size-xs);
+  color: var(--color-error);
+}
+
+/* Checkbox Label */
+.logistics-settings__checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+/* Toggle Switch */
+.logistics-settings__toggle-input {
+  appearance: none;
+  width: 44px;
+  height: 24px;
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+  position: relative;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.logistics-settings__toggle-input:checked {
+  background: var(--color-primary);
+}
+
+.logistics-settings__toggle-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.logistics-settings__toggle-slider {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: var(--color-surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast);
+}
+
+.logistics-settings__toggle-input:checked + .logistics-settings__toggle-slider {
+  transform: translateX(20px);
+}
+
+/* Radio */
+.logistics-settings__radio-input {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.logistics-settings__radio-input:checked {
+  border-color: var(--color-primary);
+}
+
+.logistics-settings__radio-input:checked::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  background: var(--color-primary);
+  border-radius: 50%;
+}
+
+.logistics-settings__radio-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+/* Multipliers Grid */
+.logistics-settings__multipliers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.logistics-settings__multiplier-card {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.logistics-settings__multiplier-icon {
+  color: var(--color-primary);
+}
+
+.logistics-settings__multiplier-card h4 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.logistics-settings__multiplier-desc {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.logistics-settings__multiplier-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+/* Slabs */
+.logistics-settings__slabs {
+  margin-bottom: var(--space-4);
+}
+
+.logistics-settings__slab-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 60px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+  background: var(--color-background);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-2);
+}
+
+.logistics-settings__slab-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 60px;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.logistics-settings__slab-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__slab-remove:hover:not(:disabled) {
+  background: var(--color-error-light);
+  color: var(--color-error);
+}
+
+.logistics-settings__slab-remove:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Partners */
+.logistics-settings__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-12);
+  color: var(--color-text-muted);
+  text-align: center;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.logistics-settings__empty h3 {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.logistics-settings__empty p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.logistics-settings__partners-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+}
+
+.logistics-settings__partner-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__partner-card:hover {
+  border-color: var(--color-border-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.logistics-settings__partner-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.logistics-settings__partner-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.logistics-settings__partner-info h4 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 var(--space-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.logistics-settings__partner-status {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  text-transform: capitalize;
+  display: inline-block;
+}
+
+.logistics-settings__partner-status.active {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.logistics-settings__partner-status.inactive {
+  background: var(--color-background);
+  color: var(--color-text-muted);
+}
+
+.logistics-settings__partner-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.logistics-settings__icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__icon-btn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.logistics-settings__icon-btn--danger:hover {
+  background: var(--color-error-light);
+  color: var(--color-error);
+}
+
+.logistics-settings__partner-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.logistics-settings__partner-detail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.logistics-settings__partner-detail svg {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.logistics-settings__partner-stats {
+  display: flex;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* Channels */
+.logistics-settings__channels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.logistics-settings__channel-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__channel-card:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.logistics-settings__channel-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.logistics-settings__channel-icon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.logistics-settings__channel-header h4 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.logistics-settings__channel-header p {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.logistics-settings__channel-toggle {
+  flex-shrink: 0;
+}
+
+.logistics-settings__webhook-config {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.logistics-settings__webhook-config label {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.logistics-settings__webhook-config .logistics-settings__input {
+  width: 100%;
+  max-width: 500px;
+}
+
+/* Events */
+.logistics-settings__events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+
+.logistics-settings__event-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__event-item:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.logistics-settings__event-item span:last-child {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+/* Frequency */
+.logistics-settings__frequency-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.logistics-settings__frequency-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__frequency-option:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.logistics-settings__frequency-option:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.logistics-settings__frequency-info h4 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 var(--space-1);
+}
+
+.logistics-settings__frequency-info p {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+/* Quiet Hours */
+.logistics-settings__quiet-hours-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.logistics-settings__quiet-hours-times {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+}
+
+/* Service Types */
+.logistics-settings__service-types-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-4);
+}
+
+.logistics-settings__service-type-card {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.logistics-settings__service-type-header {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.logistics-settings__service-type-icon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.logistics-settings__service-type-header h4 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 var(--space-1);
+}
+
+.logistics-settings__service-type-header p {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.logistics-settings__service-type-config {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+/* Advanced */
+.logistics-settings__advanced-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.logistics-settings__feature-flags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.logistics-settings__feature-flag {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__feature-flag:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.logistics-settings__feature-flag h4 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 var(--space-1);
+}
+
+.logistics-settings__feature-flag p {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.logistics-settings__system-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.logistics-settings__info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.logistics-settings__info-row span:first-child {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.logistics-settings__info-row span:last-child {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+}
+
+/* Modal */
+.logistics-settings__modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  z-index: 1000;
+  animation: modal-overlay-in 0.2s ease-out;
+}
+
+@keyframes modal-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.logistics-settings__modal {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: modal-in 0.2s ease-out;
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.logistics-settings__modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.logistics-settings__modal-header h3 {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.logistics-settings__modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__modal-close:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.logistics-settings__modal-form {
+  padding: var(--space-6);
+}
+
+.logistics-settings__modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.logistics-settings__modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.logistics-settings__modal-field--full {
+  grid-column: 1 / -1;
+}
+
+.logistics-settings__modal-field label {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.logistics-settings__modal-field .logistics-settings__input,
+.logistics-settings__modal-field .logistics-settings__select {
+  width: 100%;
+}
+
+.logistics-settings__service-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-height: 200px;
+  overflow-y: auto;
+  padding: var(--space-2);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.logistics-settings__service-area-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.logistics-settings__service-area-checkbox:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.logistics-settings__service-area-checkbox input {
+  accent-color: var(--color-primary);
+}
+
+.logistics-settings__modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .logistics-settings__modal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .logistics-settings__header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .logistics-settings__header-right {
+    justify-content: flex-end;
+  }
+
+  .logistics-settings__section {
+    padding: var(--space-4);
+  }
+
+  .logistics-settings__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .logistics-settings__slab-header,
+  .logistics-settings__slab-row {
+    grid-template-columns: 1fr 1fr 1fr 50px;
+  }
+
+  .logistics-settings__partners-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .logistics-settings__channels-grid,
+  .logistics-settings__events-grid,
+  .logistics-settings__service-types-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .logistics-settings__service-type-config {
+    grid-template-columns: 1fr;
+  }
+
+  .logistics-settings__modal {
+    margin: var(--space-4);
+    max-height: calc(100vh - 2rem);
+  }
+
+  .logistics-settings__multipliers-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .logistics-settings__advanced-actions {
+    flex-direction: column;
+  }
+
+  .logistics-settings__advanced-actions .logistics-settings__btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .logistics-settings__tabs {
+    flex-wrap: nowrap;
+  }
+
+  .logistics-settings__tab {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-xs);
+  }
+
+  .logistics-settings__tab span {
+    display: none;
+  }
+
+  .logistics-settings__slab-header,
+  .logistics-settings__slab-row {
+    grid-template-columns: 1fr 1fr 1fr 44px;
+    font-size: var(--font-size-xs);
+  }
+
+  .logistics-settings__partner-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .logistics-settings__partner-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

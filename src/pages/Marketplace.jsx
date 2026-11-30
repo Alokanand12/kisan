@@ -1,188 +1,187 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useContext, useEffect, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Heart,
-  MapPin,
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Grid,
+  Grid2X2,
+  Heart,
   List,
+  SlidersHorizontal,
+  Sprout,
+  X,
 } from 'lucide-react';
-import { LocationProvider, useLocation } from '../context/LocationContext';
 import { useLanguage } from '../context/LanguageContext';
-import { AuthContext } from '../context/AuthContext';
-import { CartContext } from '../context/CartContext';
-import { WishlistContext } from '../context/WishlistContext';
-import { NotificationContext } from '../context/NotificationContext';
-
+import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
+import { useNotifications } from '../context/NotificationContext';
+import { useProducts } from '../context/ProductContext';
+import { LocationProvider, useLocation as useFarmLocation } from '../context/LocationContext';
 import { MarketplaceSearch } from '../components/marketplace/MarketplaceSearch';
-import { AdvancedFilters } from '../components/marketplace/AdvancedFilters';
+import MarketplaceFilterSidebar from '../components/marketplace/MarketplaceFilterSidebar';
 import { ActiveFilterChips } from '../components/marketplace/ActiveFilterChips';
 import { SortDropdown } from '../components/marketplace/SortDropdown';
 import { LocationSelector } from '../components/marketplace/LocationSelector';
 import { NearbyFarmers } from '../components/marketplace/NearbyFarmers';
 import { ProductDiscoverySection } from '../components/marketplace/ProductDiscoverySection';
-import { MarketplaceEmptyState } from '../components/marketplace/MarketplaceEmptyState';
 import { ProductCard } from '../components/marketplace/ProductCard';
-
-import { ProductContext } from '../context/ProductContext';
+import RecentlyViewed from '../components/product/RecentlyViewed';
 import { searchProducts } from '../utils/searchProducts';
-import { filterProducts } from '../utils/filterProducts';
-import { sortProducts } from '../utils/sortProducts';
-import { getPaginatedProducts } from '../utils/sortProducts';
-import { matchFarmerLocation, getLocationDisplayString } from '../utils/locationMatcher';
-
+import { filterProducts, getAvailableCategories } from '../utils/filterProducts';
+import { getPaginatedProducts, sortProducts } from '../utils/sortProducts';
+import { getLocationDisplayString, matchFarmerLocation } from '../utils/locationMatcher';
 import './Marketplace.css';
-import '../components/marketplace/MarketplaceFilters.css';
 import '../components/marketplace/MarketplaceSearch.css';
-import '../components/marketplace/NearbyFarmers.css';
-import '../components/marketplace/ProductDiscoverySection.css';
 import '../components/marketplace/ActiveFilterChips.css';
 import '../components/marketplace/SortDropdown.css';
 import '../components/marketplace/LocationSelector.css';
+import '../components/marketplace/NearbyFarmers.css';
+import '../components/marketplace/ProductDiscoverySection.css';
 import '../components/marketplace/ProductCard.css';
 import '../components/marketplace/MarketplaceEmptyState.css';
+
+const PAGE_SIZE = 12;
+const MAX_COMPARE = 4;
+
+const CATEGORY_KEYS = {
+  Vegetables: 'vegetables',
+  Fruits: 'fruits',
+  Grains: 'grains',
+  Pulses: 'pulses',
+  Spices: 'spices',
+  'Dairy Products': 'dairy',
+};
 
 function MarketplaceContent() {
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
-  const { products, setProducts, loading } = useContext(ProductContext) || {};
-  const { items: cartItems, setItems: setCartItems, totalItems } = useContext(CartContext);
-  const { items: wishlistItems, isInWishlist, toggleWishlist } = useContext(WishlistContext);
-  const { addNotification } = useContext(NotificationContext);
-  const { location, setLocation, clearLocation, hasLocation } = useLocation();
-
-  // Filter state
+  const [searchParams] = useSearchParams();
+  const { products, loading } = useProducts();
+  const { addToCart } = useCart();
+  const { items: wishlistItems, isInWishlist, toggleWishlist } = useWishlist();
+  const { addNotification } = useNotifications();
+  const { location, setLocation, clearLocation, hasLocation } = useFarmLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilters, setActiveFilters] = useState({});
   const [sortBy, setSortBy] = useState('relevance');
   const [viewMode, setViewMode] = useState('grid');
-
-  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 12;
-
-  // UI state
   const [showFilters, setShowFilters] = useState(false);
-  const [showProductDetail, setShowProductDetail] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [compareIds, setCompareIds] = useState([]);
+  const [showCompare, setShowCompare] = useState(false);
+  const [searchResetKey, setSearchResetKey] = useState(0);
+  const handledProductQuery = useRef(null);
 
-  // Search history for suggestions
-  const [searchSuggestions, setSearchSuggestions] = useState([]);
+  const locationDisplay = location ? getLocationDisplayString(location) : null;
+  const categories = useMemo(
+    () => getAvailableCategories(products).filter((category) => category !== 'All'),
+    [products]
+  );
 
-  // Derive current location display string for title
-  const locationDisplay = useMemo(() => {
-    return location ? getLocationDisplayString(location) : null;
-  }, [location]);
-
-  // Search options
-  const searchOptions = useMemo(() => {
-    return {
-      query: searchQuery,
-      filters: activeFilters,
-    };
-  }, [searchQuery, activeFilters]);
-
-  // Filtered and sorted products
   const processedProducts = useMemo(() => {
-    let result = [...products];
-
-    // Apply search
-    if (searchQuery) {
-      result = searchProducts(result, searchQuery);
-    }
-
-    // Apply filters
+    let result = products;
+    if (searchQuery.trim()) result = searchProducts(result, searchQuery);
     result = filterProducts(result, activeFilters, location);
-
-    // Apply sorting with location context
-    result = sortProducts(result, sortBy, location);
-
-    return result;
+    return sortProducts(result, sortBy, location);
   }, [products, searchQuery, activeFilters, sortBy, location]);
 
-  // Paginated products
   const {
     items: paginatedProducts,
     totalPages,
-    totalItems: totalPaginatedProducts,
-    currentPage: currentPageIndex,
-  } = useMemo(() => {
-    return getPaginatedProducts(processedProducts, currentPage, itemsPerPage);
-  }, [processedProducts, currentPage]);
+    totalItems,
+  } = useMemo(
+    () => getPaginatedProducts(
+      processedProducts,
+      Math.min(currentPage, Math.max(1, Math.ceil(processedProducts.length / PAGE_SIZE))),
+      PAGE_SIZE
+    ),
+    [processedProducts, currentPage]
+  );
+  const displayPage = Math.min(currentPage, Math.max(1, totalPages));
 
-  // Nearby farmers products
+  useEffect(() => {
+    const query = searchParams.get('search') || '';
+    if (!query) return;
+    setSearchQuery(query);
+    setSearchResetKey((key) => key + 1);
+  }, [searchParams]);
+
+  const compareProducts = useMemo(
+    () => compareIds.map((id) => products.find((product) => product.id === id)).filter(Boolean),
+    [compareIds, products]
+  );
+
   const nearbyFarmersProducts = useMemo(() => {
     if (!location) return [];
-
-    return products.filter(product => {
+    return products.filter((product) => {
       if (!product.farmerName || !product.location) return false;
       return matchFarmerLocation(product.location, location) ||
-             (location.district && product.farmerVillage === location.district);
+        (location.district && product.farmerVillage === location.district);
     });
   }, [products, location]);
 
-  // Product discovery sections
-  const productSections = useMemo(() => {
-    if (!products || products.length === 0) return [];
-
+  const discoverySections = useMemo(() => {
+    if (!products.length) return [];
     const sections = [];
-
-    // Popular near you (based on location)
-    if (location && nearbyFarmersProducts.length > 0) {
-      const popularNearYou = nearbyFarmersProducts
-        .sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0))
-        .slice(0, 8);
-      if (popularNearYou.length > 0) {
-        sections.push({
-          key: 'popularNearYou',
-          title: t('popularNearYou'),
-          products: popularNearYou,
-        });
-      }
+    if (location && nearbyFarmersProducts.length) {
+      sections.push({
+        key: 'popularNearYou',
+        title: t('marketplace.popularNearYou'),
+        products: [...nearbyFarmersProducts]
+          .sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0))
+          .slice(0, 8),
+      });
     }
-
-    // Fresh arrivals
-    const freshArrivals = [...products]
-      .sort((a, b) => {
-        const dateA = a.harvestDate ? new Date(a.harvestDate).getTime() : 0;
-        const dateB = b.harvestDate ? new Date(b.harvestDate).getTime() : 0;
-        return dateB - dateA;
-      })
-      .slice(0, 8);
-    sections.push({
-      key: 'freshArrivals',
-      title: t('freshArrivals'),
-      products: freshArrivals,
-    });
-
-    // Best rated
-    const bestRated = [...products]
-      .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-      .slice(0, 8);
-    sections.push({
-      key: 'bestRated',
-      title: t('bestRated'),
-      products: bestRated,
-    });
-
-    // Recently added
-    const recentlyAdded = [...products]
-      .sort((a, b) => (b.id || '').localeCompare(a.id || ''));
-    sections.push({
-      key: 'recentlyAdded',
-      title: t('recentlyAdded'),
-      products: recentlyAdded.slice(0, 8),
-    });
-
+    sections.push(
+      {
+        key: 'freshArrivals',
+        title: t('marketplace.freshArrivals'),
+        products: [...products]
+          .sort((a, b) => new Date(b.harvestDate || 0) - new Date(a.harvestDate || 0))
+          .slice(0, 8),
+      },
+      {
+        key: 'bestRated',
+        title: t('marketplace.bestRated'),
+        products: [...products].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8),
+      },
+      {
+        key: 'recentlyAdded',
+        title: t('marketplace.recentlyAdded'),
+        products: [...products].sort((a, b) => (b.id || '').localeCompare(a.id || '')).slice(0, 8),
+      }
+    );
     return sections;
   }, [products, location, nearbyFarmersProducts, t]);
 
-  // Event handlers
+  useEffect(() => {
+    if (!showFilters) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setShowFilters(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [showFilters]);
+
+  useEffect(() => {
+    const productId = searchParams.get('product');
+    if (!productId || loading || handledProductQuery.current === productId) return;
+    handledProductQuery.current = productId;
+    const product = products.find((item) => item.id === productId);
+    if (product) {
+      navigate(`/product/${encodeURIComponent(product.id)}`, { replace: true });
+    } else if (products.length > 0) {
+      addNotification({
+        title: t('marketplace.productNotFound'),
+        message: t('marketplace.productNotFoundMessage'),
+        type: 'warning',
+      });
+    }
+  }, [searchParams, products, loading, navigate, addNotification, t]);
+
   const handleSearch = useCallback((query) => {
     setSearchQuery(query);
     setCurrentPage(1);
@@ -193,342 +192,425 @@ function MarketplaceContent() {
     setCurrentPage(1);
   }, []);
 
-  const handleClearFilter = useCallback((key) => {
-    setActiveFilters(prev => {
-      const newFilters = { ...prev };
-      delete newFilters[key];
-      return newFilters;
-    });
-  }, []);
-
-  const handleSortChange = useCallback((sortValue) => {
-    setSortBy(sortValue);
+  const handleSortChange = useCallback((value) => {
+    setSortBy(value);
     setCurrentPage(1);
   }, []);
 
-  const handleLocationSelect = useCallback((newLocation) => {
-    setLocation(newLocation);
+  const handleLocationSelect = useCallback((value) => {
+    setLocation(value);
+    setCurrentPage(1);
   }, [setLocation]);
 
-  const handleClearLocation = useCallback(() => {
+  const handleLocationClear = useCallback(() => {
     clearLocation();
+    setCurrentPage(1);
   }, [clearLocation]);
 
-  const handleProductClick = useCallback((product) => {
-    if (user) {
-      navigate(`/product/${product.id}`);
-    } else {
-      navigate('/login');
+  const handleClearFilter = useCallback((key) => {
+    setActiveFilters((previous) => {
+      const next = { ...previous };
+      if (key === 'price') {
+        delete next.priceMin;
+        delete next.priceMax;
+      } else {
+        delete next[key];
+      }
+      return next;
+    });
+  }, []);
+
+  const handleCategorySelect = (category) => {
+    const next = { ...activeFilters };
+    if (!category) delete next.category;
+    else next.category = category;
+    handleFilterChange(next);
+  };
+
+  const handleAddToCart = useCallback((product, quantity = 1) => {
+    addToCart(product, quantity);
+    addNotification({
+      title: t('marketplace.addedToCart'),
+      message: `${product.name} × ${quantity}`,
+      type: 'success',
+    });
+  }, [addToCart, addNotification, t]);
+
+  const handleToggleWishlist = useCallback((product) => {
+    const wasSaved = isInWishlist(product.id);
+    toggleWishlist(product);
+    addNotification({
+      title: wasSaved ? t('marketplace.removedFromWishlist') : t('marketplace.addedToWishlist'),
+      message: product.name,
+      type: wasSaved ? 'info' : 'wishlist',
+    });
+  }, [isInWishlist, toggleWishlist, addNotification, t]);
+
+  const toggleCompare = useCallback((product) => {
+    if (compareIds.includes(product.id)) {
+      setCompareIds(compareIds.filter((id) => id !== product.id));
+      return;
     }
-  }, [user, navigate]);
-
-  const handleAddToCart = useCallback((product) => {
-    const alreadyInCart = cartItems.some((item) => item.id === product.id);
-
-    if (alreadyInCart) {
+    if (compareIds.length >= MAX_COMPARE) {
       addNotification({
-        title: 'Already in Cart',
-        message: `${product.name} is already in your cart`,
+        title: t('marketplace.compareLimitTitle'),
+        message: t('marketplace.compareLimitMessage'),
         type: 'warning',
       });
       return;
     }
+    setCompareIds([...compareIds, product.id]);
+  }, [compareIds, addNotification, t]);
 
-    const cartItem = {
-      id: product.id,
-      name: product.name,
-      price: product.pricePerUnit || product.pricePerKg,
-      quantity: 1,
-      farmerName: product.farmerName,
-      image: product.image,
-    };
-
-    setCartItems((prev) => [...prev, cartItem]);
-    addNotification({
-      title: 'Added to Cart',
-      message: `${product.name} added to cart`,
-      type: 'success',
-    });
-  }, [cartItems, setCartItems, addNotification]);
-
-  const handleToggleWishlist = useCallback((product) => {
-    toggleWishlist(product);
-    addNotification({
-      title: isInWishlist(product.id) ? 'Removed from Wishlist' : 'Added to Wishlist',
-      message: product.name,
-      type: isInWishlist(product.id) ? 'info' : 'success',
-    });
-  }, [isInWishlist, toggleWishlist, addNotification]);
-
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, activeFilters, sortBy, location]);
-
-  const hasActiveFilters = Object.keys(activeFilters).length > 0;
+  const clearAll = () => {
+    setSearchQuery('');
+    setActiveFilters({});
+    setSortBy('relevance');
+    clearLocation();
+    setSearchResetKey((key) => key + 1);
+  };
 
   return (
-    <section className="marketplace-section">
-      <div className="marketplace-container">
-        <motion.header
-          className="marketplace-header"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div className="marketplace-header-content">
-            <motion.h1 className="marketplace-title" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              KisanSetu {t('marketplace.title')}
-            </motion.h1>
-            <motion.p
-              className="marketplace-description"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.1 }}
-            >
+    <section className="marketplace-section ks-marketplace">
+      <div className="marketplace-container ks-marketplace__container">
+        <header className="ks-marketplace__header">
+          <div className="ks-marketplace__heading-copy">
+            <div className="ks-marketplace__breadcrumbs">
+              <Link to="/">{t('common.home')}</Link>
+              <ChevronRight size={14} aria-hidden="true" />
+              <span>{t('marketplace.title')}</span>
+            </div>
+            <h1 className="marketplace-title">{t('marketplace.title')}</h1>
+            <p className="marketplace-description">
               {locationDisplay
-                ? `${t('marketplace.subtitle')} • ${t('marketplace.yourLocation')}: ${locationDisplay}`
+                ? `${t('marketplace.subtitle')} · ${t('marketplace.yourLocation')}: ${locationDisplay}`
                 : t('marketplace.subtitle')}
-            </motion.p>
+            </p>
           </div>
-        </motion.header>
+          <div className="ks-marketplace__header-stats" aria-label={t('marketplace.catalogSummary')}>
+            <Sprout size={20} aria-hidden="true" />
+            <span><strong>{products.length}</strong> {t('marketplace.farmListings')}</span>
+          </div>
+        </header>
 
-        {/* Location Selector */}
+        <div className="ks-marketplace__search-row">
+          <MarketplaceSearch
+            key={searchResetKey}
+            products={products}
+            onSearch={handleSearch}
+            initialValue={searchParams.get('search') || ''}
+            placeholder={t('marketplace.searchProducts')}
+          />
+          <Link className="ks-marketplace__wishlist-link" to="/customer-dashboard/wishlist">
+            <Heart size={17} aria-hidden="true" />
+            {t('common.wishlist')}
+            {wishlistItems.length > 0 && <span>{wishlistItems.length}</span>}
+          </Link>
+        </div>
+
+        <section className="ks-marketplace__category-strip" aria-label={t('marketplace.filterByCategory')}>
+          <button
+            type="button"
+            className={`ks-marketplace__category-chip ${!activeFilters.category ? 'active' : ''}`}
+            onClick={() => handleCategorySelect('')}
+          >
+            {t('common.all')}
+          </button>
+          {categories.map((category) => (
+            <button
+              type="button"
+              key={category}
+              className={`ks-marketplace__category-chip ${activeFilters.category === category ? 'active' : ''}`}
+              onClick={() => handleCategorySelect(category)}
+            >
+              {t(`marketplace.${CATEGORY_KEYS[category] || category}`)}
+            </button>
+          ))}
+        </section>
+
         <LocationSelector
           userLocation={location}
           onLocationSelect={handleLocationSelect}
-          onClearLocation={handleClearLocation}
+          onClearLocation={handleLocationClear}
           className="location-selector-inline"
         />
 
-        {/* Search Section */}
-        <section className="search-section">
-          <MarketplaceSearch
-            onSearch={handleSearch}
-            placeholder={t('marketplace.searchProducts')}
+        <div className="ks-marketplace__browser">
+          <MarketplaceFilterSidebar
+            products={products}
+            activeFilters={activeFilters}
+            onFilterChange={handleFilterChange}
           />
-        </section>
 
-        {/* Active Filter Chips */}
-        <ActiveFilterChips
-          activeFilters={activeFilters}
-          onClearFilter={handleClearFilter}
-          activeFilterCount={Object.keys(activeFilters).length}
-        />
-
-        {/* Toolbar */}
-        <div className="marketplace-toolbar">
-          <button
-            className={`view-toggle ${viewMode === 'grid' ? 'active' : ''}`}
-            onClick={() => setViewMode('grid')}
-            aria-label="Grid view"
-          >
-            <Grid size={18} />
-          </button>
-          <button
-            className={`view-toggle ${viewMode === 'list' ? 'active' : ''}`}
-            onClick={() => setViewMode('list')}
-            aria-label="List view"
-          >
-            <List size={18} />
-          </button>
-
-          <button
-            className="filters-toggle"
-            onClick={() => setShowFilters(true)}
-            aria-expanded={showFilters}
-          >
-            {t('marketplace.filters')}
-            <ChevronRight size={18} />
-          </button>
-
-          <SortDropdown
-            sortBy={sortBy}
-            onSortChange={handleSortChange}
-          />
-        </div>
-
-        {/* Results Info */}
-        <div className="results-info">
-          <span>
-            {totalPaginatedProducts} {t('marketplace.productsFound')}
-          </span>
-          {totalPages > 1 && (
-            <span>
-              Page {currentPage} of {totalPages}
-            </span>
-          )}
-        </div>
-
-        {/* Products Content */}
-        <AnimatePresence>
-          {loading ? (
-            <div className="loading-state">{t('loading')}...</div>
-          ) : paginatedProducts.length === 0 ? (
-            <MarketplaceEmptyState
-              type={searchQuery || hasActiveFilters ? 'noSearch' : 'noProducts'}
-              onClearSearch={() => {
-                setSearchQuery('');
-                setActiveFilters({});
-              }}
-              onClearFilters={() => setActiveFilters({})}
-              onOpenFilters={() => setShowFilters(true)}
-            />
-          ) : (
-            <motion.div
-              className={`products-container ${viewMode}`}
-              key={currentPage}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              {paginatedProducts.map((product, index) => (
-                <motion.div
-                  key={product.id || product.name}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: (index % 4) * 0.05 }}
+          <div className="ks-marketplace__results" aria-label={t('marketplace.productsFound')}>
+            <div className="ks-marketplace__toolbar">
+              <div className="ks-marketplace__result-count">
+                <strong>{totalItems.toLocaleString('en-IN')}</strong>
+                <span>{t('marketplace.productsFound')}</span>
+              </div>
+              <button
+                type="button"
+                className="ks-marketplace__mobile-filter"
+                onClick={() => setShowFilters(true)}
+                aria-expanded={showFilters}
+              >
+                <SlidersHorizontal size={17} aria-hidden="true" />
+                {t('marketplace.filters')}
+                {Object.keys(activeFilters).length > 0 && <span>{Object.keys(activeFilters).length}</span>}
+              </button>
+              <SortDropdown sortBy={sortBy} onSortChange={handleSortChange} />
+              <div className="ks-marketplace__view-switch" role="group" aria-label={t('marketplace.viewMode')}>
+                <button
+                  type="button"
+                  className={viewMode === 'grid' ? 'active' : ''}
+                  onClick={() => setViewMode('grid')}
+                  aria-label={t('marketplace.gridView')}
+                  aria-pressed={viewMode === 'grid'}
                 >
+                  <Grid2X2 size={17} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={viewMode === 'list' ? 'active' : ''}
+                  onClick={() => setViewMode('list')}
+                  aria-label={t('marketplace.listView')}
+                  aria-pressed={viewMode === 'list'}
+                >
+                  <List size={18} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <ActiveFilterChips
+              activeFilters={activeFilters}
+              onClearFilter={handleClearFilter}
+              activeFilterCount={Object.keys(activeFilters).length}
+            />
+
+            {loading ? (
+              <div className="ks-marketplace__state" role="status">{t('loading')}…</div>
+            ) : paginatedProducts.length === 0 ? (
+              <div className="ks-marketplace__empty">
+                <div className="ks-marketplace__empty-icon"><Sprout size={28} aria-hidden="true" /></div>
+                <h2>{t('marketplace.noProductsFound')}</h2>
+                <p>{t('marketplace.noResultsTry')}</p>
+                <button type="button" className="ks-marketplace__primary-button" onClick={clearAll}>
+                  {t('marketplace.clearAllFilters')}
+                </button>
+              </div>
+            ) : (
+              <div className={`products-container ${viewMode} ks-marketplace__product-grid`}>
+                {paginatedProducts.map((product) => (
                   <ProductCard
+                    key={product.id}
                     product={product}
                     inWishlist={isInWishlist}
                     onToggleWishlist={handleToggleWishlist}
                     onAddToCart={handleAddToCart}
-                    onClick={() => handleProductClick(product)}
+                    isComparing={compareIds.includes(product.id)}
+                    onToggleCompare={toggleCompare}
                   />
-                </motion.div>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <motion.nav
-            className="pagination"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            aria-label="Product pages"
-          >
-            <button
-              className="pagination-btn"
-              onClick={() => setCurrentPage(1)}
-              disabled={currentPage === 1}
-              aria-label="First page"
-            >
-              <ChevronsLeft size={18} />
-            </button>
-            <button
-              className="pagination-btn"
-              onClick={() => setCurrentPage(currentPage - 1)}
-              disabled={currentPage === 1}
-              aria-label="Previous page"
-            >
-              <ChevronLeft size={18} />
-            </button>
-
-            <div className="pagination-pages">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                if (
-                  page === 1 ||
-                  page === totalPages ||
-                  (page >= currentPage - 1 && page <= currentPage + 1)
-                ) {
-                  return (
-                    <button
-                      key={page}
-                      className={`pagination-page ${currentPage === page ? 'active' : ''}`}
-                      onClick={() => setCurrentPage(page)}
-                      aria-label={`Page ${page}`}
-                      aria-current={currentPage === page ? 'page' : undefined}
-                    >
-                      {page}
-                    </button>
-                  );
-                }
-                if (
-                  (page === currentPage - 2 && currentPage > 3) ||
-                  (page === currentPage + 2 && currentPage < totalPages - 2)
-                ) {
-                  return <span key={`ellipsis-${page}`} className="pagination-ellipsis">…</span>;
-                }
-                return null;
-              })}
-            </div>
-
-            <button
-              className="pagination-btn"
-              onClick={() => setCurrentPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              aria-label="Next page"
-            >
-              <ChevronRight size={18} />
-            </button>
-            <button
-              className="pagination-btn"
-              onClick={() => setCurrentPage(totalPages)}
-              disabled={currentPage === totalPages}
-              aria-label="Last page"
-            >
-              <ChevronsRight size={18} />
-            </button>
-          </motion.nav>
-        )}
-
-        {/* Advanced Filters Modal */}
-        <AnimatePresence>
-          {showFilters && (
-            <div className="filters-overlay" onClick={() => setShowFilters(false)}>
-              <div
-                className="filters-modal"
-                onClick={e => e.stopPropagation()}
-              >
-                <AdvancedFilters
-                  products={products}
-                  activeFilters={activeFilters}
-                  onFilterChange={handleFilterChange}
-                  onClose={() => setShowFilters(false)}
-                />
+                ))}
               </div>
-            </div>
-          )}
-        </AnimatePresence>
+            )}
 
-        {/* Nearby Farmers Section - Only shown when location is set */}
+            {totalPages > 1 && (
+              <nav className="pagination ks-marketplace__pagination" aria-label={t('marketplace.productPages')}>
+                <button type="button" className="pagination-btn" onClick={() => setCurrentPage(1)} disabled={displayPage === 1} aria-label={t('marketplace.firstPage')}>
+                  <ChevronsLeft size={17} aria-hidden="true" />
+                </button>
+                <button type="button" className="pagination-btn" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={displayPage === 1} aria-label={t('marketplace.previousPage')}>
+                  <ChevronLeft size={17} aria-hidden="true" />
+                </button>
+                <span className="ks-marketplace__page-label">
+                  {t('marketplace.pageOf')
+                    .replace('{page}', String(displayPage))
+                    .replace('{total}', String(totalPages))}
+                </span>
+                <button type="button" className="pagination-btn" onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} disabled={displayPage === totalPages} aria-label={t('marketplace.nextPage')}>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </button>
+                <button type="button" className="pagination-btn" onClick={() => setCurrentPage(totalPages)} disabled={displayPage === totalPages} aria-label={t('marketplace.lastPage')}>
+                  <ChevronsRight size={17} aria-hidden="true" />
+                </button>
+              </nav>
+            )}
+          </div>
+        </div>
+
         {hasLocation && nearbyFarmersProducts.length > 0 && (
-          <section className="nearby-section">
+          <section className="ks-marketplace__discovery">
             <NearbyFarmers
               products={nearbyFarmersProducts}
               userLocation={location}
-              onProductClick={handleProductClick}
+              onProductClick={(product) => navigate(`/product/${encodeURIComponent(product.id)}`)}
             />
           </section>
         )}
 
-        {/* Product Discovery Sections */}
-        <section className="discovery-sections">
-          {productSections.map(section => (
+        <section className="ks-marketplace__discovery" aria-label={t('marketplace.productDiscovery')}>
+          {discoverySections.map((section) => (
             <ProductDiscoverySection
               key={section.key}
               title={section.title}
               products={section.products}
-              onProductClick={handleProductClick}
+              onProductClick={(product) => navigate(`/product/${encodeURIComponent(product.id)}`)}
               inWishlist={isInWishlist}
               onToggleWishlist={handleToggleWishlist}
               onAddToCart={handleAddToCart}
             />
           ))}
         </section>
+
+        <RecentlyViewed currentProductId={null} />
+
+        <AnimatePresence>
+          {showFilters && (
+            <motion.div
+              className="ks-marketplace__drawer-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowFilters(false)}
+            >
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ duration: 0.22 }}
+                role="dialog"
+                aria-modal="true"
+                aria-label={t('marketplace.filters')}
+                tabIndex={-1}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <MarketplaceFilterSidebar
+                  products={products}
+                  activeFilters={activeFilters}
+                  onFilterChange={handleFilterChange}
+                  onClose={() => setShowFilters(false)}
+                  mobile
+                />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {compareIds.length > 0 && (
+          <div className="ks-marketplace__compare-bar" role="region" aria-label={t('marketplace.compareProducts')}>
+            <div className="ks-marketplace__compare-summary">
+              <BarChart3 size={19} aria-hidden="true" />
+              <strong>{compareIds.length} / {MAX_COMPARE}</strong>
+              <span>{t('marketplace.productsSelected')}</span>
+            </div>
+            <div className="ks-marketplace__compare-actions">
+              <button type="button" className="ks-marketplace__compare-clear" onClick={() => setCompareIds([])}>
+                {t('marketplace.clearCompare')}
+              </button>
+              <button type="button" className="ks-marketplace__primary-button" onClick={() => setShowCompare(true)} disabled={compareIds.length < 2}>
+                {t('marketplace.compareNow')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <AnimatePresence>
+          {showCompare && (
+            <CompareDialog
+              products={compareProducts}
+              onClose={() => setShowCompare(false)}
+              onRemove={(id) => {
+                setCompareIds((previous) => previous.filter((itemId) => itemId !== id));
+                if (compareIds.length <= 2) setShowCompare(false);
+              }}
+              t={t}
+            />
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );
 }
 
-function MarketplacePage() {
+function CompareDialog({ products, onClose, onRemove, t }) {
+  useEffect(() => {
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
+
+  const rows = [
+    { key: 'category', label: t('marketplace.category'), value: (product) => t(`marketplace.${CATEGORY_KEYS[product.category] || product.category}`) },
+    { key: 'price', label: t('marketplace.priceRange'), value: (product) => `₹${product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0}/${product.unit || 'kg'}` },
+    { key: 'farmer', label: t('marketplace.farmer'), value: (product) => product.farmerName || t('marketplace.farmer') },
+    { key: 'location', label: t('marketplace.location'), value: (product) => [product.farmerVillage, product.location].filter(Boolean).join(', ') || '—' },
+    { key: 'availability', label: t('marketplace.availability'), value: (product) => product.availability || product.status || t('marketplace.available') },
+    { key: 'rating', label: t('marketplace.rating'), value: (product) => product.rating ? `${product.rating} / 5` : t('marketplace.notRated') },
+  ];
+
+  return (
+    <motion.div
+      className="ks-marketplace__compare-backdrop"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      <motion.section
+        className="ks-marketplace__compare-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="marketplace-compare-title"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 16 }}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header>
+          <div>
+            <span>{t('marketplace.compareProducts')}</span>
+            <h2 id="marketplace-compare-title">{t('marketplace.compareTitle')}</h2>
+          </div>
+          <button type="button" className="ks-marketplace__icon-button" onClick={onClose} aria-label={t('marketplace.closeFilters')}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+        <div className="ks-marketplace__compare-table-wrap">
+          <table className="ks-marketplace__compare-table">
+            <thead>
+              <tr>
+                <th scope="col">{t('marketplace.comparison')}</th>
+                {products.map((product) => (
+                  <th scope="col" key={product.id}>
+                    <Link to={`/product/${encodeURIComponent(product.id)}`}>{product.name}</Link>
+                    <button type="button" onClick={() => onRemove(product.id)} aria-label={`${t('marketplace.removeCompare')} ${product.name}`}>
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.key}>
+                  <th scope="row">{row.label}</th>
+                  {products.map((product) => <td key={product.id}>{row.value(product)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </motion.section>
+    </motion.div>
+  );
+}
+
+export default function MarketplacePage() {
   return (
     <LocationProvider>
       <MarketplaceContent />
     </LocationProvider>
   );
 }
-
-export default MarketplacePage;

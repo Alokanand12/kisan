@@ -1,0 +1,273 @@
+/* KisanSetu Premium Marketplace Filters - Glassmorphism Design */
+
+.advanced-filters {
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  padding: var(--space-5);
+  margin-bottom: var(--space-6);
+  animation: fadeInUp 0.4s ease-out;
+  border: 1px solid var(--color-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.filters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.filters-header h3 {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.active-count {
+  background: var(--gradient-primary);
+  color: var(--color-white);
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.close-filters {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  color: var(--color-text-secondary);
+  transition: color var(--transition-base) ease-out;
+  border-radius: var(--radius-full);
+}
+
+.close-filters:hover {
+  background: var(--color-cream);
+  color: var(--color-primary);
+}
+
+.clear-all-btn {
+  width: 100%;
+  padding: 0.85rem;
+  background: var(--color-accent);
+  color: var(--color-white);
+  border: none;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-base) ease-out;
+  box-shadow: var(--shadow-button);
+  margin-bottom: var(--space-4);
+}
+
+.clear-all-btn:hover {
+  background: #D49A21;
+  transform: translateY(-2px);
+}
+
+.filter-section {
+  margin-bottom: var(--space-5);
+}
+
+.section-header {
+  width: 100%;
+  padding: var(--space-3);
+  background: none;
+  border: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: all var(--transition-base) ease-out;
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-2);
+}
+
+.section-header:hover {
+  background: var(--color-cream);
+}
+
+.section-header.active {
+  background: var(--gradient-primary);
+  color: var(--color-white);
+}
+
+.section-header .chevron-down {
+  transition: transform var(--transition-base) ease-out;
+  color: var(--color-primary);
+}
+
+.section-header .chevron-down.rotated {
+  transform: rotate(180deg);
+}
+
+.section-options {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+
+.option {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: left;
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: all var(--transition-base) ease-out;
+  margin-bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.option:last-child {
+  margin-bottom: 0;
+}
+
+.option:hover {
+  background: var(--gradient-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.option.active {
+  background: var(--gradient-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+}
+
+.price-options {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.price-input {
+  width: 100px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  text-align: center;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  transition: border-color var(--transition-base) ease-out;
+}
+
+.price-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.price-divider {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rating-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rating-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.checkbox-section {
+  display: flex;
+  align-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  cursor: pointer;
+}
+
+.checkbox-input {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--color-primary);
+}
+
+.checkbox-label {
+  flex: 1;
+  cursor: pointer;
+  color: var(--color-text-primary);
+}
+
+.apply-filters-btn {
+  width: 100%;
+  padding: 0.85rem;
+  background: var(--gradient-primary);
+  color: var(--color-white);
+  border: none;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-base) ease-out;
+  box-shadow: var(--shadow-button);
+}
+
+.apply-filters-btn:hover {
+  background: var(--gradient-secondary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (max-width: 768px) {
+  .advanced-filters {
+    position: fixed;
+    top: 0;
+    right: -100%;
+    width: 280px;
+    height: 100vh;
+    transition: right var(--transition-base) ease-out;
+    z-index: var(--z-modal);
+    overflow-y: auto;
+    padding: var(--space-5);
+  }
+
+  .advanced-filters.open {
+    right: 0;
+  }
+
+  .advanced-filters .filters-header {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+  }
+
+  .advanced-filters .clear-all-btn {
+    position: absolute;
+    bottom: var(--space-4);
+    left: var(--space-4);
+    right: var(--space-4);
+  }
+}

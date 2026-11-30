@@ -1,25 +1,37 @@
 import { motion } from 'framer-motion';
-import { useContext } from 'react';
-import { Link, useNavigate, useRouteError } from 'react-router-dom';
-import { useState } from 'react';
-import { ShoppingCartPlus, Truck, Check, Shield, LogOut, Clipboard, Calendar } from 'lucide-react';
-import { CartContext } from '../../context/CartContext';
-import { AddressContext } from '../../context/AddressContext';
-import { NotificationContext } from '../../context/NotificationContext';
-import AddressSelector from '../checkout/AddressSelector';
-import AddAddressForm from '../checkout/AddAddressForm';
-import CheckoutItems from '../checkout/CheckoutItems';
-import OrderSummary from '../checkout/OrderSummary';
-import PaymentMethod from '../checkout/PaymentMethod';
+import { useContext, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useLanguage } from '../context/LanguageContext';
+import { CartContext } from '../context/CartContext';
+import { AddressContext } from '../context/AddressContext';
+import { NotificationContext } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
+import { validateRequired, validateMobile } from '../utils/validation';
+import AddressSelector from '../components/checkout/AddressSelector';
+import OrderSummary from '../components/checkout/OrderSummary';
+import PaymentMethod from '../components/checkout/PaymentMethod';
+import OrderConfirmation from './OrderConfirmation';
+import Input from '../components/ui/Input';
+import { ErrorMessage } from '../components/common/ErrorMessage';
+import { AlertCircle, User, Building, MapPin } from 'lucide-react';
 import './Checkout.css';
 
 const Checkout = () => {
+  const { t } = useLanguage();
   const { items, setItems } = useContext(CartContext);
-  const { addresses, getDefaultAddress, setDefaultAddress, deleteAddress } = useContext(AddressContext);
+  const { addresses, getDefaultAddress } = useContext(AddressContext);
   const navigate = useNavigate();
   const { addNotification } = useContext(NotificationContext);
+  const { user } = useAuth();
+  const [selectedAddress, setSelectedAddress] = useState(null);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [error, setError] = useState(null);
+  const [formErrors, setFormErrors] = useState({});
+  const [formData, setFormData] = useState({
+    customerName: user?.fullName || user?.name || '',
+    customerPhone: user?.mobile || user?.phone || '',
+  });
+  const [successMsg, setSuccessMsg] = useState('');
 
   // Calculate totals from actual cart data
   const calculateTotals = () => {
@@ -32,7 +44,11 @@ const Checkout = () => {
       formattedTotal: '₹50',
     };
 
-    const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const subtotal = items.reduce(
+      (sum, item) =>
+        sum + (item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0) * item.quantity,
+      0
+    );
     const delivery = 50; // Fixed delivery charge
     const discount = 0; // Demo - no discount applied
     const total = subtotal + delivery - discount;
@@ -49,37 +65,44 @@ const Checkout = () => {
 
   const { subtotal, total, formattedSubtotal, formattedTotal } = calculateTotals();
 
-  const handlePlaceOrder = async () => {
+  const handleInputChange = (field) => (e) => {
+    setFormErrors(prev => ({ ...prev, [field]: '' }));
+    setFormData(prev => ({ ...prev, [field]: e.target.value }));
+  };
+
+  const validateOrder = () => {
+    const nextErrors = {};
+
+    if (!validateRequired(formData.customerName)) {
+      nextErrors.customerName = t('register.fullNameRequired');
+    }
+
+    if (!validateRequired(formData.customerPhone) || !validateMobile(formData.customerPhone)) {
+      nextErrors.customerPhone = t('register.invalidMobile');
+    }
+
     // Validate: must have items in cart
     if (!items || items.length === 0) {
-      setError('Your cart is empty. Add items before checkout.');
-      addNotification({
-        title: 'Cart Empty',
-        message: 'Please add products to your cart before checking out.',
-        type: 'error',
-      });
-      return;
+      nextErrors.cart = 'Your cart is empty. Add items before checkout.';
     }
 
     // Validate: must have delivery address
-    const defaultAddr = getDefaultAddress();
-    if (!defaultAddr) {
-      setError('Please select or add a delivery address.');
-      addNotification({
-        title: 'No Address',
-        message: 'Please select or add a delivery address before placing your order.',
-        type: 'error',
-      });
-      return;
+    if (!selectedAddress && !getDefaultAddress()) {
+      nextErrors.address = 'Please select or add a delivery address.';
     }
 
+    setFormErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handlePlaceOrder = async () => {
+    setSuccessMsg('');
+    if (!validateOrder()) return;
+
     // Generate demo order ID
-    const orderId = `ORD-${Date().getTime() % 10000
-      .toString(36)
-      .toUpperCase()
-      .padStart(4, '0')}-${Math.floor(Math.random() * 1000)
-      .toString()
-      .padStart(3, '0')}`;
+    const orderId = `ORD-${Date.now().toString(36).toUpperCase()}`;
+
+    const defaultAddr = selectedAddress || getDefaultAddress();
 
     // Save order to localStorage via AddressContext pattern
     const orderData = {
@@ -87,40 +110,50 @@ const Checkout = () => {
       items: items.map((item) => ({
         id: item.id,
         name: item.name,
-        price: item.price,
+        price: item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0,
         quantity: item.quantity,
         farmerName: item.farmerName,
+        ownerId: item.ownerId ?? item.farmerId ?? null,
+        ownerEmail: item.ownerEmail ?? item.farmerEmail ?? null,
+        category: item.category,
         image: item.image,
+        unit: item.unit || 'kg',
       })),
+      customerId: user?.id || null,
+      customerEmail: user?.email || null,
+      customerName: formData.customerName || user?.fullName || user?.name || '',
       total,
       subtotal,
       delivery: 50,
       discount: 0,
       address: {
-        name: defaultAddr.name,
+        name: formData.customerName || defaultAddr.name,
         street: defaultAddr.street,
         city: defaultAddr.city,
         state: defaultAddr.state,
         pincode: defaultAddr.pincode,
-        phone: defaultAddr.phone,
+        phone: formData.customerPhone || defaultAddr.phone,
       },
-      status: 'Delivered',
+      status: 'Processing',
       createdAt: new Date().toISOString(),
       isDemo: true,
     };
 
     // Save order (we'll store in a simple orders array in localStorage)
-    let savedOrders = [];
     try {
       const existing = localStorage.getItem('kisansetu_orders');
-      if (existing) {
-        savedOrders = JSON.parse(existing);
+      const savedOrders = existing ? JSON.parse(existing) : [];
+      if (!Array.isArray(savedOrders)) {
+        throw new TypeError('Saved order history is not an array.');
       }
+      savedOrders.unshift(orderData);
+      localStorage.setItem('kisansetu_orders', JSON.stringify(savedOrders));
+      window.dispatchEvent(new CustomEvent('kisansetu:orders-updated'));
     } catch (e) {
-      console.warn('Failed to read existing orders:', e);
+      console.error('Failed to save demo order:', e);
+      setError('Your order could not be saved. Please try again.');
+      return;
     }
-    savedOrders.unshift(orderData);
-    localStorage.setItem('kisansetu_orders', JSON.stringify(savedOrders));
 
     // Clear cart after order
     setItems([]);
@@ -129,22 +162,13 @@ const Checkout = () => {
     addNotification({
       title: 'Order Placed!',
       message: `Order ${orderId} has been placed successfully.`,
-      type: 'success',
+      type: 'order',
     });
 
     // Navigate to order confirmation
     setTimeout(() => {
-      navigate('/order-confirmation');
+      navigate('/order-confirmation', { state: { order: orderData } });
     }, 2000);
-  };
-
-  const handleDeleteAddress = (id) => {
-    deleteAddress(id);
-    addNotification({
-      title: 'Address deleted',
-      message: 'Address removed successfully',
-      type: 'info',
-    });
   };
 
   if (orderPlaced) {
@@ -195,7 +219,11 @@ const Checkout = () => {
           {/* Saved Addresses */}
           <AddressSelector
             onAddressSelect={(address) => {
-              // Address selected - no state to manage here, just update UI
+              setSelectedAddress(address);
+              setFormData((previous) => ({
+                customerName: previous.customerName || address.name || '',
+                customerPhone: previous.customerPhone || address.phone || '',
+              }));
             }}
             showAddAddress={false}
           />
@@ -220,7 +248,8 @@ const Checkout = () => {
                     <div
                       key={address.id}
                       className={`address-item ${address.isDefault ? 'default-address' : ''}`}
-                      onClick={() => {}}
+                      onClick={() => setSelectedAddress(address)}
+                      aria-current={(selectedAddress || getDefaultAddress())?.id === address.id}
                     >
                       <span className="address-type-icon">
                         {address.type === 'home'
@@ -243,35 +272,39 @@ const Checkout = () => {
             {/* Customer Info */}
             <div className="customer-info">
               <div className="form-group">
-                <label htmlFor="customer-name">Name</label>
-                <input
-                  type="text"
+                <Input
                   id="customer-name"
-                  placeholder="Your full name"
-                  readOnly
-                  value="Customer"
-                  className="form-input"
+                  label={t('register.fullName')}
+                  type="text"
+                  value={formData.customerName}
+                  onChange={handleInputChange('customerName')}
+                  error={formErrors.customerName}
+                  required
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="customer-phone">Phone</label>
-                <input
-                  type="tel"
+                <Input
                   id="customer-phone"
-                  placeholder="Phone number"
-                  readOnly
-                  value="(91) 98765 43210"
-                  className="form-input"
+                  label="Phone Number"
+                  type="tel"
+                  value={formData.customerPhone}
+                  onChange={handleInputChange('customerPhone')}
+                  error={formErrors.customerPhone}
+                  required
                 />
               </div>
             </div>
+
+            {formErrors.cart && <ErrorMessage message={formErrors.cart} type="error" />}
+            {formErrors.address && <ErrorMessage message={formErrors.address} type="error" />}
+            {successMsg && <ErrorMessage message={successMsg} type="success" />}
           </div>
 
           {/* Order Items Summary preview */}
           <div className="order-items-preview">
             <h3>Items ({items.length})</h3>
-            {items.map((item, idx) => (
+            {items.map((item) => (
               <div key={item.id} className="preview-item">
                 <img
                   src={item.image}
@@ -284,7 +317,9 @@ const Checkout = () => {
                     ×{item.quantity}
                   </span>
                 </div>
-                <span className="preview-item-price">₹{item.price}</span>
+                <span className="preview-item-price">
+                  ₹{item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0}
+                </span>
               </div>
             ))}
           </div>

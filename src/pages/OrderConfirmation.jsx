@@ -1,52 +1,33 @@
 import { motion } from 'framer-motion';
-import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import { Truck, CheckCircle, Home, Package, Clock, Mail, User, MapPin } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Truck, CheckCircle, Home, Package, Clock } from 'lucide-react';
+import { getStorageItem } from '../utils/storage';
 import './OrderConfirmation.css';
 
 const OrderConfirmation = () => {
   const location = useLocation();
   const order = location.state?.order;
   const navigate = useNavigate();
-  const [visited, setVisited] = useState(false);
 
   // If no order in state, try to get from localStorage
-  const savedOrder = order || {
-    id: localStorage.getItem('kisansetu_last_order_id') || 'ORD-2024-001',
-    items: [
-      { id: '1', name: 'Organic Tomatoes', price: 45, quantity: 2, farmerName: 'Rajesh Farmer', image: '/placeholder-tomato.jpg' },
-      { id: '2', name: 'Fresh Basil', price: 80, quantity: 1, farmerName: 'Sunita Herbs', image: '/placeholder-basil.jpg' },
-    ],
-    total: 170,
-    subtotal: 170,
-    delivery: 50,
-    discount: 0,
-    status: 'Delivered',
-    createdAt: new Date().toISOString(),
-    isDemo: true,
-    address: {
-      name: 'John Doe',
-      street: '123 Main Street',
-      city: 'Bangalore',
-      state: 'Karnataka',
-      pincode: '560001',
-      phone: '(91) 98765 43210',
-    },
-  };
+  const savedOrders = getStorageItem('kisansetu_orders', []);
+  const savedOrder = order || (Array.isArray(savedOrders) ? savedOrders[0] : null);
 
-  const handleContinueShopping = () => {
-    setVisited(true);
-    setTimeout(() => {
-      navigate('/marketplace');
-    }, 1500);
-  };
+  const handleContinueShopping = () => navigate('/marketplace');
+  const handleNewOrder = () => navigate('/checkout');
 
-  const handleNewOrder = () => {
-    setVisited(true);
-    setTimeout(() => {
-      navigate('/checkout');
-    }, 1500);
-  };
+  if (!savedOrder) {
+    return (
+      <div className="order-confirmation-page">
+        <div className="confirmation-container">
+          <h2>No recent order found</h2>
+          <button className="btn btn-primary" onClick={() => navigate('/marketplace')}>
+            <Home size={14} /> Browse Marketplace
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -71,7 +52,7 @@ const OrderConfirmation = () => {
 
           <div className="order-summary-mobile">
             <h3>Items Ordered</h3>
-            {savedOrder.items.map((item) => (
+            {(Array.isArray(savedOrder.items) ? savedOrder.items : []).map((item) => (
               <div key={item.id} className="conf-item">
                 <span className="conf-item-name">{item.name}</span>
                 <span className="conf-item-qty">×{item.quantity}</span>
@@ -102,24 +83,26 @@ const OrderConfirmation = () => {
           </div>
 
           <p className="order-status">
-            <span className="status-badge status-{savedOrder.status.toLowerCase()}">
-              {savedOrder.status}
+            <span className={`status-badge status-${String(savedOrder.status || 'processing').toLowerCase()}`}>
+              {savedOrder.status || 'Processing'}
             </span>
           </p>
 
           <address className="order-address">
             <h4>Delivery Address</h4>
             <p>
-              {savedOrder.address.name}<br />
-              {savedOrder.address.street}<br />
-              {savedOrder.address.city}, {savedOrder.address.state} - {savedOrder.address.pincode}<br />
-              Phone: {savedOrder.address.phone}
+              {savedOrder.address?.name}<br />
+              {savedOrder.address?.street}<br />
+              {savedOrder.address?.city}, {savedOrder.address?.state} - {savedOrder.address?.pincode}<br />
+              Phone: {savedOrder.address?.phone}
             </p>
           </address>
 
           <div className="confirmation-meta">
             <span>
-              <Clock size={16} /> Order Placed {new Date(savedOrder.createdAt).toLocaleDateString()}
+              <Clock size={16} /> Order Placed {
+                savedOrder.createdAt ? new Date(savedOrder.createdAt).toLocaleDateString() : 'recently'
+              }
             </span>
             <span>
               <Truck size={16} /> Estimated Delivery: 3-5 business days

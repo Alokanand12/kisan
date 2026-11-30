@@ -3,7 +3,7 @@
   max-width: 1000px;
   margin: 0 auto;
   padding: 40px 24px;
-  background: var(--color-white);
+  background: var(--color-surface);
   min-height: 100vh;
   font-family: system-ui, -apple-system, sans-serif;
 }

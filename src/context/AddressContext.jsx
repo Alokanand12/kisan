@@ -1,15 +1,31 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { getStorageItem, setStorageItem } from '../utils/storage';
+import { AuthContext } from './AuthContext';
+import { getCustomerStorageKey } from '../utils/customerDashboardData';
 
 export const AddressContext = createContext(null);
 const ADDRESS_STORAGE_KEY = 'kisansetu_saved_addresses';
 
 export function AddressProvider({ children }) {
-  const [addresses, setAddresses] = useState(() => getStorageItem(ADDRESS_STORAGE_KEY, []));
+  const { user } = useContext(AuthContext);
+  const storageKey = getCustomerStorageKey(ADDRESS_STORAGE_KEY, user);
+
+  return (
+    <AddressStateProvider key={storageKey} storageKey={storageKey}>
+      {children}
+    </AddressStateProvider>
+  );
+}
+
+function AddressStateProvider({ children, storageKey }) {
+  const [addresses, setAddresses] = useState(() => {
+    const saved = getStorageItem(storageKey, []);
+    return Array.isArray(saved) ? saved : [];
+  });
 
   useEffect(() => {
-    setStorageItem(ADDRESS_STORAGE_KEY, addresses);
-  }, [addresses]);
+    setStorageItem(storageKey, addresses);
+  }, [addresses, storageKey]);
 
   const addAddress = (addressData) => {
     const newAddress = {
@@ -26,9 +42,16 @@ export function AddressProvider({ children }) {
   };
 
   const updateAddress = (id, updates) => {
-    setAddresses((prev) =>
-      prev.map((addr) => (addr.id === id ? { ...addr, ...updates } : addr))
-    );
+    setAddresses((prev) => {
+      let next = prev.map((addr) => {
+        if (addr.id !== id) return updates.isDefault ? { ...addr, isDefault: false } : addr;
+        return { ...addr, ...updates };
+      });
+      if (updates.isDefault === false && prev.some((addr) => addr.id === id && addr.isDefault) && next.length) {
+        next = next.map((addr, index) => ({ ...addr, isDefault: index === 0 }));
+      }
+      return next;
+    });
   };
 
   const deleteAddress = (id) => {

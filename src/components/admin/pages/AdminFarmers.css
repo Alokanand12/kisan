@@ -1,0 +1,630 @@
+/* Admin Farmers Page Styles */
+.admin-farmers {
+  padding: var(--space-6);
+}
+
+.admin-farmers__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-6);
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.admin-farmers__title {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 var(--space-1);
+}
+
+.admin-farmers__subtitle {
+  font-size: var(--font-size-base);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.admin-farmers__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.admin-farmers__btn--primary {
+  background: var(--color-primary);
+  color: white;
+}
+
+.admin-farmers__btn--primary:hover {
+  background: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+/* Stats Bar */
+.admin-farmers__stats-bar {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.admin-farmers__stat-item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  min-width: 120px;
+  flex: 1;
+  text-align: center;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.admin-farmers__stat-item--total { border-left: 4px solid var(--color-primary); }
+.admin-farmers__stat-item--verified { border-left: 4px solid var(--color-success); }
+.admin-farmers__stat-item--pending { border-left: 4px solid var(--color-warning); }
+.admin-farmers__stat-item--rejected { border-left: 4px solid var(--color-error); }
+.admin-farmers__stat-item--active { border-left: 4px solid var(--color-info); }
+
+.admin-farmers__stat-value {
+  display: block;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.admin-farmers__stat-label {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+.admin-farmers__toolbar {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.admin-farmers__toolbar > * {
+  flex: 1;
+  min-width: 280px;
+}
+
+/* Table Styles */
+.admin-farmers__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+}
+
+.admin-farmers__avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.admin-farmers__farm-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-farmers__farm-name {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.admin-farmers__farm-owner {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.admin-farmers__farm-location {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.admin-farmers__contact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.admin-farmers__contact svg {
+  flex-shrink: 0;
+}
+
+.admin-farmers__verification {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.admin-farmers__verification-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+}
+
+.admin-farmers__verification-badge--verified {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.admin-farmers__verification-badge--pending {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
+.admin-farmers__verification-badge--rejected {
+  background: var(--color-error-light);
+  color: var(--color-error);
+}
+
+.admin-farmers__doc-status {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.admin-farmers__doc-status span {
+  font-size: var(--font-size-xs);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+
+.admin-farmers__doc-status span.verified {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.admin-farmers__doc-status span.pending {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
+.admin-farmers__status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+}
+
+.admin-farmers__status-badge--active {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.admin-farmers__status-badge--inactive {
+  background: var(--color-gray-light);
+  color: var(--color-gray);
+}
+
+.admin-farmers__status-badge--pending {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
+.admin-farmers__status-badge--suspended {
+  background: var(--color-error-light);
+  color: var(--color-error);
+}
+
+.admin-farmers__status-dot {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+  animation: admin-farmers-pulse 2s infinite;
+}
+
+@keyframes admin-farmers-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.admin-farmers__performance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-farmers__perf-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.admin-farmers__perf-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.admin-farmers__perf-item svg {
+  flex-shrink: 0;
+}
+
+.admin-farmers__star {
+  flex-shrink: 0;
+}
+
+.admin-farmers__dates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.admin-farmers__date-label {
+  color: var(--color-text-muted);
+  margin-right: var(--space-2);
+}
+
+.admin-farmers__date-value {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.admin-farmers__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.admin-farmers__action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.admin-farmers__action-btn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.admin-farmers__action-btn--dropdown {
+  position: relative;
+}
+
+.admin-farmers__dropdown {
+  position: relative;
+}
+
+.admin-farmers__dropdown-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  min-width: 200px;
+  z-index: 100;
+  padding: var(--space-2);
+}
+
+.admin-farmers__dropdown-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.admin-farmers__dropdown-menu button:hover {
+  background: var(--color-surface-hover);
+}
+
+.admin-farmers__dropdown-menu hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: var(--space-2) 0;
+}
+
+.admin-farmers__dropdown-item--danger {
+  color: var(--color-error) !important;
+}
+
+.admin-farmers__dropdown-item--warning {
+  color: var(--color-warning) !important;
+}
+
+/* Bulk Actions */
+.admin-farmers__bulk-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  margin-top: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.admin-farmers__bulk-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.admin-farmers__bulk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.admin-farmers__bulk-btn:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-hover);
+}
+
+.admin-farmers__bulk-btn--danger {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.admin-farmers__bulk-btn--danger:hover {
+  background: var(--color-error-light);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .admin-farmers {
+    padding: var(--space-4);
+  }
+
+  .admin-farmers__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-farmers__toolbar {
+    flex-direction: column;
+  }
+
+  .admin-farmers__toolbar > * {
+    min-width: 100%;
+  }
+
+  .admin-farmers__stats-bar {
+    flex-direction: column;
+  }
+
+  .admin-farmers__bulk-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-farmers__bulk-buttons {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-farmers__btn span {
+    display: none;
+  }
+
+  .admin-farmers__btn {
+    padding: var(--space-2);
+  }
+}
+
+/* Modal */
+.admin-farmers__modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--space-4);
+}
+
+.admin-farmers__modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.admin-farmers__modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-farmers__modal-header h3 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.admin-farmers__modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.admin-farmers__modal-close:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.admin-farmers__modal-body {
+  padding: var(--space-5);
+}
+
+.admin-farmers__form-group {
+  margin-bottom: var(--space-4);
+}
+
+.admin-farmers__form-group label {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  margin-bottom: var(--space-1);
+}
+
+.admin-farmers__form-group input,
+.admin-farmers__form-group select,
+.admin-farmers__form-group textarea {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  color: var(--color-text);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.admin-farmers__form-group input:focus,
+.admin-farmers__form-group select:focus,
+.admin-farmers__form-group textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.admin-farmers__form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.admin-farmers__modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-farmers__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.admin-farmers__btn--primary {
+  background: var(--color-primary);
+  color: white;
+}
+
+.admin-farmers__btn--primary:hover {
+  background: var(--color-primary-dark);
+}
+
+.admin-farmers__btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.admin-farmers__btn--secondary:hover {
+  background: var(--color-surface-hover);
+}
+
+.required {
+  color: var(--color-error);
+  margin-left: var(--space-1);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .admin-farmers__form-row {
+    grid-template-columns: 1fr;
+  }
+}

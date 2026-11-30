@@ -1,15 +1,30 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { getStorageItem, setStorageItem } from '../utils/storage';
+import { AuthContext } from './AuthContext';
 
 export const WishlistContext = createContext(null);
 const WISHLIST_STORAGE_KEY = 'kisansetu_wishlist';
 
 export function WishlistProvider({ children }) {
-  const [items, setItems] = useState(() => getStorageItem(WISHLIST_STORAGE_KEY, []));
+  const { user } = useContext(AuthContext);
+  const userKey = user?.id || user?.email || 'guest';
+  const storageKey = userKey === 'guest'
+    ? WISHLIST_STORAGE_KEY
+    : `${WISHLIST_STORAGE_KEY}:${encodeURIComponent(userKey)}`;
+
+  return (
+    <WishlistStateProvider key={storageKey} storageKey={storageKey}>
+      {children}
+    </WishlistStateProvider>
+  );
+}
+
+function WishlistStateProvider({ children, storageKey }) {
+  const [items, setItems] = useState(() => getStorageItem(storageKey, []));
 
   useEffect(() => {
-    setStorageItem(WISHLIST_STORAGE_KEY, items);
-  }, [items]);
+    setStorageItem(storageKey, items);
+  }, [items, storageKey]);
 
   const addToWishlist = (product) => {
     setItems((prev) => {

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
-import { Globe, Mail, MapPin, Phone, Sprout } from 'lucide-react';
+import { Mail, MapPin, Phone, Sprout } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import LanguageSelector from '../common/LanguageSelector';
 import './Footer.css';
 
 function Footer() {
-  const { language, setLanguage } = useLanguage();
+  const { t } = useLanguage();
 
   return (
     <footer className="ks-footer">
@@ -18,7 +19,7 @@ function Footer() {
               <span>KisanSetu</span>
             </Link>
             <p className="ks-footer__desc">
-              Connecting Indian farmers directly with households and bulk buyers for fairer prices and fresher harvests.
+              {t('common.footerDescription')}
             </p>
             <div className="ks-footer__contact">
               <span className="ks-footer__contact-item">
@@ -37,49 +38,39 @@ function Footer() {
           </div>
 
           <div>
-            <h4 className="ks-footer__heading">Quick Links</h4>
+            <h4 className="ks-footer__heading">{t('common.quickLinks')}</h4>
             <ul className="ks-footer__list">
-              <li><Link to="/" className="ks-footer__link">Home</Link></li>
-              <li><Link to="/marketplace" className="ks-footer__link">Marketplace</Link></li>
-              <li><Link to="/about" className="ks-footer__link">About Us</Link></li>
-              <li><Link to="/login" className="ks-footer__link">Login</Link></li>
+              <li><Link to="/" className="ks-footer__link">{t('common.home')}</Link></li>
+              <li><Link to="/marketplace" className="ks-footer__link">{t('common.marketplace')}</Link></li>
+              <li><Link to="/#why-kisansetu" className="ks-footer__link">{t('common.aboutUs')}</Link></li>
+              <li><Link to="/login" className="ks-footer__link">{t('common.login')}</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="ks-footer__heading">Farmer Resources</h4>
+            <h4 className="ks-footer__heading">{t('common.farmerResources')}</h4>
             <ul className="ks-footer__list">
-              <li><Link to="/register?role=farmer" className="ks-footer__link">Join as Farmer</Link></li>
+              <li><Link to="/register?role=farmer" className="ks-footer__link">{t('common.joinAsFarmer')}</Link></li>
               <li><Link to="/register?role=bulk" className="ks-footer__link">Bulk Buyers</Link></li>
-              <li><Link to="/ai-insights" className="ks-footer__link">AI Insights (Preview)</Link></li>
+              <li><Link to="/#ai-insights" className="ks-footer__link">{t('common.aiInsights')}</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="ks-footer__heading">Customer Support</h4>
+            <h4 className="ks-footer__heading">{t('common.customerSupport')}</h4>
             <ul className="ks-footer__list">
-              <li><Link to="/marketplace" className="ks-footer__link">Browse Produce</Link></li>
+              <li><Link to="/marketplace" className="ks-footer__link">{t('common.browseProduce')}</Link></li>
               <li><Link to="/register" className="ks-footer__link">Create Account</Link></li>
-              <li><a href="#how-it-works" className="ks-footer__link">How It Works</a></li>
+              <li><Link to="/#how-it-works" className="ks-footer__link">{t('common.howItWorks')}</Link></li>
             </ul>
           </div>
         </div>
 
         <div className="ks-footer__bottom">
-          <span>&copy; {new Date().getFullYear()} KisanSetu. Demonstration prototype.</span>
+          <span>&copy; {new Date().getFullYear()} KisanSetu. {t('common.demonstration')}</span>
 
           <div className="ks-footer__lang">
-            <Globe size={14} aria-hidden="true" />
-            <label htmlFor="footer-lang-select" className="sr-only">Language</label>
-            <select
-              id="footer-lang-select"
-              className="ks-footer__lang-select"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-            >
-              <option value="en">English</option>
-              <option value="hi">हिन्दी (Hindi)</option>
-            </select>
+            <LanguageSelector />
           </div>
         </div>
       </div>

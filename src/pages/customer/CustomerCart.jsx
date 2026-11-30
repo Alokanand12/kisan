@@ -5,9 +5,6 @@ import {
   Minus,
   Trash2,
   Heart,
-  Tag,
-  Truck,
-  IndianRupee,
   ArrowLeft,
   CheckCircle,
   AlertCircle,
@@ -15,39 +12,10 @@ import {
 import { CartContext } from '../../context/CartContext';
 import { WishlistContext } from '../../context/WishlistContext';
 import { useNavigate } from 'react-router-dom';
-
-const mockProducts = [
-  {
-    id: '1',
-    name: 'Organic Tomatoes',
-    price: 30,
-    unit: 'kg',
-    image: '🍅',
-    farmer: 'Green Valley Farms',
-    stock: 50,
-  },
-  {
-    id: '2',
-    name: 'Fresh Spinach',
-    price: 40,
-    unit: 'kg',
-    image: '🥬',
-    farmer: 'Green Valley Farms',
-    stock: 30,
-  },
-  {
-    id: '3',
-    name: 'Alphonso Mangoes',
-    price: 299,
-    unit: 'kg',
-    image: '🥭',
-    farmer: 'Ratnagiri Orchards',
-    stock: 20,
-  },
-];
+import { applyProductImageFallback } from '../../utils/productImageFallback';
 
 export default function CustomerCart() {
-  const { items, updateQuantity, removeItem, clearCart, subtotal, itemCount } = useContext(CartContext);
+  const { items, updateQuantity, removeItem, subtotal, itemCount } = useContext(CartContext);
   const { toggleWishlist, isInWishlist } = useContext(WishlistContext);
   const navigate = useNavigate();
 
@@ -74,7 +42,7 @@ export default function CustomerCart() {
 
   const handleCheckout = () => {
     if (items.length === 0) return;
-    navigate('/customer-dashboard/checkout');
+    navigate('/checkout');
   };
 
   if (items.length === 0) {
@@ -131,13 +99,25 @@ export default function CustomerCart() {
                 transition={{ delay: index * 0.05 }}
               >
                 <div className="cart-item-image" style={{ fontSize: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {item.image}
+                  {typeof item.image === 'string' && /^https?:\/\//i.test(item.image) ? (
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      loading="lazy"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={(event) => applyProductImageFallback(event, item.category, item.name)}
+                    />
+                  ) : (
+                    item.image || '🧺'
+                  )}
                 </div>
                 <div className="cart-item-info">
                   <h4 className="cart-item-name">{item.name}</h4>
-                  <p className="cart-item-farmer">{item.farmer}</p>
+                  <p className="cart-item-farmer">{item.farmerName || item.farmer || 'KisanSetu farmer'}</p>
                   <div className="cart-item-meta">
-                    <span className="cart-item-price">₹{item.price}/{item.unit}</span>
+                    <span className="cart-item-price">
+                      ₹{item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0}/{item.unit || 'kg'}
+                    </span>
                     <span className="cart-item-stock">
                       {item.stock < 10 ? (
                         <>
@@ -170,7 +150,7 @@ export default function CustomerCart() {
                   </div>
                 </div>
                 <div className="cart-item-subtotal">
-                  ₹{item.price * item.quantity}
+                  ₹{(item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0) * item.quantity}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
                   <button

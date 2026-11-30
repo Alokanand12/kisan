@@ -1,61 +1,62 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Heart, ShoppingCartPlus, Clock } from 'lucide-react';
-import { useState, useEffect, useContext } from 'react';
+import { useMemo, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { ProductContext } from '../../context/ProductContext';
-import { CartContext } from '../../context/CartContext';
+import { useCart } from '../../context/CartContext';
 import { WishlistContext } from '../../context/WishlistContext';
 import { NotificationContext } from '../../context/NotificationContext';
+import { useAuth } from '../../context/AuthContext';
+import { applyProductImageFallback } from '../../utils/productImageFallback';
 import './RecentlyViewed.css';
 
 const RECENTLY_VIEWED_KEY = 'kisansetu_recently_viewed';
 const MAX_RECENT = 5;
 
+function getRecentlyViewedKey(user) {
+  const userKey = user?.id || user?.email;
+  return userKey
+    ? `${RECENTLY_VIEWED_KEY}:${encodeURIComponent(userKey)}`
+    : RECENTLY_VIEWED_KEY;
+}
+
 const RecentlyViewed = ({ currentProductId }) => {
-  const [recentProducts, setRecentProducts] = useState([]);
+  const { user } = useAuth();
+  const storageKey = getRecentlyViewedKey(user);
+  return (
+    <RecentlyViewedList
+      key={storageKey}
+      currentProductId={currentProductId}
+      storageKey={storageKey}
+    />
+  );
+};
+
+function RecentlyViewedList({ currentProductId, storageKey }) {
   const { products } = useContext(ProductContext);
-  const { items: cartItems, setItems: setCartItems } = useContext(CartContext);
+  const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useContext(WishlistContext);
   const { addNotification } = useContext(NotificationContext);
 
-  useEffect(() => {
-    const saved = localStorage.getItem(RECENTLY_VIEWED_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const validProducts = parsed
-          .map(id => products.find(p => p.id === id))
-          .filter(Boolean)
-          .filter(p => p.id !== currentProductId);
-        setRecentProducts(validProducts.slice(0, MAX_RECENT));
-      } catch (e) {
-        console.warn('Failed to parse recently viewed:', e);
-      }
+  const recentProducts = useMemo(() => {
+    const saved = localStorage.getItem(storageKey);
+    if (!saved) return [];
+
+    try {
+      const parsed = JSON.parse(saved);
+      return parsed
+        .map(id => products.find(p => p.id === id))
+        .filter(Boolean)
+        .filter(p => p.id !== currentProductId)
+        .slice(0, MAX_RECENT);
+    } catch (error) {
+      console.warn('Failed to parse recently viewed:', error);
+      return [];
     }
-  }, [products, currentProductId]);
+  }, [products, currentProductId, storageKey]);
 
   const handleAddToCart = (product) => {
-    const alreadyInCart = cartItems.some(item => item.id === product.id);
-
-    if (alreadyInCart) {
-      addNotification({
-        title: 'Already in Cart',
-        message: `${product.name} is already in your cart`,
-        type: 'warning',
-      });
-      return;
-    }
-
-    const cartItem = {
-      id: product.id,
-      name: product.name,
-      price: product.pricePerKg,
-      quantity: 1,
-      farmerName: product.farmerName,
-      image: product.image,
-    };
-
-    setCartItems(prev => [...prev, cartItem]);
+    addToCart(product, 1);
     addNotification({
       title: 'Added to Cart',
       message: `${product.name} added to cart`,
@@ -115,6 +116,8 @@ const RecentlyViewed = ({ currentProductId }) => {
                   src={product.image}
                   alt={product.name}
                   className="recent-image"
+                  loading="lazy"
+                  onError={(event) => applyProductImageFallback(event, product.category, product.name)}
                 />
                 <button
                   className="recent-wishlist"
@@ -138,7 +141,9 @@ const RecentlyViewed = ({ currentProductId }) => {
                 <h3 className="recent-name">{product.name}</h3>
                 <p className="recent-farmer">{product.farmerName}</p>
                 <div className="recent-footer">
-                  <span className="recent-price">₹{product.pricePerKg}/kg</span>
+                  <span className="recent-price">
+                    ₹{product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0}/{product.unit || 'kg'}
+                  </span>
                   <span className="recent-location">{product.location}</span>
                 </div>
               </div>
@@ -152,7 +157,7 @@ const RecentlyViewed = ({ currentProductId }) => {
                 handleAddToCart(product);
               }}
             >
-              <CartPlus size={16} /> Add to Cart
+              <ShoppingCartPlus size={16} /> Add to Cart
             </button>
           </motion.article>
         ))}
@@ -161,18 +166,19 @@ const RecentlyViewed = ({ currentProductId }) => {
   );
 };
 
-export const addToRecentlyViewed = (productId) => {
+export const addToRecentlyViewed = (productId, user = null) => {
+  const storageKey = getRecentlyViewedKey(user);
   try {
-    const saved = localStorage.getItem(RECENTLY_VIEWED_KEY);
+    const saved = localStorage.getItem(storageKey);
     const recent = saved ? JSON.parse(saved) : [];
 
     const filtered = recent.filter(id => id !== productId);
     const updated = [productId, ...filtered].slice(0, MAX_RECENT);
 
-    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(updated));
+    localStorage.setItem(storageKey, JSON.stringify(updated));
   } catch (e) {
     console.warn('Failed to save recently viewed:', e);
   }
-};
+}
 
 export default RecentlyViewed;

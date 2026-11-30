@@ -26,6 +26,8 @@
   gap: var(--space-4);
 }
 
+/* Breakpoint contract: mobile <768px, tablet 768-1023px, laptop 1024-1439px, wide 1440px+.
+   Keep these media-query values aligned with the reference tokens in variables.css. */
 /* Mobile: 320px - 767px */
 @media (max-width: 767px) {
   .container {

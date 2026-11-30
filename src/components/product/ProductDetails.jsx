@@ -3,12 +3,14 @@ import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useState, useEffect, useContext } from 'react';
 import { ChevronLeft, Home, Package, AlertCircle, X, ShoppingCartPlus } from 'lucide-react';
 import { ProductContext } from '../../context/ProductContext';
+import { useAuth } from '../../context/AuthContext';
 import { NotificationContext } from '../../context/NotificationContext';
 import ProductGallery from './ProductGallery';
 import ProductInfo from './ProductInfo';
 import FarmerInfoCard from './FarmerInfoCard';
 import SimilarProducts from './SimilarProducts';
 import RecentlyViewed, { addToRecentlyViewed } from './RecentlyViewed';
+import ReviewSection from './ReviewSection';
 import './ProductDetails.css';
 
 const ProductDetails = () => {
@@ -16,6 +18,7 @@ const ProductDetails = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { products } = useContext(ProductContext);
+  const { user } = useAuth();
   const { addNotification } = useContext(NotificationContext);
   const [quantity, setQuantity] = useState(1);
   const [product, setProduct] = useState(null);
@@ -42,8 +45,8 @@ const ProductDetails = () => {
     setLoading(false);
 
     // Add to recently viewed
-    addToRecentlyViewed(id);
-  }, [id, products]);
+    addToRecentlyViewed(id, user);
+  }, [id, products, user]);
 
   const handleQuantityChange = (newQuantity) => {
     if (product && newQuantity > product.quantity) {
@@ -131,7 +134,11 @@ const ProductDetails = () => {
 
         <div className="product-main">
           <div className="product-gallery-column">
-            <ProductGallery images={[product.image]} />
+            <ProductGallery
+              images={[product.image]}
+              category={product.category}
+              name={product.name}
+            />
           </div>
 
           <div className="product-info-column">
@@ -151,6 +158,12 @@ const ProductDetails = () => {
         <div className="additional-sections">
           <SimilarProducts currentProduct={product} maxProducts={4} />
           <RecentlyViewed currentProductId={product.id} />
+          <ReviewSection
+            product={product}
+            farmerName={product.farmerName}
+            farmerLocation={product.location}
+            productCount={products.filter(p => p.farmerName === product.farmerName).length}
+          />
         </div>
       </div>
     </motion.div>

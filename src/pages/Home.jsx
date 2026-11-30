@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
+  ArrowRight,
+  BarChart3,
   Check,
   CheckCircle2,
   Leaf,
   MapPin,
+  PackageCheck,
   Search,
   ShoppingBag,
   ShoppingCart,
@@ -17,550 +19,604 @@ import {
 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import { useCart } from '../context/CartContext';
-import productsData from '../data/products';
-import categoriesData from '../data/categories';
+import { useLanguage } from '../context/LanguageContext';
+import { useProducts } from '../context/ProductContext';
+import marketHero from '../assets/organic-market-hero.svg';
+import { applyProductImageFallback } from '../utils/productImageFallback';
 import './Home.css';
 
-const TESTIMONIALS = [
+const DEMO_MANDI_PRICES = [
+  { cropKey: 'home.cropTomato', range: '₹22–36', value: 68 },
+  { cropKey: 'home.cropOnion', range: '₹18–31', value: 54 },
+  { cropKey: 'home.cropWheat', range: '₹26–34', value: 78 },
+  { cropKey: 'home.cropBanana', range: '₹24–40', value: 86 },
+];
+
+const DEMO_FARMER_PROFILES = [
+  { nameKey: 'home.growerOne', specialtyKey: 'home.growerOneSpecialty' },
+  { nameKey: 'home.growerTwo', specialtyKey: 'home.growerTwoSpecialty' },
+  { nameKey: 'home.growerThree', specialtyKey: 'home.growerThreeSpecialty' },
+];
+
+const WORKFLOW_STEPS = [
   {
-    id: 't-1',
-    quote:
-      'Listing my onion and tomato harvest directly helps me connect with local buyers without middlemen.',
-    author: 'Ramesh Patel',
-    role: 'Farmer, Nashik (Demo)',
+    icon: Sprout,
+    titleKey: 'home.workflowFarmerTitle',
+    descriptionKey: 'home.workflowFarmerDescription',
   },
   {
-    id: 't-2',
-    quote:
-      'The produce arrives fresh and I can see which farm and region my vegetables come from.',
-    author: 'Ananya Sharma',
-    role: 'Individual Customer, Pune (Demo)',
+    icon: Search,
+    titleKey: 'home.workflowBuyerTitle',
+    descriptionKey: 'home.workflowBuyerDescription',
   },
   {
-    id: 't-3',
-    quote:
-      'Ordering grains and spices in bulk directly from regional growers simplifies our kitchen procurement.',
-    author: 'Vikram Mehta',
-    role: 'Bulk Buyer, Bengaluru (Demo)',
+    icon: ShoppingBag,
+    titleKey: 'home.workflowPurchaseTitle',
+    descriptionKey: 'home.workflowPurchaseDescription',
+  },
+  {
+    icon: Truck,
+    titleKey: 'home.workflowDeliveryTitle',
+    descriptionKey: 'home.workflowDeliveryDescription',
   },
 ];
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: 'easeOut' } },
+const DEMO_FEATURES = [
+  {
+    icon: TrendingUp,
+    titleKey: 'home.demandTitle',
+    descriptionKey: 'home.demandDescription',
+  },
+  {
+    icon: BarChart3,
+    titleKey: 'home.priceInsightsTitle',
+    descriptionKey: 'home.priceInsightsDescription',
+  },
+  {
+    icon: Leaf,
+    titleKey: 'home.cropRecommendationsTitle',
+    descriptionKey: 'home.cropRecommendationsDescription',
+  },
+];
+
+const VALUE_PROPS = [
+  {
+    icon: Users,
+    titleKey: 'home.farmerConnectionsTitle',
+    descriptionKey: 'home.farmerConnectionsDescription',
+  },
+  {
+    icon: CheckCircle2,
+    titleKey: 'home.transparentPricingTitle',
+    descriptionKey: 'home.transparentPricingDescription',
+  },
+  {
+    icon: ShoppingCart,
+    titleKey: 'home.fewerIntermediariesTitle',
+    descriptionKey: 'home.fewerIntermediariesDescription',
+  },
+  {
+    icon: Sparkles,
+    titleKey: 'home.smarterAgricultureTitle',
+    descriptionKey: 'home.smarterAgricultureDescription',
+  },
+];
+
+const CATEGORY_TRANSLATION_KEYS = {
+  Vegetables: 'home.categoryVegetables',
+  Fruits: 'home.categoryFruits',
+  Grains: 'home.categoryGrains',
+  Pulses: 'home.categoryPulses',
+  Spices: 'home.categorySpices',
+  'Dairy Products': 'home.categoryDairy',
 };
 
 function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [addedId, setAddedId] = useState(null);
-  const { setItems } = useCart();
+  const addFeedbackTimeout = useRef(null);
+  const { products, loading } = useProducts();
+  const { addToCart } = useCart();
+  const { t } = useLanguage();
+  const location = useLocation();
 
-  const categoryNames = ['All', ...categoriesData.map((cat) => cat.name)];
+  const categories = useMemo(
+    () => ['All', ...new Set(products.map((product) => product.category).filter(Boolean))],
+    [products]
+  );
 
   const filteredProducts = useMemo(() => {
-    return productsData.filter((product) => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    return products.filter((product) => {
       const matchesCategory =
         selectedCategory === 'All' || product.category === selectedCategory;
-      const query = searchQuery.trim().toLowerCase();
-      const matchesQuery =
+      const searchableFields = [
+        product.name,
+        product.category,
+        product.farmerName,
+        product.farmerVillage,
+        product.location,
+      ];
+      const matchesSearch =
         !query ||
-        product.name.toLowerCase().includes(query) ||
-        product.category.toLowerCase().includes(query) ||
-        product.location.toLowerCase().includes(query);
-      return matchesCategory && matchesQuery;
+        searchableFields.some((value) =>
+          String(value || '').toLocaleLowerCase().includes(query)
+        );
+      return matchesCategory && matchesSearch;
     });
-  }, [searchQuery, selectedCategory]);
+  }, [products, searchQuery, selectedCategory]);
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    const el = document.getElementById('featured-products');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  const featuredProducts = filteredProducts.slice(0, 4);
+
+  const demoStats = useMemo(() => {
+    const farmerCount = new Set(
+      products.map((product) => product.farmerName).filter(Boolean)
+    ).size;
+    const categoryCount = new Set(
+      products.map((product) => product.category).filter(Boolean)
+    ).size;
+
+    return [
+      { value: products.length, label: t('home.statProducts') },
+      { value: farmerCount, label: t('home.statFarmers') },
+      { value: categoryCount, label: t('home.statCategories') },
+    ];
+  }, [products, t]);
+
+  useEffect(() => {
+    if (!location.hash) return undefined;
+
+    const frameId = window.requestAnimationFrame(() => {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (!target) return;
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth';
+      target.scrollIntoView({ behavior, block: 'start' });
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [location.hash]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(addFeedbackTimeout.current);
+    },
+    []
+  );
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    document.getElementById('featured-grid')?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+      block: 'start',
+    });
   };
 
   const handleAddToCart = (product) => {
-    setItems((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: (item.quantity || 1) + 1 }
-            : item
-        );
-      }
-      return [...prev, { ...product, price: product.pricePerKg, quantity: 1 }];
-    });
+    addToCart(product, 1);
     setAddedId(product.id);
-    setTimeout(() => setAddedId(null), 1400);
+    window.clearTimeout(addFeedbackTimeout.current);
+    addFeedbackTimeout.current = window.setTimeout(() => setAddedId(null), 1400);
+  };
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('All');
   };
 
   return (
     <div className="ks-home">
-      {/* 1. Hero Section */}
-      <motion.section
-        className="ks-hero"
-        initial="hidden"
-        animate="visible"
-        variants={fadeUp}
-      >
-        <div>
-          <span className="ks-section__eyebrow">Indian AgriTech Marketplace</span>
-          <h1 className="ks-hero__title">Fresh From Farms. Fair For Everyone.</h1>
-          <p className="ks-hero__subtitle">
-            Bringing India&apos;s farmers and consumers closer through a smarter
-            agricultural marketplace.
+      <section className="ks-home__hero" aria-labelledby="ks-home-title">
+        <div className="ks-home__hero-copy">
+          <p className="ks-home__eyebrow">
+            <Sprout size={15} aria-hidden="true" />
+            {t('home.demoEyebrow')}
           </p>
+          <h1 className="ks-home__hero-title" id="ks-home-title">
+            {t('home.heroTitle')}
+          </h1>
+          <p className="ks-home__hero-description">{t('home.heroSubtitle')}</p>
 
-          <div className="ks-hero__actions">
-            <Link to="/marketplace">
-              <Button variant="primary">Explore Marketplace</Button>
+          <div className="ks-home__hero-actions">
+            <Link className="ks-home__button ks-home__button--primary" to="/marketplace">
+              {t('home.exploreMarketplace')} <ArrowRight size={17} aria-hidden="true" />
             </Link>
-            <Link to="/register?role=farmer">
-              <Button variant="outline">Sell Your Products</Button>
+            <Link
+              className="ks-home__button ks-home__button--secondary"
+              to="/register?role=farmer"
+            >
+              <Sprout size={17} aria-hidden="true" /> {t('home.joinAsFarmer')}
             </Link>
           </div>
 
-          <div className="ks-hero__trust">
-            <span className="ks-hero__trust-item">
-              <Sprout size={18} className="ks-hero__trust-icon" aria-hidden="true" />
-              Direct from farmers
-            </span>
-            <span className="ks-hero__trust-item">
-              <Leaf size={18} className="ks-hero__trust-icon" aria-hidden="true" />
-              Fresh farm produce
-            </span>
-            <span className="ks-hero__trust-item">
-              <Users size={18} className="ks-hero__trust-icon" aria-hidden="true" />
-              Transparent pricing
-            </span>
+          <div className="ks-home__hero-note">
+            <CheckCircle2 size={17} aria-hidden="true" />
+            {t('home.demoPurchaseNote')}
+          </div>
+
+          <div className="ks-home__stats" aria-label={t('home.statsAria')}>
+            {demoStats.map((stat, index) => (
+              <div
+                className="ks-home__stat"
+                key={stat.label}
+                style={{ '--stat-delay': `${index * 100}ms` }}
+              >
+                <strong>{stat.value.toLocaleString('en-IN')}</strong>
+                <span>{stat.label}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="ks-hero__media-wrap">
-          <div className="ks-hero__media">
-            <img
-              src="https://images.unsplash.com/photo-1595841696677-6489ff3f8cd1?auto=format&fit=crop&w=1000&q=80"
-              alt="Indian farmer inspecting fresh crops in an agricultural field"
-              className="ks-hero__image"
-            />
+        <div className="ks-home__hero-visual">
+          <img
+            className="ks-home__hero-image"
+            src={marketHero}
+            alt={t('home.heroImageAlt')}
+            width="960"
+            height="720"
+            fetchPriority="high"
+          />
+          <div className="ks-home__visual-chip ks-home__visual-chip--top">
+            <span className="ks-home__visual-icon">
+              <Leaf size={17} aria-hidden="true" />
+            </span>
+            {t('home.grownWithCare')}
           </div>
-
-          <motion.div
-            className="ks-hero__float ks-hero__float--top"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25, duration: 0.45 }}
-          >
-            <span className="ks-hero__float-icon" aria-hidden="true">
-              <Sprout size={16} />
+          <div className="ks-home__visual-chip ks-home__visual-chip--bottom">
+            <span className="ks-home__visual-icon">
+              <MapPin size={17} aria-hidden="true" />
             </span>
-            <span>Direct from farmers</span>
-          </motion.div>
-
-          <motion.div
-            className="ks-hero__float ks-hero__float--bottom"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.45 }}
-          >
-            <span className="ks-hero__float-icon" aria-hidden="true">
-              <Leaf size={16} />
-            </span>
-            <span>Transparent pricing</span>
-          </motion.div>
+            {t('home.directFarmDiscovery')}
+          </div>
+          <div className="ks-home__visual-caption">
+            <span>{t('home.farmToFamily')}</span>
+            <span>{t('home.demoPreview')}</span>
+          </div>
         </div>
-      </motion.section>
+      </section>
 
-      {/* 2. Search Section */}
-      <motion.section
-        className="ks-search-box"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-        variants={fadeUp}
-      >
-        <form className="ks-search-form" onSubmit={handleSearchSubmit}>
-          <div className="ks-search-input-wrap">
-            <Search size={18} className="ks-search-icon" aria-hidden="true" />
+      <section className="ks-home__trust-strip" aria-label={t('home.benefitsAria')}>
+        <article className="ks-home__trust-item">
+          <span className="ks-home__trust-icon"><Leaf size={21} aria-hidden="true" /></span>
+          <div><strong>{t('home.benefitFreshTitle')}</strong><span>{t('home.benefitFreshText')}</span></div>
+        </article>
+        <article className="ks-home__trust-item">
+          <span className="ks-home__trust-icon"><CheckCircle2 size={21} aria-hidden="true" /></span>
+          <div><strong>{t('home.benefitDirectTitle')}</strong><span>{t('home.benefitDirectText')}</span></div>
+        </article>
+        <article className="ks-home__trust-item">
+          <span className="ks-home__trust-icon"><PackageCheck size={21} aria-hidden="true" /></span>
+          <div><strong>{t('home.benefitListingTitle')}</strong><span>{t('home.benefitListingText')}</span></div>
+        </article>
+        <article className="ks-home__trust-item">
+          <span className="ks-home__trust-icon"><Truck size={21} aria-hidden="true" /></span>
+          <div><strong>{t('home.benefitDeliveryTitle')}</strong><span>{t('home.benefitDeliveryText')}</span></div>
+        </article>
+      </section>
+
+      <section className="ks-home__section ks-home__products" id="featured-products">
+        <div className="ks-home__section-heading ks-home__section-heading--split">
+          <div>
+            <span className="ks-home__section-kicker">{t('home.catalogKicker')}</span>
+            <h2>{t('home.featuredProducts')}</h2>
+            <p>{t('home.catalogDescription')}</p>
+          </div>
+          <Link className="ks-home__text-link" to="/marketplace">
+            {t('home.browseAllProducts')} <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+
+        <form className="ks-home__product-tools" onSubmit={handleSearchSubmit}>
+          <label className="ks-home__search">
+            <Search size={18} aria-hidden="true" />
+            <span className="ks-home__sr-only">{t('home.searchAria')}</span>
             <input
-              type="text"
-              className="ks-search-input"
-              placeholder="Search vegetables, fruits, grains..."
+              type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search agricultural products"
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={t('home.searchPlaceholder')}
             />
-          </div>
+          </label>
           <Button type="submit" variant="primary">
-            Search
+            {t('common.search')}
           </Button>
         </form>
 
-        <div className="ks-filter-pills" role="group" aria-label="Category quick filters">
-          {categoryNames.map((catName) => (
+        <div
+          className="ks-home__category-filters"
+          role="group"
+          aria-label={t('home.filterByCategory')}
+        >
+          {categories.map((category) => (
             <button
-              key={catName}
-              type="button"
-              className={`ks-filter-pill ${
-                selectedCategory === catName ? 'ks-filter-pill--active' : ''
+              className={`ks-home__filter-chip ${
+                selectedCategory === category ? 'is-active' : ''
               }`}
-              onClick={() => setSelectedCategory(catName)}
+              type="button"
+              key={category}
+              aria-pressed={selectedCategory === category}
+              onClick={() => setSelectedCategory(category)}
             >
-              {catName}
+              {category === 'All'
+                ? t('common.all')
+                : t(CATEGORY_TRANSLATION_KEYS[category] || category)}
             </button>
           ))}
         </div>
-      </motion.section>
 
-      <hr className="ks-section__divider" />
+        <p className="ks-home__results-count" aria-live="polite">
+          {loading
+            ? t('home.loadingCatalog')
+            : t('home.matchingListings').replace(
+                '{count}',
+                filteredProducts.length.toLocaleString('en-IN')
+              )}
+        </p>
 
-      {/* 3. Categories Section */}
-      <motion.section
-        className="ks-section"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        variants={fadeUp}
-      >
-        <div className="ks-section__header">
-          <span className="ks-section__eyebrow">Browse by Category</span>
-          <h2>Fresh From Indian Farms</h2>
-          <p className="ks-section__subtitle">
-            Select a category to filter featured sample produce below.
-          </p>
-        </div>
-
-        <div className="ks-categories-grid">
-          {categoriesData.map((category) => (
-            <motion.button
-              key={category.id}
-              type="button"
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.2 }}
-              className={`ks-category-card ${
-                selectedCategory === category.name ? 'ks-category-card--active' : ''
-              }`}
-              onClick={() => {
-                setSelectedCategory(category.name);
-                const el = document.getElementById('featured-products');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-            >
-              <div className="ks-category-card__media">
-                <img
-                  src={category.image}
-                  alt={category.name}
-                  className="ks-category-card__img"
-                />
-              </div>
-              <div className="ks-category-card__body">
-                <h3 className="ks-category-card__title">{category.name}</h3>
-                <p className="ks-category-card__desc">{category.description}</p>
-              </div>
-            </motion.button>
-          ))}
-        </div>
-      </motion.section>
-
-      {/* 4. Featured Products Section */}
-      <motion.section
-        id="featured-products"
-        className="ks-section"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.1 }}
-        variants={fadeUp}
-      >
-        <div className="ks-section__header">
-          <span className="ks-section__eyebrow">Sample Harvests</span>
-          <h2>Featured Farm Products</h2>
-          <p className="ks-section__subtitle">
-            Showing {filteredProducts.length} sample listings
-            {selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}.
-          </p>
-        </div>
-
-        {filteredProducts.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '2rem 0' }}>
-            <p>No sample products matched your search. Try clearing the filters.</p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('All');
-              }}
-            >
-              Reset Filters
+        {loading ? (
+          <div className="ks-home__empty-state" role="status">
+            <span className="ks-home__loading-spinner" aria-hidden="true" />
+            {t('home.loadingProducts')}
+          </div>
+        ) : featuredProducts.length === 0 ? (
+          <div className="ks-home__empty-state" role="status">
+            <PackageCheck size={30} aria-hidden="true" />
+            <h3>{t('home.noMatchingProducts')}</h3>
+            <p>{t('home.noResultsHelp')}</p>
+            <Button variant="outline" onClick={resetFilters}>
+              {t('home.clearFilters')}
             </Button>
           </div>
         ) : (
-          <div className="ks-products-grid">
-            {filteredProducts.map((product) => {
+          <div className="ks-home__product-grid" id="featured-grid">
+            {featuredProducts.map((product) => {
               const isAdded = addedId === product.id;
+              const detailPath = `/product/${encodeURIComponent(product.id)}`;
+              const price =
+                product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0;
+              const farmerName = product.farmerName || product.farmer || t('home.demoFarmer');
+              const locationName = [product.farmerVillage, product.location]
+                .filter(Boolean)
+                .join(', ');
+
               return (
-                <motion.article
-                  key={product.id}
-                  className="ks-product-card"
-                  whileHover={{ y: -4 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <div className="ks-product-card__media">
+                <article className="ks-home__product-card" key={product.id}>
+                  <Link
+                    className="ks-home__product-image-link"
+                    to={detailPath}
+                    aria-label={t('home.viewProductDetails').replace('{product}', product.name)}
+                  >
                     <img
+                      className="ks-home__product-image"
                       src={product.image}
                       alt={product.name}
-                      className="ks-product-card__img"
+                      width="640"
+                      height="420"
+                      loading="lazy"
+                      decoding="async"
+                      onError={(event) =>
+                        applyProductImageFallback(event, product.category, product.name)
+                      }
                     />
-                    <span className="ks-product-card__cat-tag">{product.category}</span>
-                  </div>
-                  <div className="ks-product-card__body">
-                    <div className="ks-product-card__top">
-                      <h3 className="ks-product-card__title">{product.name}</h3>
-                      <span className="ks-product-card__price">
-                        ₹{product.pricePerKg}
-                        <span className="ks-product-card__unit">/kg</span>
-                      </span>
+                    <span className="ks-home__product-category">
+                      {t(CATEGORY_TRANSLATION_KEYS[product.category] || product.category)}
+                    </span>
+                  </Link>
+                  <div className="ks-home__product-content">
+                    <div className="ks-home__product-title-row">
+                      <h3>
+                        <Link to={detailPath}>{product.name}</Link>
+                      </h3>
+                      <div className="ks-home__product-price">
+                        ₹{Number(price).toLocaleString('en-IN')}
+                        <span>
+                          {!product.unit || product.unit.toLowerCase() === 'kg'
+                            ? t('home.perKg')
+                            : `/${product.unit}`}
+                        </span>
+                      </div>
                     </div>
-                    <div className="ks-product-card__meta">
-                      <span>Farmer: {product.farmerName}</span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        <MapPin size={12} aria-hidden="true" />
-                        {product.location}
-                      </span>
-                    </div>
-                    <div className="ks-product-card__actions">
+                    <p className="ks-home__product-farmer">
+                      <Sprout size={15} aria-hidden="true" />
+                      {farmerName}
+                    </p>
+                    {locationName && (
+                      <p className="ks-home__product-location">
+                        <MapPin size={14} aria-hidden="true" />
+                        {locationName}
+                      </p>
+                    )}
+                    <div className="ks-home__product-actions">
                       <Button
                         variant="primary"
+                        className="ks-home__cart-button"
                         onClick={() => handleAddToCart(product)}
-                        style={{ padding: '0.5rem 0.65rem', fontSize: '0.85rem' }}
+                        aria-label={
+                          isAdded
+                            ? `${product.name} ${t('home.addedToCart')}`
+                            : t('home.addProductToCart').replace('{product}', product.name)
+                        }
                       >
                         {isAdded ? (
                           <>
-                            <Check size={14} aria-hidden="true" /> Added
+                            <Check size={16} aria-hidden="true" />
+                            {t('home.added')}
                           </>
                         ) : (
                           <>
-                            <ShoppingCart size={14} aria-hidden="true" /> Add
+                            <ShoppingCart size={16} aria-hidden="true" />
+                            {t('home.addToCart')}
                           </>
                         )}
                       </Button>
-                      <Link to="/marketplace" style={{ display: 'block' }}>
-                        <Button
-                          variant="secondary"
-                          style={{ width: '100%', padding: '0.5rem 0.65rem', fontSize: '0.85rem' }}
-                        >
-                          View
-                        </Button>
+                      <Link
+                        className="ks-home__details-link"
+                        to={detailPath}
+                        aria-label={t('home.viewProductDetails').replace('{product}', product.name)}
+                      >
+                        {t('home.viewDetails')} <ArrowRight size={15} aria-hidden="true" />
                       </Link>
                     </div>
                   </div>
-                </motion.article>
+                </article>
               );
             })}
           </div>
         )}
-      </motion.section>
+      </section>
 
-      <hr className="ks-section__divider" />
-
-      {/* 5. How It Works */}
-      <motion.section
-        id="how-it-works"
-        className="ks-section"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        variants={fadeUp}
-      >
-        <div className="ks-section__header">
-          <span className="ks-section__eyebrow">Simple Process</span>
-          <h2>How KisanSetu Works</h2>
+      <section className="ks-home__section ks-home__workflow" id="how-it-works">
+        <div className="ks-home__section-heading">
+          <span className="ks-home__section-kicker">{t('home.workflowKicker')}</span>
+          <h2>{t('home.workflowTitle')}</h2>
+          <p>{t('home.workflowDescription')}</p>
         </div>
-
-        <div className="ks-steps-grid">
-          <div className="ks-step-card">
-            <div className="ks-step-card__icon">
-              <Sprout size={24} aria-hidden="true" />
-            </div>
-            <div className="ks-step-card__num">Step 1</div>
-            <h3>Farmers List Produce</h3>
-            <p className="ks-section__subtitle">
-              Farmers list their harvested crops with transparent per-kg pricing and location.
-            </p>
-          </div>
-
-          <div className="ks-step-card">
-            <div className="ks-step-card__icon">
-              <ShoppingBag size={24} aria-hidden="true" />
-            </div>
-            <div className="ks-step-card__num">Step 2</div>
-            <h3>Buyers Discover Products</h3>
-            <p className="ks-section__subtitle">
-              Customers and bulk buyers browse categories and place direct orders.
-            </p>
-          </div>
-
-          <div className="ks-step-card">
-            <div className="ks-step-card__icon">
-              <Truck size={24} aria-hidden="true" />
-            </div>
-            <div className="ks-step-card__num">Step 3</div>
-            <h3>Doorstep Delivery</h3>
-            <p className="ks-section__subtitle">
-              Products are picked up and delivered through regional logistics partners.
-            </p>
-          </div>
+        <div className="ks-home__workflow-grid">
+          {WORKFLOW_STEPS.map((step, index) => {
+            const Icon = step.icon;
+            return (
+              <article className="ks-home__workflow-card" key={step.titleKey}>
+                <div className="ks-home__workflow-icon">
+                  <Icon size={23} aria-hidden="true" />
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                </div>
+                <h3>{t(step.titleKey)}</h3>
+                <p>{t(step.descriptionKey)}</p>
+              </article>
+            );
+          })}
         </div>
-      </motion.section>
+      </section>
 
-      {/* 6. Benefits Section */}
-      <motion.section
-        className="ks-section"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        variants={fadeUp}
-      >
-        <div className="ks-section__header">
-          <span className="ks-section__eyebrow">Why KisanSetu</span>
-          <h2>Built for Both Farmers &amp; Consumers</h2>
+      <section className="ks-home__section ks-home__insights" id="ai-insights">
+        <div className="ks-home__section-heading">
+          <span className="ks-home__section-kicker">{t('home.insightsKicker')}</span>
+          <h2>{t('home.insightsTitle')}</h2>
+          <p>{t('home.insightsDescription')}</p>
         </div>
-
-        <div className="ks-benefits-grid">
-          <div className="ks-benefit-panel">
-            <h3>For Farmers</h3>
-            <ul className="ks-benefit-panel__list">
-              {[
-                'Direct market access',
-                'Better price opportunities',
-                'More customer reach',
-                'Simple product management',
-              ].map((item) => (
-                <li key={item} className="ks-benefit-panel__item">
-                  <CheckCircle2 size={18} className="ks-benefit-panel__check" aria-hidden="true" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="ks-benefit-panel">
-            <h3>For Consumers</h3>
-            <ul className="ks-benefit-panel__list">
-              {[
-                'Fresh farm products',
-                'Transparent pricing',
-                'Direct farmer connection',
-                'Convenient ordering',
-              ].map((item) => (
-                <li key={item} className="ks-benefit-panel__item">
-                  <CheckCircle2 size={18} className="ks-benefit-panel__check" aria-hidden="true" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <div className="ks-home__feature-grid">
+          {DEMO_FEATURES.map((feature) => {
+            const Icon = feature.icon;
+            return (
+              <article className="ks-home__feature-card" key={feature.titleKey}>
+                <div className="ks-home__feature-icon">
+                  <Icon size={21} aria-hidden="true" />
+                </div>
+                <span className="ks-home__demo-badge">
+                  <Sparkles size={13} aria-hidden="true" /> {t('home.demoInsight')}
+                </span>
+                <h3>{t(feature.titleKey)}</h3>
+                <p>{t(feature.descriptionKey)}</p>
+              </article>
+            );
+          })}
         </div>
-      </motion.section>
+      </section>
 
-      {/* 7. AI Features Preview */}
-      <motion.section
-        className="ks-section"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        variants={fadeUp}
-      >
-        <div className="ks-section__header">
-          <span className="ks-section__eyebrow">Technology Preview</span>
-          <h2>Smart Tools for Modern Agriculture</h2>
-          <p className="ks-section__subtitle">
-            Preview concepts designed to help farmers plan harvests and streamline deliveries.
-          </p>
+      <section className="ks-home__section ks-home__why" id="why-kisansetu">
+        <div className="ks-home__section-heading">
+          <span className="ks-home__section-kicker">{t('home.whyKisanSetu')}</span>
+          <h2>{t('home.whyTitle')}</h2>
+          <p>{t('home.whyDescription')}</p>
         </div>
-
-        <div className="ks-ai-grid">
-          <div className="ks-ai-card">
-            <div className="ks-ai-card__icon">
-              <TrendingUp size={22} aria-hidden="true" />
-            </div>
-            <h3>AI Demand Forecasting</h3>
-            <p className="ks-section__subtitle">
-              Sample crop demand trend previews to help farmers understand seasonal buyer interest.
-            </p>
-          </div>
-
-          <div className="ks-ai-card">
-            <div className="ks-ai-card__icon">
-              <Sparkles size={22} aria-hidden="true" />
-            </div>
-            <h3>Smart Logistics</h3>
-            <p className="ks-section__subtitle">
-              Route planning concepts aimed at reducing unnecessary travel between farms and buyers.
-            </p>
-          </div>
+        <div className="ks-home__value-grid">
+          {VALUE_PROPS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <article className="ks-home__value-card" key={item.titleKey}>
+                <span className="ks-home__value-icon">
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <h3>{t(item.titleKey)}</h3>
+                <p>{t(item.descriptionKey)}</p>
+              </article>
+            );
+          })}
         </div>
+      </section>
 
-        <div className="ks-ai-actions">
-          <Link to="/ai-insights">
-            <Button variant="primary">Explore AI Insights</Button>
-          </Link>
-          <Link to="/about">
-            <Button variant="outline">Learn More</Button>
-          </Link>
+      <section className="ks-home__section ks-home__stories" id="farmer-stories">
+        <div className="ks-home__section-heading">
+          <span className="ks-home__section-kicker">{t('home.profilesKicker')}</span>
+          <h2>{t('home.profilesTitle')}</h2>
+          <p>{t('home.profilesDescription')}</p>
         </div>
-      </motion.section>
-
-      {/* 8. Testimonials Section */}
-      <motion.section
-        className="ks-section"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        variants={fadeUp}
-      >
-        <div className="ks-section__header">
-          <span className="ks-section__eyebrow">Community Voices (Demo)</span>
-          <h2>Stories Across the Supply Chain</h2>
-        </div>
-
-        <div className="ks-testimonials-grid">
-          {TESTIMONIALS.map((item) => (
-            <div key={item.id} className="ks-testimonial-card">
-              <p className="ks-testimonial-card__quote">&ldquo;{item.quote}&rdquo;</p>
-              <div>
-                <div className="ks-testimonial-card__author">{item.author}</div>
-                <div className="ks-testimonial-card__role">{item.role}</div>
+        <div className="ks-home__stories-grid">
+          {DEMO_FARMER_PROFILES.map((profile, index) => (
+            <article className="ks-home__story-card" key={profile.nameKey}>
+              <div className={`ks-home__story-avatar ks-home__story-avatar--${index + 1}`}>
+                <Sprout size={23} aria-hidden="true" />
               </div>
-            </div>
+              <div>
+                <span className="ks-home__profile-label">{t('home.fictionalProfile')}</span>
+                <h3>{t(profile.nameKey)}</h3>
+                <p>{t(profile.specialtyKey)}</p>
+                <span className="ks-home__profile-region">{t('home.illustrativeProfile')}</span>
+              </div>
+            </article>
           ))}
         </div>
-      </motion.section>
+      </section>
 
-      {/* 9. Final Call To Action */}
-      <motion.section
-        className="ks-final-cta"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-        variants={fadeUp}
-      >
-        <h2 className="ks-final-cta__title">Grow Your Business With KisanSetu</h2>
-        <p className="ks-final-cta__subtitle">
-          Join our growing network of Indian farmers, households, and bulk buyers.
-        </p>
-        <div className="ks-final-cta__actions">
-          <Link to="/register?role=farmer">
-            <Button variant="secondary" className="ks-final-cta__btn-secondary">
-              Join as Farmer
-            </Button>
+      <section className="ks-home__section ks-home__mandi" id="mandi-prices">
+        <div className="ks-home__mandi-panel">
+          <div className="ks-home__mandi-copy">
+            <span className="ks-home__section-kicker">{t('home.mandiKicker')}</span>
+            <h2>{t('home.mandiTitle')}</h2>
+            <p>{t('home.mandiDescription')}</p>
+            <Link className="ks-home__button ks-home__button--primary" to="/marketplace">
+              {t('home.exploreListings')} <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
+          <div
+            className="ks-home__mandi-list"
+            aria-label={t('home.mandiComparisons')}
+          >
+            {DEMO_MANDI_PRICES.map((item) => (
+              <div className="ks-home__mandi-row" key={item.cropKey}>
+                <div className="ks-home__mandi-row-top">
+                  <span>{t(item.cropKey)}</span>
+                  <strong>{item.range}<small>{t('home.perKg')}</small></strong>
+                </div>
+                <div
+                  className="ks-home__mandi-track"
+                  role="img"
+                  aria-label={`${t(item.cropKey)}: ${t('home.mandiSampleRange')} ${item.range} ${t('home.perKilogram')}`}
+                >
+                  <span style={{ width: `${item.value}%` }} />
+                </div>
+              </div>
+            ))}
+            <p className="ks-home__mandi-disclaimer">
+              {t('home.mandiDisclaimer')}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="ks-home__final-cta">
+        <div>
+          <span className="ks-home__section-kicker">{t('home.finalKicker')}</span>
+          <h2>{t('home.finalTitle')}</h2>
+          <p>{t('home.finalDescription')}</p>
+        </div>
+        <div className="ks-home__final-actions">
+          <Link className="ks-home__button ks-home__button--light" to="/marketplace">
+            {t('home.exploreMarketplace')} <ArrowRight size={17} aria-hidden="true" />
           </Link>
-          <Link to="/marketplace">
-            <Button variant="outline" className="ks-final-cta__btn-outline">
-              Explore Products
-            </Button>
+          <Link
+            className="ks-home__button ks-home__button--outline-light"
+            to="/register?role=farmer"
+          >
+            {t('home.joinAsFarmer')}
           </Link>
         </div>
-      </motion.section>
+      </section>
     </div>
   );
 }

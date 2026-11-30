@@ -51,13 +51,13 @@
 
 /* Success State */
 .checkout-page.checkout-success {
-  background: var(--color-white);
+  background: var(--color-surface);
   min-height: auto;
 }
 
 /* Left Column */
 .checkout-left {
-  background: var(--color-white);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   padding: 32px;
   box-shadow: var(--shadow-lg);
@@ -65,7 +65,7 @@
 
 /* Order Details Card */
 .order-details-card {
-  background: var(--color-white);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   padding: 24px;
   box-shadow: var(--shadow-lg);
@@ -194,7 +194,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font-size: var(--font-size-base);
-  background: var(--color-white);
+  background: var(--color-surface);
   transition: border-color var(--transition-base);
 }
 
@@ -281,7 +281,7 @@
 
 /* Right Column - Order Summary */
 .checkout-right {
-  background: var(--color-white);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   padding: 32px;
   box-shadow: var(--shadow-lg);
@@ -290,7 +290,7 @@
 
 /* Order Summary */
 .order-summary {
-  background: var(--color-white);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   padding: 24px;
   box-shadow: var(--shadow-lg);

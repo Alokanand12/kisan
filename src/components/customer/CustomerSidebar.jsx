@@ -1,83 +1,120 @@
-import React, { useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  Home,
-  ShoppingCart,
-  ShoppingBag,
-  MapPin,
-  Heart,
-  Bookmark,
-  Gift,
+  BarChart3,
   Bell,
-  User,
-  Settings,
+  CircleHelp,
+  Clock3,
+  Heart,
+  Home,
   LogOut,
-  Menu,
-  X
+  MapPin,
+  PackageCheck,
+  Settings,
+  ShoppingBag,
+  ShoppingBasket,
+  Star,
+  UserRound,
+  X,
 } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationContext';
-import './CustomerSidebar.css';
+import { useAuth } from '../../context/AuthContext';
 
-const menuItems = [
-  { name: 'Overview', path: '/customer-dashboard/overview', icon: Home },
-  { name: 'My Orders', path: '/customer-dashboard/orders', icon: ShoppingBag },
-  { name: 'Track Orders', path: '/customer-dashboard/track', icon: MapPin },
-  { name: 'My Cart', path: '/customer-dashboard/cart', icon: ShoppingCart },
-  { name: 'Wishlist', path: '/customer-dashboard/wishlist', icon: Heart },
-  { name: 'Saved Addresses', path: '/customer-dashboard/addresses', icon: Bookmark },
-  { name: 'Recommendations', path: '/customer-dashboard/recommendations', icon: Gift },
-  { name: 'Notifications', path: '/customer-dashboard/notifications', icon: Bell },
-  { name: 'My Profile', path: '/customer-dashboard/profile', icon: User },
-  { name: 'Settings', path: '/customer-dashboard/settings', icon: Settings },
-  { name: 'Logout', path: '/logout', icon: LogOut }
+const primaryLinks = [
+  { name: 'Overview', path: '/customer-dashboard/overview', icon: Home, end: true },
+  { name: 'Browse Marketplace', path: '/marketplace', icon: ShoppingBasket },
 ];
 
-export default function CustomerSidebar({ onToggle }) {
-  const [collapsed, setCollapsed] = useState(false);
+const accountLinks = [
+  { name: 'My Orders', path: '/customer-dashboard/orders', icon: ShoppingBag },
+  { name: 'Track Orders', path: '/customer-dashboard/track', icon: PackageCheck },
+  { name: 'My Wishlist', path: '/customer-dashboard/wishlist', icon: Heart },
+  { name: 'Recently Viewed', path: '/customer-dashboard/recently-viewed', icon: Clock3 },
+  { name: 'Saved Addresses', path: '/customer-dashboard/addresses', icon: MapPin },
+  { name: 'Spending Analytics', path: '/customer-dashboard/spending', icon: BarChart3 },
+  { name: 'My Reviews', path: '/customer-dashboard/reviews', icon: Star },
+  { name: 'Notifications', path: '/customer-dashboard/notifications', icon: Bell, badge: true },
+];
+
+const utilityLinks = [
+  { name: 'My Profile', path: '/customer-dashboard/profile', icon: UserRound },
+  { name: 'Settings', path: '/customer-dashboard/settings', icon: Settings },
+  { name: 'Help & Support', path: '/customer-dashboard/help', icon: CircleHelp },
+];
+
+export default function CustomerSidebar({ onToggle, isOpen = false }) {
   const { unreadCount } = useNotifications();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const displayName = user?.fullName || user?.name || 'Customer';
 
-  // Close collapsed sidebar when hovering over items (optional enhancement)
-  useEffect(() => {
-    if (collapsed) {
-      setCollapsed(false);
-    }
-  }, []);
+  const closeMenu = () => onToggle?.(false);
 
-  const toggleSidebar = () => {
-    if (onToggle) {
-      onToggle();
-    } else {
-      setCollapsed(!collapsed);
-    }
+  const renderLink = (item) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.name}
+        to={item.path}
+        end={item.end}
+        className={({ isActive }) => `ks-cd-nav-link${isActive ? ' is-active' : ''}`}
+        onClick={closeMenu}
+      >
+        <Icon size={18} aria-hidden="true" />
+        <span>{item.name}</span>
+        {item.badge && unreadCount > 0 && (
+          <span className="ks-cd-nav-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
+        )}
+      </NavLink>
+    );
   };
 
   return (
-    <aside className={`customer-sidebar ${collapsed ? 'collapsed' : ''}`}>
-      <button className="mobile-toggle" onClick={toggleSidebar} aria-label="Toggle menu">
-        {collapsed ? <Menu size={24} /> : <X size={24} />}
-      </button>
-      <nav className="sidebar-nav">
-        {menuItems.map(item => {
-          const Icon = item.icon;
-          const isNotification = item.name === 'Notifications';
-          return (
-            <NavLink
-              key={item.name}
-              to={item.path}
-              className={({ isActive }) =>
-                `nav-item ${isActive ? 'active' : ''}`
-              }
-              onClick={() => { if (collapsed) setCollapsed(false); }}
-            >
-              <Icon size={20} className="nav-icon" />
-              <span className="nav-label">{item.name}</span>
-              {isNotification && unreadCount > 0 && (
-                <span className="nav-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
-              )}
-            </NavLink>
-          );
-        })}
+    <aside className={`customer-sidebar ks-cd-sidebar${isOpen ? ' is-open' : ''}`} aria-label="Customer navigation">
+      <div className="ks-cd-brand">
+        <span className="ks-cd-brand__mark" aria-hidden="true">
+          <ShoppingBasket size={21} />
+        </span>
+        <span>
+          <strong>KisanSetu</strong>
+          <small>Fresh from the farm</small>
+        </span>
+        <button type="button" className="ks-cd-sidebar-close" aria-label="Close navigation" onClick={closeMenu}>
+          <X size={19} />
+        </button>
+      </div>
+
+      <div className="ks-cd-sidebar__section-label">Workspace</div>
+      <nav className="ks-cd-sidebar-nav" aria-label="Main">
+        {primaryLinks.map(renderLink)}
       </nav>
+
+      <div className="ks-cd-sidebar__section-label">Your account</div>
+      <nav className="ks-cd-sidebar-nav" aria-label="Customer account">
+        {accountLinks.map(renderLink)}
+      </nav>
+
+      <div className="ks-cd-sidebar__section-label">Preferences</div>
+      <nav className="ks-cd-sidebar-nav" aria-label="Preferences">
+        {utilityLinks.map(renderLink)}
+      </nav>
+
+      <div className="ks-cd-sidebar__footer">
+        <div className="ks-cd-sidebar-user">
+          <span className="ks-cd-avatar">{displayName.charAt(0).toUpperCase()}</span>
+          <span><strong>{displayName}</strong><small>Customer</small></span>
+        </div>
+        <button
+          type="button"
+          className="ks-cd-nav-link ks-cd-logout"
+          onClick={() => {
+            logout();
+            navigate('/login', { replace: true });
+          }}
+        >
+          <LogOut size={18} aria-hidden="true" />
+          <span>Log out</span>
+        </button>
+      </div>
     </aside>
   );
 }

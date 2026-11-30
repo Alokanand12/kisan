@@ -6,12 +6,26 @@ export const AuthContext = createContext(null);
 const USER_STORAGE_KEY = 'kisansetu_user';
 const USERS_LIST_KEY = 'kisansetu_demo_users';
 
+// Demo admin account seeded on first load
+const DEMO_ADMIN = {
+  id: 'admin-001',
+  name: 'Admin User',
+  email: 'admin@kisansetu.com',
+  mobile: '9999999999',
+  password: 'admin123',
+  role: 'admin',
+  avatar: null,
+  createdAt: '2024-01-01T00:00:00.000Z',
+};
+
 export function getDashboardPath(role) {
   switch (role) {
     case 'farmer':
       return '/farmer-dashboard';
     case 'bulk':
-      return '/bulk-dashboard';
+      return '/customer-dashboard';
+    case 'admin':
+      return '/admin';
     case 'customer':
     default:
       return '/customer-dashboard';
@@ -21,6 +35,13 @@ export function getDashboardPath(role) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStorageItem(USER_STORAGE_KEY, null));
   const [isAuthenticated, setIsAuthenticated] = useState(Boolean(user));
+
+  // Seed demo admin account on first load
+  const existingUsersInit = getStorageItem(USERS_LIST_KEY, []);
+  const hasAdmin = existingUsersInit.some((u) => u.role === 'admin');
+  if (!hasAdmin) {
+    setStorageItem(USERS_LIST_KEY, [...existingUsersInit, DEMO_ADMIN]);
+  }
 
   const registerUser = (userData) => {
     const existingUsers = getStorageItem(USERS_LIST_KEY, []);
@@ -91,6 +112,56 @@ export function AuthProvider({ children }) {
     setIsAuthenticated(false);
   };
 
+  const updateProfile = async (profileUpdates) => {
+    if (!user) throw new Error('Sign in before updating your profile.');
+
+    const nextUser = { ...user, ...profileUpdates };
+    const users = getStorageItem(USERS_LIST_KEY, []);
+    if (!Array.isArray(users)) throw new Error('Demo accounts could not be loaded.');
+
+    let foundUser = false;
+    const nextUsers = users.map((account) => {
+      const matchesAccount = user.id
+        ? String(account.id) === String(user.id)
+        : String(account.email || '').trim().toLowerCase() === String(user.email || '').trim().toLowerCase();
+      if (!matchesAccount) return account;
+      foundUser = true;
+      return { ...account, ...nextUser };
+    });
+    if (!foundUser) throw new Error('Demo account could not be found.');
+    if (!setStorageItem(USERS_LIST_KEY, nextUsers) || !setStorageItem(USER_STORAGE_KEY, nextUser)) {
+      throw new Error('Profile changes could not be saved in this browser.');
+    }
+
+    setUser(nextUser);
+    return nextUser;
+  };
+
+  const changePassword = async (currentPassword, newPassword) => {
+    if (!user) throw new Error('Sign in before changing your password.');
+    const users = getStorageItem(USERS_LIST_KEY, []);
+    if (!Array.isArray(users)) throw new Error('Demo accounts could not be loaded.');
+
+    let foundUser = false;
+    let passwordMatches = false;
+    const nextUsers = users.map((account) => {
+      const matchesAccount = user.id
+        ? String(account.id) === String(user.id)
+        : String(account.email || '').trim().toLowerCase() === String(user.email || '').trim().toLowerCase();
+      if (!matchesAccount) return account;
+      foundUser = true;
+      passwordMatches = account.password === currentPassword;
+      return passwordMatches ? { ...account, password: newPassword } : account;
+    });
+
+    if (!foundUser) throw new Error('Demo account could not be found.');
+    if (!passwordMatches) throw new Error('Current password is incorrect.');
+    if (!setStorageItem(USERS_LIST_KEY, nextUsers)) {
+      throw new Error('Password could not be saved in this browser.');
+    }
+    return true;
+  };
+
   const value = {
     user,
     isAuthenticated,
@@ -99,6 +170,8 @@ export function AuthProvider({ children }) {
     registerUser,
     loginUser,
     logout,
+    updateProfile,
+    changePassword,
     getDashboardPath,
   };
 

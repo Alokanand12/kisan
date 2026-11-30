@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
+import { useContext } from 'react';
 import { ShoppingCartPlus, Truck, MapPin, User, Heart } from 'lucide-react';
 import { CartContext } from '../../context/CartContext';
-import './Checkout.css';
+import '../../pages/Checkout.css';
 
 const CheckoutItems = ({ items, onRemove }) => {
   const { items: cartItems, setItems: setCartItems } = useContext(CartContext);
@@ -84,7 +85,7 @@ const CheckoutItems = ({ items, onRemove }) => {
             </button>
           </div>
 
-          <div className="item-price">₹{item.price}</div>
+          <div className="item-price">₹{item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0}</div>
 
           {item.farmerName && (
             <button
@@ -94,7 +95,7 @@ const CheckoutItems = ({ items, onRemove }) => {
               <Heart size={14} />
             </button>
           )}
-        </div>
+        </motion.div>
       ))}
     </motion.div>
   );

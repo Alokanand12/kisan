@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="480" y1="0" x2="480" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5FAF6"/>
+      <stop offset="1" stop-color="#EAF5EC"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#79A95B"/>
+      <stop offset="1" stop-color="#2F7241"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFC764"/>
+      <stop offset="1" stop-color="#F19A34"/>
+    </linearGradient>
+    <filter id="shadow" x="90" y="270" width="780" height="400" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="22" stdDeviation="18" flood-color="#28543A" flood-opacity=".16"/>
+    </filter>
+  </defs>
+  <rect width="960" height="720" rx="48" fill="url(#bg)"/>
+  <g opacity=".9">
+    <path d="M80 330c20-72 83-112 154-92-30 67-78 105-154 92Z" fill="url(#leaf)"/>
+    <path d="M88 326c50-17 94-39 138-78" stroke="#F8FCF8" stroke-width="7" stroke-linecap="round"/>
+    <path d="M884 390c-15-76-70-124-145-115 20 73 69 112 145 115Z" fill="url(#leaf)"/>
+    <path d="M876 384c-44-23-84-50-128-96" stroke="#F8FCF8" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g filter="url(#shadow)">
+    <ellipse cx="480" cy="614" rx="332" ry="82" fill="#E6EFE4"/>
+    <path d="M215 458c35-86 123-141 215-141h210c92 0 172 51 205 132l-52 150H266l-51-141Z" fill="#C49355"/>
+    <path d="M238 462c39-61 111-96 188-96h217c72 0 137 36 173 96l-32 138H268l-30-138Z" fill="#E1BE82"/>
+    <path d="M267 504h500l-31 96H298l-31-96Z" fill="#A66F3A"/>
+  </g>
+  <g>
+    <circle cx="350" cy="414" r="88" fill="#68A044"/>
+    <circle cx="350" cy="414" r="62" fill="#85B95D"/>
+    <path d="M350 352c-14-48-65-65-96-29-30 35 11 74 96 91 85-17 126-56 96-91-31-36-82-19-96 29Z" fill="#3D7E43"/>
+  </g>
+  <g>
+    <circle cx="536" cy="398" r="94" fill="#E84F3D"/>
+    <circle cx="536" cy="398" r="67" fill="#F16B54"/>
+    <path d="m536 328 18 42-18-10-18 10 18-42Z" fill="#3E7A45"/>
+  </g>
+  <g>
+    <circle cx="665" cy="432" r="78" fill="#F8CA61"/>
+    <circle cx="665" cy="432" r="54" fill="#F1D98B"/>
+  </g>
+  <g>
+    <circle cx="448" cy="520" r="82" fill="url(#orange)"/>
+    <circle cx="448" cy="520" r="64" stroke="#FFE09A" stroke-width="8"/>
+    <path d="M448 456v128M384 520h128M403 475l90 90M493 475l-90 90" stroke="#FFF1C4" stroke-width="5"/>
+  </g>
+  <g>
+    <circle cx="292" cy="520" r="63" fill="#F5D92E"/>
+    <circle cx="292" cy="520" r="42" fill="#FFF05A"/>
+  </g>
+  <g>
+    <path d="M650 266h132l16 238H634l16-238Z" fill="#FFFDF7"/>
+    <rect x="642" y="248" width="148" height="38" rx="19" fill="#E7EEE4"/>
+    <rect x="642" y="248" width="148" height="38" rx="19" stroke="#C8D6C7"/>
+    <rect x="666" y="354" width="100" height="84" rx="10" fill="#F0F5E8"/>
+    <path d="M684 413c24-42 63-35 72 5-23-11-48-12-72-5Z" fill="#67A14E"/>
+    <text x="716" y="468" text-anchor="middle" fill="#31563B" font-family="Arial, sans-serif" font-size="20" font-weight="700">FRESH</text>
+  </g>
+  <g>
+    <rect x="238" y="555" width="170" height="76" rx="38" fill="#FFF"/>
+    <circle cx="270" cy="593" r="18" fill="#4F925A"/>
+    <path d="m262 593 7 7 14-16" stroke="#FFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="300" y="588" fill="#28543A" font-family="Arial, sans-serif" font-size="18" font-weight="700">100% Fresh</text>
+    <text x="300" y="611" fill="#718177" font-family="Arial, sans-serif" font-size="13">Naturally sourced</text>
+  </g>
+  <g>
+    <path d="M554 154c18-68 96-98 156-59-31 61-91 83-156 59Z" fill="url(#leaf)"/>
+    <path d="M562 150c45-13 91-29 138-48" stroke="#D8EAD5" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

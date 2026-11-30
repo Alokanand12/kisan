@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, Search } from 'lucide-react';
+import { applyProductImageFallback } from '../../utils/productImageFallback';
 import './ProductQuickViewDrawer.css';
 
 const ProductQuickViewDrawer = ({ products, onClose, selectedCategory, selectedFarmer, onProductSelect }) => {
@@ -43,13 +45,13 @@ const ProductQuickViewDrawer = ({ products, onClose, selectedCategory, selectedF
         </div>
       ) : (
         <div className="drawer-products">
-          {filteredProducts.map((product) => (
+          {filteredProducts.map((product, index) => (
             <motion.div
               key={product.id}
               className="drawer-product"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: product.index * 0.05 }}
+              transition={{ delay: index * 0.05 }}
               onClick={() => onProductSelect(product)}
             >
               <div className="drawer-product-image">
@@ -57,12 +59,16 @@ const ProductQuickViewDrawer = ({ products, onClose, selectedCategory, selectedF
                   src={product.image}
                   alt={product.name}
                   className="drawer-product-thumb"
+                  loading="lazy"
+                  onError={(event) => applyProductImageFallback(event, product.category, product.name)}
                 />
               </div>
               <div className="drawer-product-info">
                 <h3 className="drawer-product-name">{product.name}</h3>
                 <p className="drawer-product-farmer">{product.farmerName}</p>
-                <p className="drawer-product-price">₹{product.pricePerKg}/kg</p>
+                <p className="drawer-product-price">
+                  ₹{product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0}/{product.unit || 'kg'}
+                </p>
               </div>
             </motion.div>
           ))}

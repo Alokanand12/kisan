@@ -1,312 +1,177 @@
-import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  Package,
-  Truck,
+  Check,
+  CheckCircle2,
+  Clock3,
   MapPin,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  RotateCcw,
-  ChevronDown,
-  ChevronUp,
-  Eye,
-  Copy,
+  Package,
+  PackageCheck,
+  Truck,
 } from 'lucide-react';
-import { useNotifications } from '../../context/NotificationContext';
+import { useAuth } from '../../context/AuthContext';
+import { useLogistics } from '../../context/LogisticsContext';
+import useCustomerOrders from '../../hooks/useCustomerOrders';
 
-const trackingSteps = [
-  {
-    id: 'placed',
-    title: 'Order Placed',
-    description: 'Your order has been confirmed',
-    icon: Package,
-    time: '2025-01-15T10:30:00',
-  },
-  {
-    id: 'confirmed',
-    title: 'Order Confirmed',
-    description: 'Farmer has accepted your order',
-    icon: CheckCircle,
-    time: '2025-01-15T11:15:00',
-  },
-  {
-    id: 'packed',
-    title: 'Packed & Ready',
-    description: 'Items are packed and ready for pickup',
-    icon: RotateCcw,
-    time: '2025-01-16T08:00:00',
-  },
-  {
-    id: 'shipped',
-    title: 'Shipped',
-    description: 'Order is on the way',
-    icon: Truck,
-    time: '2025-01-16T10:30:00',
-  },
-  {
-    id: 'out-for-delivery',
-    title: 'Out for Delivery',
-    description: 'Delivery partner is nearby',
-    icon: MapPin,
-    time: '2025-01-17T08:00:00',
-  },
-  {
-    id: 'delivered',
-    title: 'Delivered',
-    description: 'Order has been delivered',
-    icon: CheckCircle,
-    time: '2025-01-17T12:30:00',
-  },
+const STEPS = [
+  { key: 'placed', title: 'Order placed', description: 'Your order was received.', icon: Package },
+  { key: 'confirmed', title: 'Order confirmed', description: 'The farmer is preparing your order.', icon: CheckCircle2 },
+  { key: 'preparing', title: 'Preparing / packed', description: 'Your produce is being packed for dispatch.', icon: PackageCheck },
+  { key: 'shipped', title: 'Shipped', description: 'Your order is on its way.', icon: Truck },
+  { key: 'delivered', title: 'Delivered', description: 'Your order has been delivered.', icon: MapPin },
 ];
 
-const mockTrackingOrders = [
-  {
-    id: 'ORD-1024',
-    status: 'delivered',
-    currentStep: 5,
-    items: [
-      { name: 'Organic Tomatoes', qty: '5 kg', price: 150 },
-      { name: 'Fresh Spinach', qty: '2 kg', price: 80 },
-    ],
-    total: 310,
-    farmer: 'Green Valley Farms',
-    deliveryAddress: '123 Farm Lane, Pune, Maharashtra 411001',
-    trackingNumber: 'TRK-789456123',
-    estimatedDelivery: '2025-01-18',
-  },
-  {
-    id: 'ORD-1023',
-    status: 'shipped',
-    currentStep: 3,
-    items: [
-      { name: 'Alphonso Mangoes', qty: '2 kg', price: 598 },
-    ],
-    total: 598,
-    farmer: 'Ratnagiri Orchards',
-    deliveryAddress: '123 Farm Lane, Pune, Maharashtra 411001',
-    trackingNumber: 'TRK-789456124',
-    estimatedDelivery: '2025-01-16',
-  },
-  {
-    id: 'ORD-1022',
-    status: 'processing',
-    currentStep: 2,
-    items: [
-      { name: 'Organic Strawberries', qty: '500 g', price: 189 },
-      { name: 'Baby Corn', qty: '1 kg', price: 120 },
-    ],
-    total: 309,
-    farmer: 'Mahabaleshwar Berry Farm',
-    deliveryAddress: '123 Farm Lane, Pune, Maharashtra 411001',
-    trackingNumber: null,
-    estimatedDelivery: '2025-01-15',
-  },
-];
-
-const statusLabels = {
-  placed: 'Order Placed',
-  confirmed: 'Confirmed',
-  packed: 'Packed',
-  shipped: 'Shipped',
-  'out-for-delivery': 'Out for Delivery',
-  delivered: 'Delivered',
+const SHIPMENT_STEP = {
+  order_placed: 0,
+  order_confirmed: 1,
+  assigned: 1,
+  picked_up: 3,
+  in_transit: 3,
+  out_for_delivery: 3,
+  attempted: 3,
+  delivered: 4,
 };
 
-const statusIcons = {
-  placed: Package,
-  confirmed: CheckCircle,
-  packed: RotateCcw,
-  shipped: Truck,
-  'out-for-delivery': MapPin,
-  delivered: CheckCircle,
-};
+function isMatchingShipment(shipment, order, user) {
+  const ids = [shipment.orderId, ...(Array.isArray(shipment.orderIds) ? shipment.orderIds : [])]
+    .filter(Boolean)
+    .map(String);
+  if (!ids.includes(String(order.id))) return false;
+  if (shipment.customerId != null && order.customerId != null && String(shipment.customerId) !== String(order.customerId)) return false;
+  if (shipment.customerId != null && order.customerId == null && user?.id != null && String(shipment.customerId) !== String(user.id)) return false;
+  if (shipment.customerEmail && user?.email && shipment.customerEmail.trim().toLowerCase() !== user.email.trim().toLowerCase()) return false;
+  return true;
+}
+
+function getOrderStep(order, shipment) {
+  if (shipment && Number.isInteger(SHIPMENT_STEP[shipment.status])) return SHIPMENT_STEP[shipment.status];
+  if (['delivered'].includes(order.status)) return 4;
+  if (['shipped', 'in_transit', 'out_for_delivery'].includes(order.status)) return 3;
+  if (['packed', 'preparing'].includes(order.status)) return 2;
+  if (['processing', 'order_confirmed', 'assigned'].includes(order.status)) return 1;
+  return 0;
+}
+
+function formatAddress(address) {
+  if (!address) return 'No delivery address recorded';
+  if (typeof address === 'string') return address;
+  return [address.street, [address.city, address.state].filter(Boolean).join(', '), address.pincode]
+    .filter(Boolean)
+    .join(', ');
+}
+
+function formatDate(value) {
+  if (!value) return 'Pending';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Pending' : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
 
 export default function OrderTracking() {
-  const [selectedOrderId, setSelectedOrderId] = useState('ORD-1023');
-  const { addNotification } = useNotifications();
-
-  const selectedOrder = mockTrackingOrders.find(o => o.id === selectedOrderId);
-  const currentStepIndex = selectedOrder ? trackingSteps.findIndex(s => s.id === selectedOrder.status) : 0;
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+  const orders = useCustomerOrders();
+  const { shipments } = useLogistics();
+  const { user } = useAuth();
+  const [selectedId, setSelectedId] = useState('');
+  const activeOrders = useMemo(
+    () => orders.filter((order) => !['cancelled', 'failed', 'returned'].includes(order.status)),
+    [orders],
+  );
+  const selectedOrder = activeOrders.find((order) => String(order.id) === String(selectedId)) || activeOrders[0];
+  const shipment = selectedOrder
+    ? shipments.find((candidate) => isMatchingShipment(candidate, selectedOrder, user))
+    : null;
+  const currentStep = selectedOrder ? getOrderStep(selectedOrder, shipment) : -1;
+  const shipmentHistory = shipment?.statusHistory || [];
+  const statusToStep = {
+    order_placed: 0,
+    order_confirmed: 1,
+    assigned: 1,
+    picked_up: 3,
+    in_transit: 3,
+    out_for_delivery: 3,
+    attempted: 3,
+    delivered: 4,
   };
-
-  const formatTime = (dateStr) => {
-    if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const copyTrackingNumber = () => {
-    if (selectedOrder?.trackingNumber) {
-      navigator.clipboard.writeText(selectedOrder.trackingNumber);
-      addNotification({
-        title: 'Copied!',
-        message: `Tracking number ${selectedOrder.trackingNumber} copied to clipboard`,
-        type: 'info',
-      });
-    }
-  };
+  const estimatedDelivery = shipment?.estimatedDelivery ||
+    selectedOrder?.estimatedDelivery ||
+    (selectedOrder?.date ? new Date(new Date(selectedOrder.date).getTime() + 4 * 24 * 60 * 60 * 1000).toISOString() : null);
+  const deliveryAddress = shipment?.deliveryAddress || selectedOrder?.address || selectedOrder?.shippingAddress;
 
   return (
-    <div className="customer-tracking">
-      <div className="section-header">
+    <div className="ks-cd-page">
+      <div className="ks-cd-page-heading">
         <div>
-          <h2 className="section-title">Track Orders</h2>
-          <p className="section-subtitle">Real-time delivery updates for your orders</p>
+          <span className="ks-cd-eyebrow">DELIVERY STATUS</span>
+          <h1>Track orders</h1>
+          <p>Follow order progress from confirmation through delivery.</p>
         </div>
+        {selectedOrder && <span className="ks-cd-demo-label"><Clock3 size={14} /> Simulated demo tracking</span>}
       </div>
 
-      {/* Order Selector */}
-      <motion.div
-        className="order-selector"
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <label htmlFor="order-select" className="selector-label">
-          Select Order to Track
-        </label>
-        <select
-          id="order-select"
-          value={selectedOrderId}
-          onChange={(e) => setSelectedOrderId(e.target.value)}
-          className="order-select"
-        >
-          {mockTrackingOrders.map(order => (
-            <option key={order.id} value={order.id}>
-              {order.id} - {statusLabels[order.status]} - ₹{order.total}
-            </option>
-          ))}
-        </select>
-      </motion.div>
+      {activeOrders.length ? (
+        <>
+          <section className="ks-cd-panel ks-cd-tracking-selector">
+            <label htmlFor="ks-cd-track-order">Choose an order</label>
+            <select id="ks-cd-track-order" value={selectedOrder?.id || ''} onChange={(event) => setSelectedId(event.target.value)}>
+              {activeOrders.map((order) => (
+                <option key={order.id} value={order.id}>{order.id} · {order.items[0]?.name || 'Order'} · ₹{Number(order.total || 0).toLocaleString('en-IN')}</option>
+              ))}
+            </select>
+          </section>
 
-      {selectedOrder && (
-        <motion.div
-          className="tracking-container"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          {/* Timeline */}
-          <motion.div className="tracking-timeline">
-            <h3 className="timeline-title">Delivery Timeline</h3>
-            <div className="tracking-steps">
-              {trackingSteps.map((step, index) => {
-                const isCompleted = index < currentStepIndex;
-                const isCurrent = index === currentStepIndex;
-                const stepTime = selectedOrder.items[0] ? '2025-01-15T10:30:00' : null; // Mock time
-                const StepIcon = statusIcons[step.id];
-
-                return (
-                  <motion.div
-                    key={step.id}
-                    className={`tracking-step ${isCompleted ? 'completed' : ''} ${isCurrent ? 'active' : ''}`}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.1 + index * 0.05 }}
-                  >
-                    <div
-                      className={`step-icon ${isCompleted || isCurrent ? 'active' : ''}`}
-                    >
-                      <StepIcon size={20} />
-                    </div>
-                    <div className="step-content">
-                      <div className="step-title">{step.title}</div>
-                      <div className="step-time">
-                        {isCompleted && (
-                          <>
-                            Completed • {formatTime(step.time)}
-                          </>
-                        )}
-                        {isCurrent && (
-                          <>
-                            Current Status • {isCurrent && index > 0 ? formatTime(step.time) : 'In progress'}
-                          </>
-                        )}
-                        {!isCompleted && !isCurrent && 'Pending'}
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </motion.div>
-
-          {/* Order Details */}
-          <motion.div className="tracking-details">
-            <h3>Order Details</h3>
-            <div className="detail-row">
-              <span className="detail-label">Order ID</span>
-              <span className="detail-value">{selectedOrder.id}</span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-label">Status</span>
-              <span className="detail-value">
-                <span className={`status-badge status-${selectedOrder.status}`}>
-                  {(() => {
-                    const Icon = statusIcons[selectedOrder.status];
-                    return <Icon size={12} />;
-                  })()}
-                  {statusLabels[selectedOrder.status]}
-                </span>
-              </span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-label">Farmer</span>
-              <span className="detail-value">{selectedOrder.farmer}</span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-label">Items</span>
-              <span className="detail-value">{selectedOrder.items.length} product(s)</span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-label">Total Amount</span>
-              <span className="detail-value">₹{selectedOrder.total}</span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-label">Est. Delivery</span>
-              <span className="detail-value">{formatDate(selectedOrder.estimatedDelivery)}</span>
-            </div>
-            {selectedOrder.trackingNumber && (
-              <div className="detail-row">
-                <span className="detail-label">Tracking #</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span className="detail-value" style={{ textAlign: 'left', fontFamily: 'monospace' }}>
-                    {selectedOrder.trackingNumber}
+          {selectedOrder && (
+            <section className="ks-cd-tracking-layout">
+              <article className="ks-cd-panel">
+                <div className="ks-cd-panel-heading">
+                  <div><span className="ks-cd-eyebrow">ORDER {selectedOrder.id}</span><h2>Delivery timeline</h2></div>
+                  <span className={`ks-cd-status ks-cd-status--${currentStep === 4 ? 'delivered' : 'processing'}`}>
+                    {currentStep === 4 ? 'Delivered' : STEPS[currentStep]?.title || 'Order placed'}
                   </span>
-                  <button
-                    onClick={copyTrackingNumber}
-                    className="btn-icon"
-                    style={{ padding: '4px 8px', fontSize: '12px' }}
-                    aria-label="Copy tracking number"
-                  >
-                    <Copy size={14} />
-                  </button>
                 </div>
-              </div>
-            )}
-            <div className="detail-row">
-              <span className="detail-label">Delivery To</span>
-              <span className="detail-value" style={{ textAlign: 'left', maxWidth: '100%' }}>
-                {selectedOrder.deliveryAddress}
-              </span>
-            </div>
+                <div className="ks-cd-timeline">
+                  {STEPS.map((step, index) => {
+                    const Icon = step.icon;
+                    const completed = index < currentStep;
+                    const current = index === currentStep;
+                    const milestone = shipmentHistory.find((entry) => statusToStep[entry.status] === index);
+                    const time = milestone?.timestamp || (index === 0 ? selectedOrder.date : null);
+                    return (
+                      <div className={`ks-cd-timeline-step${completed ? ' is-complete' : ''}${current ? ' is-current' : ''}`} key={step.key}>
+                        <span className="ks-cd-timeline-marker">{completed ? <Check size={16} /> : <Icon size={16} />}</span>
+                        <div>
+                          <strong>{step.title}</strong>
+                          <p>{step.description}</p>
+                          <small>{time ? formatDate(time) : 'Awaiting update'}</small>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="ks-cd-footnote">Status is based on the shared local order record and any matching local shipment. No live carrier tracking service is connected.</p>
+              </article>
 
-            <div className="demo-notice">
-              <AlertCircle size={14} />
-              <span>Demo data - Connect to real tracking API for live updates</span>
-            </div>
-          </motion.div>
-        </motion.div>
+              <aside className="ks-cd-panel ks-cd-tracking-details">
+                <div className="ks-cd-panel-heading"><div><span className="ks-cd-eyebrow">SHIPMENT SUMMARY</span><h2>Order details</h2></div></div>
+                <dl>
+                  <div><dt>Order ID</dt><dd>{selectedOrder.id}</dd></div>
+                  <div><dt>Farmer</dt><dd>{selectedOrder.farmer}</dd></div>
+                  <div><dt>Products</dt><dd>{selectedOrder.items.length} product{selectedOrder.items.length === 1 ? '' : 's'}</dd></div>
+                  <div><dt>Order total</dt><dd>₹{Number(selectedOrder.total || 0).toLocaleString('en-IN')}</dd></div>
+                  <div><dt>Est. delivery (demo)</dt><dd>{estimatedDelivery ? formatDate(estimatedDelivery) : 'Not provided'}</dd></div>
+                  {shipment?.trackingNumber && <div><dt>Tracking reference</dt><dd className="ks-cd-mono">{shipment.trackingNumber}</dd></div>}
+                  <div><dt>Delivery address</dt><dd>{formatAddress(deliveryAddress)}</dd></div>
+                </dl>
+                <Link to="/customer-dashboard/orders" className="ks-cd-text-link">View full order <PackageCheck size={15} /></Link>
+              </aside>
+            </section>
+          )}
+        </>
+      ) : (
+        <section className="ks-cd-panel ks-cd-empty-state">
+          <span className="ks-cd-empty-state__icon"><Truck size={25} /></span>
+          <h2>No active orders to track</h2>
+          <p>Orders created while signed in will show delivery progress here. Delivered and cancelled orders remain in your order history.</p>
+          <Link className="ks-cd-button ks-cd-button--primary" to="/customer-dashboard/orders">View my orders</Link>
+        </section>
       )}
     </div>
   );

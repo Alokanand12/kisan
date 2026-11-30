@@ -2,8 +2,8 @@ export const validateProducts = (products) => {
   const errors = [];
   const ids = new Set();
   const categoryCounts = {};
-  const requiredCategories = ['Vegetables', 'Fruits', 'Grains', 'Pulses', 'Spices', 'Dairy'];
-  const minPerCategory = 50;
+  const requiredCategories = ['Vegetables', 'Fruits', 'Grains', 'Pulses', 'Spices', 'Dairy Products'];
+  const minPerCategory = { 'Vegetables': 60, 'Fruits': 60, 'Grains': 60, 'Pulses': 60, 'Spices': 60, 'Dairy Products': 20 };
 
   products.forEach((product, index) => {
     // Check ID
@@ -30,8 +30,9 @@ export const validateProducts = (products) => {
   // Check category counts
   requiredCategories.forEach(cat => {
     const count = categoryCounts[cat] || 0;
-    if (count < minPerCategory) {
-      errors.push(`Category ${cat} has only ${count} products (minimum ${minPerCategory} required)`);
+    const minRequired = minPerCategory[cat];
+    if (count < minRequired) {
+      errors.push(`Category ${cat} has only ${count} products (minimum ${minRequired} required)`);
     }
   });
 

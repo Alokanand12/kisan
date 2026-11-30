@@ -4,7 +4,10 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Building2, ShoppingBag, Sprout } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import { ErrorMessage } from '../components/common/ErrorMessage';
+import { validateEmail, validateMobile, validateRequired, validatePrice } from '../utils/validation';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import './Register.css';
 
 const ROLES = [
@@ -67,6 +70,7 @@ function Register() {
   const [loading, setLoading] = useState(false);
 
   const { registerUser } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -100,39 +104,39 @@ function Register() {
     const mobileRegex = /^[6-9]\d{9}$/;
 
     if (selectedRole === 'bulk') {
-      if (!form.businessName.trim()) nextErrors.businessName = 'Business name is required.';
-      if (!form.contactPerson.trim()) nextErrors.contactPerson = 'Contact person is required.';
-      if (!form.businessAddress.trim()) nextErrors.businessAddress = 'Business address is required.';
+      if (!validateRequired(form.businessName)) nextErrors.businessName = t('register.businessNameRequired');
+      if (!validateRequired(form.contactPerson)) nextErrors.contactPerson = t('register.contactPersonRequired');
+      if (!validateRequired(form.businessAddress)) nextErrors.businessAddress = t('register.businessAddressRequired');
     } else {
-      if (!form.fullName.trim()) nextErrors.fullName = 'Full name is required.';
+      if (!validateRequired(form.fullName)) nextErrors.fullName = t('register.fullNameRequired');
     }
 
-    if (!mobileRegex.test(form.mobile.trim())) {
-      nextErrors.mobile = 'Enter a valid 10-digit Indian mobile number.';
+    if (!validateMobile(form.mobile)) {
+      nextErrors.mobile = t('register.invalidMobile');
     }
 
-    if (!emailRegex.test(form.email.trim())) {
-      nextErrors.email = 'Enter a valid email address.';
+    if (!validateEmail(form.email)) {
+      nextErrors.email = t('register.invalidEmail');
     }
 
     if (form.password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.';
+      nextErrors.password = t('register.passwordMin');
     }
 
     if (form.confirmPassword !== form.password) {
-      nextErrors.confirmPassword = 'Passwords do not match.';
+      nextErrors.confirmPassword = t('register.passwordMismatch');
     }
 
-    if (!form.state.trim()) nextErrors.state = 'State is required.';
-    if (!form.district.trim()) nextErrors.district = 'District is required.';
+    if (!validateRequired(form.state)) nextErrors.state = t('register.stateRequired');
+    if (!validateRequired(form.district)) nextErrors.district = t('register.districtRequired');
 
     if (selectedRole === 'farmer') {
-      if (!form.village.trim()) nextErrors.village = 'Village is required.';
-      if (!form.farmName.trim()) nextErrors.farmName = 'Farm name is required.';
+      if (!validateRequired(form.village)) nextErrors.village = t('register.villageRequired');
+      if (!validateRequired(form.farmName)) nextErrors.farmName = t('register.farmNameRequired');
     }
 
     if (selectedRole === 'customer') {
-      if (!form.deliveryAddress.trim()) nextErrors.deliveryAddress = 'Delivery address is required.';
+      if (!validateRequired(form.deliveryAddress)) nextErrors.deliveryAddress = t('register.deliveryAddressRequired');
     }
 
     setErrors(nextErrors);
@@ -246,25 +250,23 @@ function Register() {
 
         <form className="ks-reg-form" onSubmit={handleSubmit} noValidate>
           {successMsg && (
-            <div className="ks-auth-alert ks-auth-alert--success" role="status">
-              {successMsg}
-            </div>
+            <ErrorMessage message={successMsg} type="success" />
           )}
 
           {selectedRole === 'bulk' ? (
             <div className="ks-reg-grid">
               <Input
                 id="reg-business-name"
-                label="Business Name"
-                placeholder="e.g. Annapurna Fresh Mart"
+                label={t('register.businessName')}
+                placeholder={t('register.businessNamePlaceholder')}
                 value={form.businessName}
                 onChange={handleChange('businessName')}
                 error={errors.businessName}
               />
               <Input
                 id="reg-contact-person"
-                label="Contact Person"
-                placeholder="e.g. Vikram Mehta"
+                label={t('register.contactPerson')}
+                placeholder={t('register.contactPersonPlaceholder')}
                 value={form.contactPerson}
                 onChange={handleChange('contactPerson')}
                 error={errors.contactPerson}
@@ -273,8 +275,8 @@ function Register() {
           ) : (
             <Input
               id="reg-full-name"
-              label="Full Name"
-              placeholder="e.g. Ramesh Patel"
+              label={t('register.fullName')}
+              placeholder={t('register.fullNamePlaceholder')}
               value={form.fullName}
               onChange={handleChange('fullName')}
               error={errors.fullName}
@@ -284,18 +286,18 @@ function Register() {
           <div className="ks-reg-grid">
             <Input
               id="reg-mobile"
-              label="Mobile Number"
+              label={t('register.mobile')}
               type="tel"
-              placeholder="10-digit Indian mobile"
+              placeholder={t('register.mobilePlaceholder')}
               value={form.mobile}
               onChange={handleChange('mobile')}
               error={errors.mobile}
             />
             <Input
               id="reg-email"
-              label="Email Address"
+              label={t('register.email')}
               type="email"
-              placeholder="you@example.com"
+              placeholder={t('register.emailPlaceholder')}
               value={form.email}
               onChange={handleChange('email')}
               error={errors.email}
@@ -305,18 +307,18 @@ function Register() {
           <div className="ks-reg-grid">
             <Input
               id="reg-password"
-              label="Password"
+              label={t('register.password')}
               type="password"
-              placeholder="Minimum 6 characters"
+              placeholder={t('register.passwordPlaceholder')}
               value={form.password}
               onChange={handleChange('password')}
               error={errors.password}
             />
             <Input
               id="reg-confirm-password"
-              label="Confirm Password"
+              label={t('register.confirmPassword')}
               type="password"
-              placeholder="Re-enter password"
+              placeholder={t('register.confirmPasswordPlaceholder')}
               value={form.confirmPassword}
               onChange={handleChange('confirmPassword')}
               error={errors.confirmPassword}
@@ -326,16 +328,16 @@ function Register() {
           <div className="ks-reg-grid">
             <Input
               id="reg-state"
-              label="State"
-              placeholder="e.g. Maharashtra"
+              label={t('register.state')}
+              placeholder={t('register.statePlaceholder')}
               value={form.state}
               onChange={handleChange('state')}
               error={errors.state}
             />
             <Input
               id="reg-district"
-              label="District"
-              placeholder="e.g. Nashik"
+              label={t('register.district')}
+              placeholder={t('register.districtPlaceholder')}
               value={form.district}
               onChange={handleChange('district')}
               error={errors.district}
@@ -347,16 +349,16 @@ function Register() {
               <div className="ks-reg-grid">
                 <Input
                   id="reg-village"
-                  label="Village"
-                  placeholder="e.g. Pimpalgaon"
+                  label={t('register.village')}
+                  placeholder={t('register.villagePlaceholder')}
                   value={form.village}
                   onChange={handleChange('village')}
                   error={errors.village}
                 />
                 <Input
                   id="reg-farm-name"
-                  label="Farm Name"
-                  placeholder="e.g. Patel Organic Farms"
+                  label={t('register.farmName')}
+                  placeholder={t('register.farmNamePlaceholder')}
                   value={form.farmName}
                   onChange={handleChange('farmName')}
                   error={errors.farmName}
@@ -365,7 +367,7 @@ function Register() {
 
               <div className="ks-select-group">
                 <label htmlFor="reg-farming-category" className="ks-input-label">
-                  Farming Category
+                  {t('register.farmingCategory')}
                 </label>
                 <select
                   id="reg-farming-category"
@@ -373,12 +375,12 @@ function Register() {
                   value={form.farmingCategory}
                   onChange={handleChange('farmingCategory')}
                 >
-                  <option value="Vegetables">Vegetables</option>
-                  <option value="Fruits">Fruits</option>
-                  <option value="Grains">Grains</option>
-                  <option value="Pulses">Pulses</option>
-                  <option value="Spices">Spices</option>
-                  <option value="Dairy Products">Dairy Products</option>
+                  <option value="Vegetables">{t('register.categories.vegetables')}</option>
+                  <option value="Fruits">{t('register.categories.fruits')}</option>
+                  <option value="Grains">{t('register.categories.grains')}</option>
+                  <option value="Pulses">{t('register.categories.pulses')}</option>
+                  <option value="Spices">{t('register.categories.spices')}</option>
+                  <option value="Dairy Products">{t('register.categories.dairy')}</option>
                 </select>
               </div>
             </>
@@ -387,8 +389,8 @@ function Register() {
           {selectedRole === 'customer' && (
             <Input
               id="reg-delivery-address"
-              label="Delivery Address"
-              placeholder="House/Flat no., Street, Landmark, Pincode"
+              label={t('register.deliveryAddress')}
+              placeholder={t('register.deliveryAddressPlaceholder')}
               value={form.deliveryAddress}
               onChange={handleChange('deliveryAddress')}
               error={errors.deliveryAddress}
@@ -399,7 +401,7 @@ function Register() {
             <>
               <div className="ks-select-group">
                 <label htmlFor="reg-business-type" className="ks-input-label">
-                  Business Type
+                  {t('register.businessType')}
                 </label>
                 <select
                   id="reg-business-type"
@@ -407,17 +409,17 @@ function Register() {
                   value={form.businessType}
                   onChange={handleChange('businessType')}
                 >
-                  <option value="Retailer / Grocery">Retailer / Grocery</option>
-                  <option value="Restaurant / Hotel">Restaurant / Hotel</option>
-                  <option value="Food Processor">Food Processor</option>
-                  <option value="Wholesaler / Distributor">Wholesaler / Distributor</option>
+                  <option value="Retailer / Grocery">{t('register.businessTypes.retailer')}</option>
+                  <option value="Restaurant / Hotel">{t('register.businessTypes.restaurant')}</option>
+                  <option value="Food Processor">{t('register.businessTypes.processor')}</option>
+                  <option value="Wholesaler / Distributor">{t('register.businessTypes.wholesaler')}</option>
                 </select>
               </div>
 
               <Input
                 id="reg-business-address"
-                label="Business Address"
-                placeholder="Shop/Warehouse address, City, Pincode"
+                label={t('register.businessAddress')}
+                placeholder={t('register.businessAddressPlaceholder')}
                 value={form.businessAddress}
                 onChange={handleChange('businessAddress')}
                 error={errors.businessAddress}
@@ -426,7 +428,10 @@ function Register() {
           )}
 
           <Button type="submit" variant="primary" loading={loading}>
-            Create {activeRoleObj?.title} Account
+            {t('register.createAccount', 'Create {role} Account').replace(
+              '{role}',
+              activeRoleObj?.title || ''
+            )}
           </Button>
         </form>
 

@@ -10,6 +10,7 @@ const ProductInfo = ({ product, quantity, onQuantityChange }) => {
   const { isInWishlist, toggleWishlist } = useContext(WishlistContext);
   const { items: cartItems, setItems: setCartItems } = useContext(CartContext);
   const { addNotification } = useContext(NotificationContext);
+  const productPrice = product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0;
 
   const handleAddToCart = () => {
     const alreadyInCart = cartItems.some(item => item.id === product.id);
@@ -26,10 +27,12 @@ const ProductInfo = ({ product, quantity, onQuantityChange }) => {
     const cartItem = {
       id: product.id,
       name: product.name,
-      price: product.pricePerKg,
+      price: productPrice,
       quantity: quantity,
       farmerName: product.farmerName,
       image: product.image,
+      unit: product.unit || 'kg',
+      stock: product.quantity ?? product.stock ?? 120,
     };
 
     setCartItems(prev => [...prev, cartItem]);
@@ -47,10 +50,12 @@ const ProductInfo = ({ product, quantity, onQuantityChange }) => {
       const cartItem = {
         id: product.id,
         name: product.name,
-        price: product.pricePerKg,
+        price: productPrice,
         quantity: quantity,
         farmerName: product.farmerName,
         image: product.image,
+        unit: product.unit || 'kg',
+        stock: product.quantity ?? product.stock ?? 120,
       };
       setCartItems(prev => [...prev, cartItem]);
     } else {
@@ -137,12 +142,12 @@ const ProductInfo = ({ product, quantity, onQuantityChange }) => {
 
       <div className="product-pricing">
         <div className="price-row">
-          <span className="current-price">₹{product.pricePerKg}</span>
+          <span className="current-price">₹{productPrice}</span>
           <span className="price-unit">/{product.unit || 'kg'}</span>
         </div>
         {product.discount && product.discount > 0 && (
           <div className="discount-row">
-            <span className="original-price">₹{Math.round(product.pricePerKg * (100 / (100 - product.discount)))}</span>
+            <span className="original-price">₹{Math.round(productPrice * (100 / (100 - product.discount)))}</span>
             <span className="discount-badge">{product.discount}% OFF</span>
           </div>
         )}
@@ -226,7 +231,7 @@ const ProductInfo = ({ product, quantity, onQuantityChange }) => {
         <QuantitySelector
           quantity={quantity}
           maxQuantity={product.quantity || 100}
-          pricePerUnit={product.pricePerKg}
+          pricePerUnit={product.pricePerUnit ?? product.pricePerKg ?? product.price}
           unit={product.unit || 'kg'}
           onChange={onQuantityChange}
         />

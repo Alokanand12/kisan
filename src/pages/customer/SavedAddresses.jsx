@@ -13,6 +13,9 @@ import {
   Star,
 } from 'lucide-react';
 import { AddressContext } from '../../context/AddressContext';
+import { useAuth } from '../../context/AuthContext';
+import { validateMobile } from '../../utils/validation';
+import { useNavigate } from 'react-router-dom';
 
 const addressTypes = [
   { value: 'home', label: 'Home', icon: Home },
@@ -22,8 +25,12 @@ const addressTypes = [
 
 export default function SavedAddresses() {
   const { addresses, addAddress, updateAddress, deleteAddress, setDefaultAddress, getDefaultAddress } = useContext(AddressContext);
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
+  const [formError, setFormError] = useState('');
+  const [feedback, setFeedback] = useState('');
   const [formData, setFormData] = useState({
     type: 'home',
     name: '',
@@ -39,6 +46,19 @@ export default function SavedAddresses() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setFormError('');
+    if (!formData.name.trim() || !formData.street.trim() || !formData.city.trim() || !formData.state.trim()) {
+      setFormError('Complete the required name and address fields.');
+      return;
+    }
+    if (!/^[1-9]\d{5}$/.test(formData.pincode.trim())) {
+      setFormError('Enter a valid 6-digit PIN code.');
+      return;
+    }
+    if (!validateMobile(formData.phone)) {
+      setFormError('Enter a valid mobile number.');
+      return;
+    }
     if (editingAddress) {
       updateAddress(editingAddress.id, formData);
       if (formData.isDefault) {
@@ -50,6 +70,7 @@ export default function SavedAddresses() {
         setDefaultAddress(newAddress.id);
       }
     }
+    setFeedback(editingAddress ? 'Address updated.' : 'Address added.');
     closeModal();
   };
 
@@ -65,17 +86,25 @@ export default function SavedAddresses() {
       phone: address.phone,
       isDefault: address.isDefault,
     });
+    setFormError('');
     setShowModal(true);
   };
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this address?')) {
       deleteAddress(id);
+      setFeedback('Address deleted.');
     }
   };
 
   const handleSetDefault = (id) => {
     setDefaultAddress(id);
+    setFeedback('Default delivery address updated.');
+  };
+
+  const handleSelectForCheckout = (id) => {
+    setDefaultAddress(id);
+    navigate('/checkout');
   };
 
   const openModal = (address = null) => {
@@ -83,15 +112,16 @@ export default function SavedAddresses() {
       setEditingAddress(null);
       setFormData({
         type: 'home',
-        name: '',
+        name: user?.fullName || user?.name || '',
         street: '',
         city: '',
         state: '',
         pincode: '',
-        phone: '',
+        phone: user?.mobile || user?.phone || '',
         isDefault: addresses.length === 0,
       });
     }
+    setFormError('');
     setShowModal(true);
   };
 
@@ -118,6 +148,7 @@ export default function SavedAddresses() {
           <p className="section-subtitle">Manage your delivery addresses</p>
         </div>
       </div>
+      {feedback && <p className="ks-cd-inline-message" role="status">{feedback}</p>}
 
       <motion.div
         className="addresses-grid"
@@ -170,6 +201,13 @@ export default function SavedAddresses() {
                   <span>Set as Default</span>
                 </button>
               )}
+              <button
+                type="button"
+                className="ks-cd-button ks-cd-button--outline ks-cd-address-select"
+                onClick={() => handleSelectForCheckout(address.id)}
+              >
+                Use for checkout
+              </button>
             </motion.article>
           );
         })}
@@ -214,7 +252,7 @@ export default function SavedAddresses() {
                   <X size={20} />
                 </button>
               </div>
-              <form onSubmit={handleSubmit} className="modal-body">
+              <form id="address-form" onSubmit={handleSubmit} className="modal-body">
                 <div className="profile-form">
                   <div className="form-group">
                     <label className="form-label">Address Type</label>
@@ -231,18 +269,19 @@ export default function SavedAddresses() {
                     </select>
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Label / Name <span style={{ color: 'var(--color-error)' }}>*</span></label>
+                    <label className="form-label">Full name <span style={{ color: 'var(--color-error)' }}>*</span></label>
                     <input
                       type="text"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="e.g., Home, Office, Mom's Place"
+                      autoComplete="name"
+                      placeholder="Name on the delivery"
                       className="form-input"
                       required
                     />
                   </div>
                   <div className="form-group full-width">
-                    <label className="form-label">Street Address <span style={{ color: 'var(--color-error)' }}>*</span></label>
+                    <label className="form-label">House / Street <span style={{ color: 'var(--color-error)' }}>*</span></label>
                     <textarea
                       value={formData.street}
                       onChange={(e) => setFormData({ ...formData, street: e.target.value })}
@@ -250,6 +289,7 @@ export default function SavedAddresses() {
                       className="form-input"
                       rows={3}
                       required
+                      autoComplete="street-address"
                     />
                   </div>
                   <div className="form-group">
@@ -261,6 +301,7 @@ export default function SavedAddresses() {
                       placeholder="City"
                       className="form-input"
                       required
+                      autoComplete="address-level2"
                     />
                   </div>
                   <div className="form-group">
@@ -272,6 +313,7 @@ export default function SavedAddresses() {
                       placeholder="State"
                       className="form-input"
                       required
+                      autoComplete="address-level1"
                     />
                   </div>
                   <div className="form-group">
@@ -284,10 +326,14 @@ export default function SavedAddresses() {
                       className="form-input"
                       required
                       maxLength={6}
+                      minLength={6}
+                      inputMode="numeric"
+                      pattern="[1-9][0-9]{5}"
+                      autoComplete="postal-code"
                     />
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Phone Number <span style={{ color: 'var(--color-error)' }}>*</span></label>
+                    <label className="form-label">Mobile number <span style={{ color: 'var(--color-error)' }}>*</span></label>
                     <input
                       type="tel"
                       value={formData.phone}
@@ -295,8 +341,10 @@ export default function SavedAddresses() {
                       placeholder="+91 XXXXX XXXXX"
                       className="form-input"
                       required
+                      autoComplete="tel"
                     />
                   </div>
+                  {formError && <p className="ks-cd-form-error" role="alert">{formError}</p>}
                   <div className="form-group full-width">
                     <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                       <input

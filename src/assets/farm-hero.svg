@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="480" y1="0" x2="480" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E9F8EF"/>
+      <stop offset="1" stop-color="#F9FCF8"/>
+    </linearGradient>
+    <linearGradient id="hillBack" x1="480" y1="305" x2="480" y2="560" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A7D6A9"/>
+      <stop offset="1" stop-color="#5FA66F"/>
+    </linearGradient>
+    <linearGradient id="field" x1="480" y1="400" x2="480" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4F9860"/>
+      <stop offset="1" stop-color="#1D6444"/>
+    </linearGradient>
+    <linearGradient id="shirt" x1="755" y1="384" x2="755" y2="620" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#25835A"/>
+      <stop offset="1" stop-color="#174D32"/>
+    </linearGradient>
+    <filter id="shadow" x="48" y="46" width="864" height="642" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#174D32" flood-opacity=".12"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <rect x="70" y="54" width="820" height="612" rx="34" fill="url(#sky)"/>
+    <circle cx="690" cy="177" r="63" fill="#F5C96B"/>
+    <circle cx="690" cy="177" r="82" fill="#F5C96B" fill-opacity=".16"/>
+    <path d="M70 379C181 300 288 307 397 365C511 425 607 425 716 342C779 294 838 294 890 322V666H70V379Z" fill="#C5E5C7"/>
+    <path d="M70 443C188 359 301 370 414 430C519 485 628 474 730 402C793 358 850 365 890 389V666H70V443Z" fill="url(#hillBack)"/>
+    <path d="M70 510C190 438 307 456 420 502C531 546 635 535 746 475C800 445 848 454 890 475V666H70V510Z" fill="url(#field)"/>
+    <path d="M87 581C208 520 328 533 439 573C552 613 673 602 788 548C825 531 858 535 884 548" stroke="#B8D79B" stroke-width="8" stroke-linecap="round" stroke-opacity=".72"/>
+    <path d="M87 629C221 575 333 590 457 627C572 661 704 652 831 602" stroke="#B8D79B" stroke-width="7" stroke-linecap="round" stroke-opacity=".58"/>
+    <path d="M160 461C218 434 268 428 326 438M510 474C567 480 630 467 683 438" stroke="#D8EDCE" stroke-width="6" stroke-linecap="round" stroke-opacity=".8"/>
+    <path d="M131 248C154 218 188 208 219 221C246 232 261 253 267 278C228 297 178 297 140 278C130 272 126 260 131 248Z" fill="#fff" fill-opacity=".74"/>
+    <path d="M158 251C182 230 214 230 239 248" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-opacity=".9"/>
+    <path d="M770 391C745 384 722 394 713 417L700 451L676 485L697 501L727 467L721 511L703 626H820L799 504L818 466L842 493L862 478L837 427C826 405 800 393 770 391Z" fill="url(#shirt)"/>
+    <path d="M744 420L718 463" stroke="#D7EFE0" stroke-width="8" stroke-linecap="round"/>
+    <path d="M776 408C755 408 740 390 740 367C740 343 756 326 779 326C802 326 818 343 818 367C818 390 799 408 776 408Z" fill="#B96F4E"/>
+    <path d="M724 354C732 329 752 311 780 311C807 311 827 328 834 354H724Z" fill="#174D32"/>
+    <path d="M714 357C733 349 811 349 841 357C846 359 849 364 846 369C818 383 744 382 711 369C707 367 709 359 714 357Z" fill="#25835A"/>
+    <path d="M761 365C771 370 783 370 794 365" stroke="#7D4937" stroke-width="4" stroke-linecap="round"/>
+    <path d="M782 438C797 425 814 423 829 430" stroke="#B96F4E" stroke-width="12" stroke-linecap="round"/>
+    <path d="M830 429C830 411 840 397 855 390" stroke="#367B47" stroke-width="7" stroke-linecap="round"/>
+    <path d="M851 393C837 380 840 364 855 359C869 374 867 386 851 393Z" fill="#5FA66F"/>
+    <path d="M854 392C855 376 869 369 882 377C878 393 869 399 854 392Z" fill="#2E7D50"/>
+    <path d="M849 393L853 420" stroke="#367B47" stroke-width="5" stroke-linecap="round"/>
+    <path d="M750 626H799" stroke="#D0AA72" stroke-width="18" stroke-linecap="round"/>
+    <path d="M719 666C720 643 733 626 751 626H800C817 626 829 643 830 666H719Z" fill="#C58D55"/>
+    <path d="M748 645H804" stroke="#E8C28D" stroke-width="8" stroke-linecap="round"/>
+    <g fill="#F7FCF6" fill-opacity=".92">
+      <circle cx="315" cy="167" r="5"/>
+      <circle cx="368" cy="217" r="4"/>
+      <circle cx="546" cy="128" r="4"/>
+      <circle cx="587" cy="241" r="5"/>
+      <circle cx="438" cy="155" r="3"/>
+    </g>
+  </g>
+</svg>

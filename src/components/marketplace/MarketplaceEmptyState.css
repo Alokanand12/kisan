@@ -1,0 +1,120 @@
+/* KisanSetu Premium Marketplace Empty State - Glassmorphism Design */
+
+.empty-state {
+  text-align: center;
+  padding: var(--space-12) var(--space-4);
+  animation: fadeIn 0.4s ease-out;
+  background: var(--color-surface);
+  margin: 2rem;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--color-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.empty-state .AlertCircle {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 2rem;
+  color: var(--color-accent);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1));
+}
+
+.empty-state-content {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.empty-state h3 {
+  font-size: clamp(1.25rem, 2.5vw, var(--font-size-2xl));
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-4);
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.empty-state p {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-5);
+  line-height: 1.6;
+  max-width: 100%;
+}
+
+.retry-btn,
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0.85rem 1.75rem;
+  background: var(--gradient-primary);
+  color: var(--color-white);
+  border: none;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-base) ease-out;
+  box-shadow: var(--shadow-button);
+  margin-right: 0.5rem;
+  flex-shrink: 0;
+}
+
+.retry-btn:hover,
+.action-btn:hover {
+  background: var(--gradient-secondary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.empty-actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 768px) {
+  .empty-state {
+    padding: var(--space-8) var(--space-3);
+  }
+
+  .empty-state-content {
+    padding: 0 var(--space-2);
+  }
+
+  .empty-state h3 {
+    font-size: 1.25rem;
+  }
+
+  .retry-btn,
+  .action-btn {
+    width: 100%;
+    margin-right: 0;
+    justify-content: center;
+  }
+
+  .empty-actions {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .empty-state {
+    padding: var(--space-6) var(--space-2);
+  }
+
+  .empty-state h3 {
+    font-size: 1.125rem;
+  }
+
+  .empty-state p {
+    font-size: 0.9rem;
+  }
+}

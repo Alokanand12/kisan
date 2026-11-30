@@ -110,7 +110,7 @@
 
 .ks-footer__lang-select option {
   color: var(--color-text-primary);
-  background-color: var(--color-white);
+  background-color: var(--color-surface);
 }
 
 @media (max-width: 1023px) {

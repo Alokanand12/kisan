@@ -1,0 +1,85 @@
+.rating-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0;
+}
+
+.star-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  border-radius: 2px;
+}
+
+.star-btn:hover:not(:disabled) {
+  transform: scale(1.15);
+}
+
+.star-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.star-btn:disabled {
+  cursor: default;
+}
+
+.star-icon {
+  color: var(--color-border-light);
+  fill: var(--color-border-light);
+  transition: color 0.2s ease, fill 0.2s ease;
+}
+
+.star-full .star-icon,
+.star-btn.star-full .star-icon {
+  color: var(--color-warning);
+  fill: var(--color-warning);
+}
+
+.star-half .star-icon {
+  color: var(--color-border-light);
+  fill: var(--color-border-light);
+}
+
+.star-half .half-fill {
+  position: absolute;
+  color: var(--color-warning);
+  fill: var(--color-warning);
+  clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+}
+
+.rating-value {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sizes */
+.rating-stars.small .star-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.rating-stars.medium .star-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.rating-stars.large .star-icon {
+  width: 28px;
+  height: 28px;
+}
+
+/* Interactive state */
+.star-btn.interactive:hover .star-icon {
+  color: var(--color-warning);
+  fill: var(--color-warning);
+}

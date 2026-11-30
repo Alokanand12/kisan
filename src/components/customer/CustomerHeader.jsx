@@ -1,151 +1,166 @@
-import { motion } from 'framer-motion';
-import { useContext } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Home,
-  ChevronRight,
-  User,
   Bell,
+  ChevronDown,
+  ChevronRight,
+  Heart,
   LogOut,
   Menu,
-  X,
+  Search,
+  Settings,
+  ShoppingCart,
+  UserRound,
 } from 'lucide-react';
-import { AuthContext } from '../../context/AuthContext';
-import { NotificationContext } from '../../context/NotificationContext';
-import './CustomerHeader.css';
+import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
+import { useWishlist } from '../../context/WishlistContext';
+import { useNotifications } from '../../context/NotificationContext';
+import ThemeToggle from '../common/ThemeToggle';
 
 const routeLabels = {
-  '/customer-dashboard': 'Overview',
-  '/customer-dashboard/orders': 'My Orders',
-  '/customer-dashboard/track': 'Track Orders',
-  '/customer-dashboard/cart': 'My Cart',
-  '/customer-dashboard/wishlist': 'Wishlist',
-  '/customer-dashboard/addresses': 'Saved Addresses',
-  '/customer-dashboard/recommendations': 'Recommendations',
-  '/customer-dashboard/notifications': 'Notifications',
-  '/customer-dashboard/profile': 'My Profile',
-  '/customer-dashboard/settings': 'Settings',
+  overview: 'Overview',
+  orders: 'My Orders',
+  track: 'Track Orders',
+  tracking: 'Track Orders',
+  cart: 'My Cart',
+  wishlist: 'My Wishlist',
+  addresses: 'Saved Addresses',
+  recommendations: 'For You',
+  spending: 'Spending Analytics',
+  'recently-viewed': 'Recently Viewed',
+  reviews: 'My Reviews',
+  notifications: 'Notifications',
+  profile: 'My Profile',
+  settings: 'Settings',
+  help: 'Help & Support',
 };
 
-export default function CustomerHeader() {
-  const { user, logout } = useContext(AuthContext);
-  const { unreadCount } = useContext(NotificationContext);
+export default function CustomerHeader({ onToggleSidebar }) {
+  const { user, logout } = useAuth();
+  const { itemCount } = useCart();
+  const { totalItems } = useWishlist();
+  const { unreadCount } = useNotifications();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const displayName = user?.fullName || user?.name || 'Customer';
+  const breadcrumbs = location.pathname
+    .split('/')
+    .filter(Boolean)
+    .slice(1)
+    .map((part) => routeLabels[part] || part.replace(/-/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()));
 
-  const getBreadcrumbs = () => {
-    const path = location.pathname;
-    const parts = path.split('/').filter(Boolean);
-    const breadcrumbs = [{ label: 'Home', href: '/' }];
-
-    let currentPath = '';
-    parts.forEach((part, index) => {
-      currentPath += `/${part}`;
-      if (currentPath.startsWith('/customer-dashboard')) {
-        const label = routeLabels[currentPath] || part.charAt(0).toUpperCase() + part.slice(1);
-        breadcrumbs.push({ label, href: currentPath });
-      }
-    });
-
-    return breadcrumbs;
+  const submitSearch = (event) => {
+    event.preventDefault();
+    const query = search.trim();
+    if (query) navigate(`/marketplace?search=${encodeURIComponent(query)}`);
   };
 
-  const breadcrumbs = getBreadcrumbs();
-  const currentPage = breadcrumbs[breadcrumbs.length - 1]?.label || 'Dashboard';
-
   const handleLogout = () => {
-    if (window.confirm('Are you sure you want to logout?')) {
-      logout();
-    }
+    logout();
+    navigate('/login', { replace: true });
   };
 
   return (
-    <header className="customer-header">
-      <div className="header-left">
-        <button className="mobile-menu-btn" aria-label="Open menu">
-          <Menu size={24} />
+    <header className="customer-header ks-cd-header">
+      <div className="ks-cd-header__leading">
+        <button
+          type="button"
+          className="ks-cd-icon-button ks-cd-menu-button"
+          aria-label="Open customer navigation"
+          onClick={() => onToggleSidebar?.(true)}
+        >
+          <Menu size={19} />
         </button>
-
-        <nav className="breadcrumb" aria-label="Breadcrumb">
-          {breadcrumbs.map((crumb, index) => (
-            <span key={crumb.href} className="breadcrumb-item">
-              {index > 0 && <ChevronRight size={14} className="breadcrumb-separator" />}
-              {index === breadcrumbs.length - 1 ? (
-                <span className="breadcrumb-current">{crumb.label}</span>
-              ) : (
-                <Link to={crumb.href} className="breadcrumb-link">{crumb.label}</Link>
-              )}
+        <nav className="ks-cd-breadcrumbs" aria-label="Breadcrumb">
+          <Link to="/customer-dashboard/overview">Dashboard</Link>
+          {breadcrumbs.map((label, index) => (
+            <span key={`${label}-${index}`} className="ks-cd-breadcrumbs__current">
+              <ChevronRight size={14} aria-hidden="true" />
+              {label}
             </span>
           ))}
         </nav>
       </div>
 
-      <div className="header-right">
-        <div className="header-actions">
-          {/* Notification Bell */}
-          <div className="notification-wrapper">
-            <Link to="/customer-dashboard/notifications" className="notification-btn" aria-label="Notifications">
-              <Bell size={22} />
-              {unreadCount > 0 && (
-                <span className="notification-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
-              )}
-            </Link>
-          </div>
+      <form className="ks-cd-header-search" onSubmit={submitSearch} role="search">
+        <Search size={17} aria-hidden="true" />
+        <input
+          type="search"
+          aria-label="Search marketplace products"
+          placeholder="Search fresh produce..."
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <kbd>Enter</kbd>
+      </form>
 
-          {/* User Menu */}
-          <div className="user-menu-wrapper">
-            <button className="user-menu-btn" aria-label="User menu">
-              <div className="user-avatar">
-                {user?.avatar ? (
-                  <img src={user.avatar} alt={user.name} />
-                ) : (
-                  <span>{user?.name?.charAt(0).toUpperCase() || 'U'}</span>
-                )}
-              </div>
-              <div className="user-info">
-                <span className="user-name">{user?.name || 'User'}</span>
-                <span className="user-role">Customer</span>
-              </div>
-            </button>
+      <div className="ks-cd-header__actions">
+        <ThemeToggle className="ks-cd-theme-toggle" />
+        <Link
+          to="/customer-dashboard/wishlist"
+          className="ks-cd-icon-button ks-cd-shortcut"
+          aria-label={`Wishlist${totalItems ? `, ${totalItems} items` : ''}`}
+          title="Wishlist"
+        >
+          <Heart size={19} />
+          {totalItems > 0 && <span className="ks-cd-count">{totalItems > 9 ? '9+' : totalItems}</span>}
+        </Link>
+        <Link
+          to="/customer-dashboard/cart"
+          className="ks-cd-icon-button ks-cd-shortcut"
+          aria-label={`Cart${itemCount ? `, ${itemCount} items` : ''}`}
+          title="Cart"
+        >
+          <ShoppingCart size={19} />
+          {itemCount > 0 && <span className="ks-cd-count">{itemCount > 9 ? '9+' : itemCount}</span>}
+        </Link>
+        <Link
+          to="/customer-dashboard/notifications"
+          className="ks-cd-icon-button ks-cd-shortcut"
+          aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
+          title="Notifications"
+        >
+          <Bell size={19} />
+          {unreadCount > 0 && <span className="ks-cd-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+        </Link>
 
-            <AnimatePresence>
-              <motion.div
-                className="user-dropdown"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-              >
-                <div className="dropdown-header">
-                  <div className="dropdown-user">
-                    <div className="user-avatar">
-                      {user?.avatar ? (
-                        <img src={user.avatar} alt={user.name} />
-                      ) : (
-                        <span>{user?.name?.charAt(0).toUpperCase() || 'U'}</span>
-                      )}
-                    </div>
-                    <div>
-                      <p className="dropdown-name">{user?.name || 'User'}</p>
-                      <p className="dropdown-email">{user?.email || 'email@example.com'}</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="dropdown-divider" />
-                <Link to="/customer-dashboard/profile" className="dropdown-item">
-                  <User size={18} />
-                  <span>My Profile</span>
-                </Link>
-                <Link to="/customer-dashboard/settings" className="dropdown-item">
-                  <Settings size={18} />
-                  <span>Settings</span>
-                </Link>
-                <div className="dropdown-divider" />
-                <button className="dropdown-item logout-item" onClick={handleLogout}>
-                  <LogOut size={18} />
-                  <span>Logout</span>
-                </button>
-              </motion.div>
-            </AnimatePresence>
-          </div>
+        <div className="ks-cd-profile-menu">
+          <button
+            type="button"
+            className="ks-cd-profile-trigger"
+            aria-haspopup="menu"
+            aria-expanded={profileOpen}
+            onClick={() => setProfileOpen((open) => !open)}
+          >
+            <span className="ks-cd-avatar">
+              {user?.avatar ? <img src={user.avatar} alt="" /> : displayName.charAt(0).toUpperCase()}
+            </span>
+            <span className="ks-cd-profile-trigger__text">
+              <strong>{displayName}</strong>
+              <small>Customer account</small>
+            </span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          {profileOpen && (
+            <div className="ks-cd-profile-dropdown" role="menu">
+              <div className="ks-cd-profile-dropdown__identity">
+                <strong>{displayName}</strong>
+                <span>{user?.email}</span>
+              </div>
+              <Link to="/customer-dashboard/profile" role="menuitem" onClick={() => setProfileOpen(false)}>
+                <UserRound size={16} /> My Profile
+              </Link>
+              <Link to="/customer-dashboard/settings" role="menuitem" onClick={() => setProfileOpen(false)}>
+                <Settings size={16} /> Settings
+              </Link>
+              <button type="button" role="menuitem" onClick={handleLogout}>
+                <LogOut size={16} /> Log out
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

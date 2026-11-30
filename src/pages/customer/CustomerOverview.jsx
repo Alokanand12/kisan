@@ -1,318 +1,267 @@
-import { motion } from 'framer-motion';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  ShoppingBag,
-  Truck,
-  Heart,
-  Star,
-  CreditCard,
-  Clock,
   ArrowUpRight,
-  ArrowDownRight,
+  BarChart3,
+  Bell,
+  Heart,
+  PackageCheck,
+  ShoppingBag,
+  Sparkles,
+  Truck,
 } from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useNotifications } from '../../context/NotificationContext';
-import { useAuth } from '../../context/AuthContext';
+import { useProducts } from '../../context/ProductContext';
+import useCustomerOrders from '../../hooks/useCustomerOrders';
+import {
+  getCustomerOrderSavings,
+  getMonthlySpendingSeries,
+} from '../../utils/customerDashboardData';
 
-const stats = [
-  {
-    label: 'Total Orders',
-    value: '12',
-    change: '+3 this month',
-    icon: ShoppingBag,
-    iconClass: 'primary',
-    trend: 'up',
-  },
-  {
-    label: 'Active Deliveries',
-    value: '3',
-    change: '2 arriving today',
-    icon: Truck,
-    iconClass: 'accent',
-    trend: 'up',
-  },
-  {
-    label: 'Wishlist Items',
-    value: '8',
-    change: '5 on sale',
-    icon: Heart,
-    iconClass: 'success',
-    trend: 'up',
-  },
-  {
-    label: 'Loyalty Points',
-    value: '2,450',
-    change: '500 expiring soon',
-    icon: Star,
-    iconClass: 'warning',
-    trend: 'down',
-  },
-];
+const currency = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+const dateLabel = (value) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Date unavailable'
+    : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+};
 
-const recentActivity = [
-  {
-    id: 1,
-    type: 'order',
-    title: 'Order #ORD-1024 placed',
-    description: 'Fresh Organic Tomatoes - 5kg',
-    time: '2 hours ago',
-    icon: ShoppingBag,
-    color: 'primary',
-  },
-  {
-    id: 2,
-    type: 'delivery',
-    title: 'Order #ORD-1021 delivered',
-    description: 'Alphonso Mangoes - 2kg',
-    time: '5 hours ago',
-    icon: Truck,
-    color: 'success',
-  },
-  {
-    id: 3,
-    type: 'wishlist',
-    title: 'Added to wishlist',
-    description: 'Organic Strawberries - 500g',
-    time: 'Yesterday',
-    icon: Heart,
-    color: 'error',
-  },
-  {
-    id: 4,
-    type: 'review',
-    title: 'Review submitted',
-    description: 'Fresh Spinach - 1kg',
-    time: '2 days ago',
-    icon: Star,
-    color: 'accent',
-  },
-];
+function getGreeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+}
 
-const quickActions = [
-  { label: 'Browse Marketplace', icon: ShoppingBag, path: '/marketplace' },
-  { label: 'Track Orders', icon: Truck, path: '/customer-dashboard/track' },
-  { label: 'View Cart', icon: CreditCard, path: '/customer-dashboard/cart' },
-  { label: 'My Wishlist', icon: Heart, path: '/customer-dashboard/wishlist' },
-];
+function getStatusLabel(status) {
+  return String(status || 'pending').replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
 
 export default function CustomerOverview() {
-  const { itemCount } = useCart();
-  const { totalItems } = useWishlist();
-  const { unreadCount } = useNotifications();
   const { user } = useAuth();
+  const { itemCount } = useCart();
+  const { items: wishlistItems } = useWishlist();
+  const { notifications, unreadCount } = useNotifications();
+  const { products } = useProducts();
+  const orders = useCustomerOrders();
+  const customerName = (user?.fullName || user?.name || 'Customer').split(' ')[0];
+  const activeOrders = orders.filter((order) => !['delivered', 'cancelled', 'returned'].includes(order.status));
+  const savedAmount = getCustomerOrderSavings(orders);
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  };
+  const spending = useMemo(() => getMonthlySpendingSeries(orders), [orders]);
+  const recentOrders = orders.slice(0, 4);
+  const recentNotifications = notifications.slice(0, 3);
+  const availableProducts = useMemo(
+    () => products
+      .filter((product) => Number(product.quantity ?? product.stock ?? 0) > 0 && product.status !== 'Out of Stock')
+      .sort((left, right) => Number(right.rating || 0) - Number(left.rating || 0))
+      .slice(0, 4),
+    [products],
+  );
+  const stats = [
+    { label: 'Total orders', value: orders.length, detail: 'Orders on this account', icon: ShoppingBag, tone: 'green' },
+    { label: 'Active orders', value: activeOrders.length, detail: 'Not yet completed', icon: Truck, tone: 'blue' },
+    { label: 'Wishlist items', value: wishlistItems.length, detail: 'Saved for later', icon: Heart, tone: 'rose' },
+    { label: 'Estimated savings', value: currency(savedAmount), detail: 'Recorded discounts', icon: Sparkles, tone: 'amber' },
+  ];
+
+  const activityItems = [
+    ...orders.slice(0, 3).map((order) => ({
+      id: `order-${order.id}`,
+      title: `Order ${order.id}`,
+      detail: `${order.items[0]?.name || 'Purchase'} · ${getStatusLabel(order.status)}`,
+      time: order.date,
+      icon: PackageCheck,
+    })),
+    ...recentNotifications.map((item) => ({
+      id: `notification-${item.id}`,
+      title: item.title,
+      detail: item.message,
+      time: item.timestamp || item.createdAt,
+      icon: item.type === 'delivery' ? Truck : Bell,
+    })),
+  ].sort((left, right) => new Date(right.time || 0) - new Date(left.time || 0)).slice(0, 4);
 
   return (
-    <div className="customer-overview">
-      {/* Welcome Header */}
-      <motion.div
-        className="welcome-header"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-      >
-        <div className="welcome-content">
-          <h2 className="welcome-greeting">
-            {getGreeting()}, {user?.name?.split(' ')[0] || 'Customer'}! 👋
-          </h2>
-          <p className="welcome-subtitle">
-            Here's what's happening with your orders and favorites today.
-          </p>
+    <div className="ks-cd-page">
+      <section className="ks-cd-welcome">
+        <div>
+          <span className="ks-cd-eyebrow">CUSTOMER OVERVIEW</span>
+          <h1>{getGreeting()}, {customerName}</h1>
+          <p>Track your orders, revisit your favorites, and discover fresh products from local farms.</p>
         </div>
-        <div className="welcome-stats">
-          <div className="welcome-stat">
-            <span className="welcome-stat-value">{itemCount}</span>
-            <span className="welcome-stat-label">Cart Items</span>
-          </div>
-          <div className="welcome-stat">
-            <span className="welcome-stat-value">{totalItems}</span>
-            <span className="welcome-stat-label">Wishlist</span>
-          </div>
-          <div className="welcome-stat">
-            <span className="welcome-stat-value">{unreadCount}</span>
-            <span className="welcome-stat-label">Notifications</span>
-          </div>
-        </div>
-      </motion.div>
+        <Link className="ks-cd-button ks-cd-button--primary" to="/marketplace">
+          <ShoppingBag size={17} /> Browse marketplace
+        </Link>
+      </section>
 
-      {/* Stats Grid */}
-      <motion.div
-        className="stats-grid"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.1 }}
-      >
-        {stats.map((stat, index) => (
-          <motion.div
-            key={stat.label}
-            className="stat-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.15 + index * 0.05 }}
-            whileHover={{ y: -4 }}
-          >
-            <div className={`stat-icon ${stat.iconClass}`}>
-              <stat.icon size={24} />
-            </div>
-            <div className="stat-content">
-              <div className="stat-value">{stat.value}</div>
-              <div className="stat-label">{stat.label}</div>
-              <div className="stat-change">
-                <span
-                  className={`trend-icon ${stat.trend}`}
-                >
-                  {stat.trend === 'up' ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-                </span>
-                <span>{stat.change}</span>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </motion.div>
+      <section className="ks-cd-stat-grid" aria-label="Customer statistics">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <article className="ks-cd-stat-card" key={stat.label}>
+              <span className={`ks-cd-stat-icon ks-cd-stat-icon--${stat.tone}`}><Icon size={20} /></span>
+              <span className="ks-cd-stat-copy">
+                <span className="ks-cd-stat-label">{stat.label}</span>
+                <strong className="ks-cd-stat-value">{stat.value}</strong>
+                <small>{stat.detail}</small>
+              </span>
+            </article>
+          );
+        })}
+      </section>
 
-      {/* Main Content Grid */}
-      <div className="overview-grid">
-        {/* Recent Activity */}
-        <motion.section
-          className="dashboard-section activity-section"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.2 }}
-        >
-          <div className="section-header">
+      <section className="ks-cd-overview-grid">
+        <article className="ks-cd-panel ks-cd-spending-panel">
+          <div className="ks-cd-panel-heading">
             <div>
-              <h3 className="section-title">Recent Activity</h3>
-              <p className="section-subtitle">Your latest orders and interactions</p>
+              <span className="ks-cd-eyebrow">YOUR PURCHASES</span>
+              <h2>Spending overview</h2>
             </div>
+            <Link to="/customer-dashboard/spending" className="ks-cd-text-link">
+              Full analytics <ArrowUpRight size={15} />
+            </Link>
           </div>
-          <div className="activity-list">
-            {recentActivity.map((activity) => (
-              <motion.div
-                key={activity.id}
-                className="activity-item"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <div
-                  className={`activity-icon ${activity.color}`}
-                >
-                  <activity.icon size={18} />
-                </div>
-                <div className="activity-content">
-                  <h4 className="activity-title">{activity.title}</h4>
-                  <p className="activity-description">{activity.description}</p>
-                </div>
-                <span className="activity-time">{activity.time}</span>
-              </motion.div>
-            ))}
+          <div className="ks-cd-chart-wrap">
+            {orders.length ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={spending} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="customerSpendingFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.24} />
+                      <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0.015} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="var(--color-chart-grid)" strokeDasharray="3 5" vertical={false} />
+                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: 'var(--color-chart-axis)', fontSize: 12 }} />
+                  <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--color-chart-axis)', fontSize: 11 }} tickFormatter={(value) => `₹${value}`} />
+                  <Tooltip
+                    contentStyle={{ background: 'var(--color-elevated)', border: '1px solid var(--color-border)', borderRadius: 10, color: 'var(--color-text-primary)' }}
+                    formatter={(value) => [currency(value), 'Spending']}
+                  />
+                  <Area type="monotone" dataKey="spending" stroke="var(--color-primary)" strokeWidth={2.5} fill="url(#customerSpendingFill)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="ks-cd-chart-empty">
+                <BarChart3 size={28} />
+                <span>Your monthly spending chart will appear after your first order.</span>
+              </div>
+            )}
           </div>
-        </motion.section>
+          <p className="ks-cd-footnote">Local demo order history · Values are calculated from your account’s recorded orders.</p>
+        </article>
 
-        {/* Quick Actions */}
-        <motion.aside
-          className="dashboard-section quick-actions-section"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.25 }}
-        >
-          <div className="section-header">
+        <article className="ks-cd-panel">
+          <div className="ks-cd-panel-heading">
             <div>
-              <h3 className="section-title">Quick Actions</h3>
-              <p className="section-subtitle">Jump to frequently used features</p>
+              <span className="ks-cd-eyebrow">ACCOUNT UPDATES</span>
+              <h2>Recent activity</h2>
             </div>
+            <Link to="/customer-dashboard/notifications" className="ks-cd-icon-link" aria-label={`${unreadCount} unread notifications`}>
+              <Bell size={18} />
+              {unreadCount > 0 && <span className="ks-cd-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+            </Link>
           </div>
-          <div className="quick-actions-grid">
-            {quickActions.map((action) => (
-              <a
-                key={action.label}
-                href={action.path}
-                className="quick-action-card"
-              >
-                <div className="quick-action-icon">
-                  <action.icon size={24} />
-                </div>
-                <span className="quick-action-label">{action.label}</span>
-              </a>
-            ))}
-          </div>
-        </motion.aside>
-      </div>
+          {activityItems.length ? (
+            <div className="ks-cd-activity-list">
+              {activityItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div className="ks-cd-activity-item" key={item.id}>
+                    <span className="ks-cd-activity-icon"><Icon size={16} /></span>
+                    <span className="ks-cd-activity-copy">
+                      <strong>{item.title}</strong>
+                      <small>{item.detail}</small>
+                    </span>
+                    <time>{dateLabel(item.time)}</time>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="ks-cd-empty-inline">
+              <PackageCheck size={23} />
+              <span>Your order and account updates will appear here.</span>
+            </div>
+          )}
+        </article>
+      </section>
 
-      {/* Seasonal Highlights */}
-      <motion.section
-        className="dashboard-section seasonal-section"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.3 }}
-      >
-        <div className="section-header">
-          <div>
-            <h3 className="section-title">Seasonal Highlights</h3>
-            <p className="section-subtitle">Fresh picks for this season</p>
+      <section className="ks-cd-overview-grid ks-cd-overview-grid--lower">
+        <article className="ks-cd-panel">
+          <div className="ks-cd-panel-heading">
+            <div>
+              <span className="ks-cd-eyebrow">ORDER HISTORY</span>
+              <h2>Recent purchases</h2>
+            </div>
+            <Link to="/customer-dashboard/orders" className="ks-cd-text-link">View all <ArrowUpRight size={15} /></Link>
           </div>
-          <a href="/marketplace?category=seasonal" className="btn-view">
-            View All
-          </a>
-        </div>
-        <div className="seasonal-grid">
-          <div className="seasonal-card featured">
-            <div className="seasonal-content">
-              <span className="seasonal-badge">🌟 Best Seller</span>
-              <h4>Alphonso Mangoes</h4>
-              <p>Sweet, juicy mangoes from Ratnagiri</p>
-              <div className="seasonal-price">
-                <span className="current-price">₹299</span>
-                <span className="original-price">₹399</span>
-              </div>
-              <a href="/marketplace?product=alphonso-mangoes" className="btn-primary">
-                Shop Now
-              </a>
+          {recentOrders.length ? (
+            <div className="ks-cd-recent-orders">
+              {recentOrders.map((order) => (
+                <Link to="/customer-dashboard/orders" className="ks-cd-recent-order" key={order.id}>
+                  <span className="ks-cd-order-thumb"><PackageCheck size={18} /></span>
+                  <span className="ks-cd-recent-order__copy">
+                    <strong>{order.items[0]?.name || `Order ${order.id}`}</strong>
+                    <small>{order.id} · {dateLabel(order.date)}</small>
+                  </span>
+                  <span className={`ks-cd-status ks-cd-status--${order.status}`}>{getStatusLabel(order.status)}</span>
+                  <strong className="ks-cd-recent-order__amount">{currency(order.total)}</strong>
+                </Link>
+              ))}
             </div>
-            <div className="seasonal-image">
-              🥭
+          ) : (
+            <div className="ks-cd-empty-inline">
+              <ShoppingBag size={23} />
+              <span>No orders on this account yet. Explore the marketplace to get started.</span>
             </div>
+          )}
+        </article>
+
+        <article className="ks-cd-panel">
+          <div className="ks-cd-panel-heading">
+            <div>
+              <span className="ks-cd-eyebrow">FRESH PICKS</span>
+              <h2>Explore the marketplace</h2>
+            </div>
+            <Link to="/marketplace" className="ks-cd-text-link">Shop all <ArrowUpRight size={15} /></Link>
           </div>
-          <div className="seasonal-card">
-            <div className="seasonal-content">
-              <span className="seasonal-badge">🍓 New Arrival</span>
-              <h4>Organic Strawberries</h4>
-              <p>Fresh from Mahabaleshwar farms</p>
-              <div className="seasonal-price">
-                <span className="current-price">₹189</span>
-              </div>
-              <a href="/marketplace?product=strawberries" className="btn-primary">
-                Shop Now
-              </a>
+          {availableProducts.length ? (
+            <div className="ks-cd-fresh-list">
+              {availableProducts.map((product) => (
+                <Link to={`/product/${encodeURIComponent(product.id)}`} className="ks-cd-fresh-item" key={product.id}>
+                  <span className="ks-cd-fresh-item__image">
+                    {product.image && /^https?:\/\//i.test(product.image)
+                      ? <img src={product.image} alt="" loading="lazy" />
+                      : <ShoppingBag size={18} />}
+                  </span>
+                  <span><strong>{product.name}</strong><small>{product.farmerName || 'Local farmer'}</small></span>
+                  <strong>{currency(product.price ?? product.pricePerKg ?? product.pricePerUnit)}</strong>
+                </Link>
+              ))}
             </div>
-            <div className="seasonal-image">
-              🍓
-            </div>
-          </div>
-          <div className="seasonal-card">
-            <div className="seasonal-content">
-              <span className="seasonal-badge">🥬 Fresh Greens</span>
-              <h4>Baby Spinach</h4>
-              <p>Hydroponically grown, pesticide-free</p>
-              <div className="seasonal-price">
-                <span className="current-price">₹69</span>
-              </div>
-              <a href="/marketplace?product=spinach" className="btn-primary">
-                Shop Now
-              </a>
-            </div>
-            <div className="seasonal-image">
-              🥬
-            </div>
-          </div>
-        </div>
-      </motion.section>
+          ) : (
+            <div className="ks-cd-empty-inline">No available products are listed at the moment.</div>
+          )}
+          <Link className="ks-cd-quick-link" to="/customer-dashboard/wishlist">
+            <Heart size={16} /> View wishlist <span>{wishlistItems.length}</span>
+          </Link>
+          <Link className="ks-cd-quick-link" to="/customer-dashboard/cart">
+            <ShoppingBag size={16} /> Cart items <span>{itemCount}</span>
+          </Link>
+        </article>
+      </section>
     </div>
   );
 }

@@ -1,10 +1,11 @@
+import { useContext, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, X, Check, Home, MapPin, User, Building, Mail, Phone, CreditCard, Logo, Shield, Calendar } from 'lucide-react';
+import { Plus, X, Check, Home, MapPin, User, Building, Mail, Phone, CreditCard, Shield, Calendar, Clock, ShoppingCartPlus, Wifi } from 'lucide-react';
 import { CartContext } from '../../context/CartContext';
 import { AddressContext } from '../../context/AddressContext';
 import { NotificationContext } from '../../context/NotificationContext';
 import { v4 as uuidv4 } from 'uuid';
-import './Checkout.css';
+import '../../pages/Checkout.css';
 
 const PaymentMethod = ({ onPlaceOrder, hasItems }) => {
   const { items } = useContext(CartContext);
@@ -109,7 +110,7 @@ const PaymentMethod = ({ onPlaceOrder, hasItems }) => {
         tabIndex={0}
       >
         <div className="payment-option-icon">
-          <Logo size={20} />
+          <Wifi size={20} />
         </div>
         <div className="payment-option-text">
           <h4>Online Payment (Demo)</h4>

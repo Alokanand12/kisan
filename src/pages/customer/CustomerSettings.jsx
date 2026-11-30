@@ -2,11 +2,15 @@ import { motion } from 'framer-motion';
 import { useState, useContext, useEffect } from 'react';
 import {
   Bell,
+  CalendarDays,
+  Heart,
   Moon,
+  PackageCheck,
   Sun,
+  Tag,
+  Truck,
   Globe,
   Shield,
-  Trash2,
   AlertCircle,
   CheckCircle,
   Save,
@@ -14,6 +18,7 @@ import {
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { NotificationContext } from '../../context/NotificationContext';
+import { useTheme } from '../../context/ThemeContextCore';
 
 const languages = [
   { code: 'en', name: 'English', native: 'English' },
@@ -31,33 +36,20 @@ const themes = [
 ];
 
 export default function CustomerSettings() {
-  const { user, deleteAccount } = useContext(AuthContext);
+  const { user } = useContext(AuthContext);
   const { preferences, updatePreferences } = useContext(NotificationContext);
+  const { preference: theme, setThemePreference } = useTheme();
   const [activeSection, setActiveSection] = useState('notifications');
-  const [theme, setTheme] = useState('system');
   const [language, setLanguage] = useState('en');
   const [message, setMessage] = useState({ type: '', text: '' });
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deletePassword, setDeletePassword] = useState('');
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') || 'system';
     const savedLanguage = localStorage.getItem('language') || 'en';
-    setTheme(savedTheme);
     setLanguage(savedLanguage);
-    document.documentElement.setAttribute('data-theme', savedTheme === 'system'
-      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-      : savedTheme
-    );
   }, []);
 
   const handleThemeChange = (newTheme) => {
-    setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
-    const actualTheme = newTheme === 'system'
-      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-      : newTheme;
-    document.documentElement.setAttribute('data-theme', actualTheme);
+    setThemePreference(newTheme);
     setMessage({ type: 'success', text: 'Theme updated successfully!' });
     setTimeout(() => setMessage({ type: '', text: '' }), 3000);
   };
@@ -75,56 +67,42 @@ export default function CustomerSettings() {
     setTimeout(() => setMessage({ type: '', text: '' }), 2000);
   };
 
-  const handleDeleteAccount = async () => {
-    if (deletePassword !== 'DELETE') {
-      setMessage({ type: 'error', text: 'Please type DELETE to confirm' });
-      return;
-    }
-
-    try {
-      await deleteAccount();
-      setMessage({ type: 'success', text: 'Account deleted successfully' });
-    } catch (error) {
-      setMessage({ type: 'error', text: error.message || 'Failed to delete account' });
-    }
-  };
-
   const notificationPrefs = [
     {
       key: 'orderUpdates',
       label: 'Order Updates',
       description: 'Receive notifications about order status changes',
-      icon: '📦',
+      icon: PackageCheck,
     },
     {
       key: 'deliveryAlerts',
       label: 'Delivery Alerts',
-      description: 'Get notified when your order is out for delivery',
-      icon: '🚚',
+      description: 'Get notified when a local order status shows delivery',
+      icon: Truck,
+    },
+    {
+      key: 'wishlistAlerts',
+      label: 'Wishlist Alerts',
+      description: 'Receive local alerts related to saved products',
+      icon: Heart,
     },
     {
       key: 'promotions',
       label: 'Promotions & Offers',
-      description: 'Receive special offers and discount notifications',
-      icon: '🎁',
-    },
-    {
-      key: 'priceDrop',
-      label: 'Price Drop Alerts',
-      description: 'Get notified when wishlist items go on sale',
-      icon: '💰',
+      description: 'Receive promotional notifications in this demo',
+      icon: Tag,
     },
     {
       key: 'backInStock',
       label: 'Back in Stock',
-      description: 'Be alerted when out-of-stock items return',
-      icon: '🔄',
+      description: 'Preference for local back-in-stock alerts',
+      icon: PackageCheck,
     },
     {
       key: 'weeklyDigest',
       label: 'Weekly Digest',
-      description: 'Receive a weekly summary of your activity',
-      icon: '📊',
+      description: 'Preference only; no email digest service is connected',
+      icon: CalendarDays,
     },
   ];
 
@@ -198,7 +176,7 @@ export default function CustomerSettings() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                   >
-                    <div className="setting-icon">{pref.icon}</div>
+                    <div className="setting-icon"><pref.icon size={18} /></div>
                     <div className="setting-info">
                       <h4>{pref.label}</h4>
                       <p>{pref.description}</p>
@@ -206,7 +184,7 @@ export default function CustomerSettings() {
                     <label className="toggle-switch">
                       <input
                         type="checkbox"
-                        checked={preferences[pref.key] ?? true}
+                        checked={preferences[pref.key] ?? false}
                         onChange={(e) => handlePreferenceChange(pref.key, e.target.checked)}
                       />
                       <span className="toggle-slider"></span>
@@ -447,7 +425,7 @@ export default function CustomerSettings() {
                   </div>
                   <div className="info-row">
                     <span className="info-label">Phone</span>
-                    <span className="info-value">{user?.phone || 'Not set'}</span>
+                    <span className="info-value">{user?.mobile || user?.phone || 'Not set'}</span>
                   </div>
                   <div className="info-row">
                     <span className="info-label">Member Since</span>
@@ -461,70 +439,14 @@ export default function CustomerSettings() {
               <div className="settings-divider" />
 
               <div className="setting-group">
-                <h4>Danger Zone</h4>
-                <p className="danger-warning">Once you delete your account, there is no going back. Please be certain.</p>
-                <div className="delete-account-form">
-                  <div className="form-group">
-                    <label className="form-label">Type "DELETE" to confirm</label>
-                    <input
-                      type="text"
-                      value={deletePassword}
-                      onChange={(e) => setDeletePassword(e.target.value)}
-                      className="form-input"
-                      placeholder="DELETE"
-                    />
-                  </div>
-                  <button
-                    className="btn-danger"
-                    onClick={() => setShowDeleteConfirm(true)}
-                    disabled={deletePassword !== 'DELETE'}
-                  >
-                    <Trash2 size={16} /> Delete My Account
-                  </button>
-                </div>
+                <h4>Demo account limitations</h4>
+                <p className="section-hint">Account deletion and server-side security controls are not available in this frontend-only demo. Profile and password form changes are saved locally in this browser.</p>
               </div>
             </div>
           )}
         </main>
       </motion.div>
 
-      {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {showDeleteConfirm && (
-          <motion.div
-            className="modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowDeleteConfirm(false)}
-          >
-            <motion.div
-              className="modal modal-danger"
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="modal-header">
-                <AlertCircle size={24} style={{ color: 'var(--color-error)' }} />
-                <h3 className="modal-title">Delete Account</h3>
-              </div>
-              <div className="modal-body">
-                <p>This action is irreversible. Your account, order history, saved addresses, wishlist, and all personal data will be permanently deleted.</p>
-                <p style={{ fontWeight: 600, color: 'var(--color-error)' }}>Are you absolutely sure you want to proceed?</p>
-              </div>
-              <div className="modal-footer">
-                <button className="btn-secondary" onClick={() => setShowDeleteConfirm(false)}>
-                  Cancel
-                </button>
-                <button className="btn-danger" onClick={handleDeleteAccount}>
-                  <Trash2 size={16} /> Yes, Delete My Account
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

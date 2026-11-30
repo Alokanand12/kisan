@@ -23,7 +23,7 @@
 .glass-product-image-wrapper {
   position: relative;
   aspect-ratio: 1.5;
-  background: var(--color-bg);
+  background: var(--color-background);
   overflow: hidden;
 }
 

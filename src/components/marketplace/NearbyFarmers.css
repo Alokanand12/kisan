@@ -46,7 +46,7 @@
 }
 
 .farmer-mini-card {
-  background: var(--color-white);
+  background: var(--color-surface);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
   overflow: hidden;
@@ -155,7 +155,7 @@
   color: var(--color-text-secondary);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-white);
+  background: var(--color-surface);
   margin: 2rem 0;
 }
 

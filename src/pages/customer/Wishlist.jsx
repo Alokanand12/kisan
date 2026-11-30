@@ -1,226 +1,118 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { useContext } from 'react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  Heart,
-  ShoppingCart,
-  Tag,
-  Trash2,
-  Share2,
   AlertCircle,
-  CheckCircle,
+  Heart,
+  Package,
+  ShoppingCart,
+  Trash2,
 } from 'lucide-react';
-import { WishlistContext } from '../../context/WishlistContext';
-import { CartContext } from '../../context/CartContext';
-import { useNavigate } from 'react-router-dom';
+import { useWishlist } from '../../context/WishlistContext';
+import { useCart } from '../../context/CartContext';
+import { useProducts } from '../../context/ProductContext';
+import { useNotifications } from '../../context/NotificationContext';
 
-const mockProducts = [
-  {
-    id: '1',
-    name: 'Organic Alphonso Mangoes',
-    price: 299,
-    originalPrice: 399,
-    unit: 'kg',
-    image: '🥭',
-    farmer: 'Ratnagiri Orchards',
-    category: 'Fruits',
-    inStock: true,
-    discount: 25,
-  },
-  {
-    id: '2',
-    name: 'Fresh Organic Strawberries',
-    price: 189,
-    unit: '500g',
-    image: '🍓',
-    farmer: 'Mahabaleshwar Berry Farm',
-    category: 'Fruits',
-    inStock: true,
-    discount: 10,
-  },
-  {
-    id: '3',
-    name: 'Baby Spinach Leaves',
-    price: 69,
-    unit: '200g',
-    image: '🥬',
-    farmer: 'Green Valley Farms',
-    category: 'Vegetables',
-    inStock: true,
-    discount: 0,
-  },
-  {
-    id: '4',
-    name: 'Organic Avocados',
-    price: 249,
-    originalPrice: 320,
-    unit: '4 pcs',
-    image: '🥑',
-    farmer: 'Tropical Fruit Co.',
-    category: 'Fruits',
-    inStock: false,
-    discount: 22,
-  },
-  {
-    id: '5',
-    name: 'Fresh Basil Leaves',
-    price: 45,
-    unit: 'bunch',
-    image: '🌿',
-    farmer: 'Herb Garden Co.',
-    category: 'Herbs',
-    inStock: true,
-    discount: 0,
-  },
-  {
-    id: '6',
-    name: 'Organic Sweet Corn',
-    price: 89,
-    unit: '6 pcs',
-    image: '🌽',
-    farmer: 'Golden Fields Farm',
-    category: 'Vegetables',
-    inStock: true,
-    discount: 15,
-  },
-];
+const priceOf = (product) => Number(product.price ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
+const isAvailable = (product) => product.status !== 'Out of Stock' && Number(product.quantity ?? product.stock ?? 1) > 0;
+
+function ProductImage({ product }) {
+  return product.image && /^https?:\/\//i.test(product.image)
+    ? <img src={product.image} alt={product.name} loading="lazy" />
+    : <Package size={28} aria-hidden="true" />;
+}
 
 export default function Wishlist() {
-  const { items, removeFromWishlist, toggleWishlist, isInWishlist, clearWishlist, totalItems } = useContext(WishlistContext);
-  const { addToCart } = useContext(CartContext);
-  const navigate = useNavigate();
+  const { items, removeFromWishlist, clearWishlist } = useWishlist();
+  const { addToCart } = useCart();
+  const { products } = useProducts();
+  const { addNotification } = useNotifications();
+  const [message, setMessage] = useState('');
+  const resolvedItems = useMemo(() => items.map((saved) => {
+    const current = products.find((product) => String(product.id) === String(saved.id));
+    return current ? { ...saved, ...current } : saved;
+  }), [items, products]);
 
   const handleAddToCart = (product) => {
+    if (!isAvailable(product)) return;
     addToCart(product, 1);
-    // Optionally remove from wishlist when added to cart
-    // removeFromWishlist(product.id);
+    addNotification({ type: 'success', title: 'Added to cart', message: product.name });
   };
 
-  const handleShareWishlist = () => {
-    const wishlistData = items.map(p => `${p.name} - ₹${p.price}/${p.unit}`).join('\n');
-    navigator.clipboard.writeText(`My KisanSetu Wishlist:\n${wishlistData}`);
-    alert('Wishlist copied to clipboard!');
+  const handleShare = async () => {
+    const list = resolvedItems.map((product) => `${product.name} — ₹${priceOf(product)}/${product.unit || 'kg'}`).join('\n');
+    try {
+      await navigator.clipboard.writeText(`My KisanSetu wishlist\n${list}`);
+      setMessage('Wishlist copied to clipboard.');
+    } catch {
+      setMessage('Clipboard access is unavailable in this browser.');
+    }
   };
-
-  if (items.length === 0) {
-    return (
-      <div className="customer-wishlist">
-        <div className="section-header">
-          <h2 className="section-title">My Wishlist</h2>
-          <p className="section-subtitle">Save your favorite products for later</p>
-        </div>
-        <motion.div
-          className="empty-state"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div className="empty-state-icon" style={{ fontSize: '64px' }}>❤️</div>
-          <h3 className="empty-state-title">Your wishlist is empty</h3>
-          <p className="empty-state-text">
-            Found something you love? Click the heart icon on any product to save it here for later.
-          </p>
-          <a href="/marketplace" className="btn-primary">
-            <ShoppingCart size={16} /> Start Shopping
-          </a>
-        </motion.div>
-      </div>
-    );
-  }
 
   return (
-    <div className="customer-wishlist">
-      <div className="section-header">
+    <div className="ks-cd-page">
+      <div className="ks-cd-page-heading">
         <div>
-          <h2 className="section-title">My Wishlist</h2>
-          <p className="section-subtitle">{totalItems} item{totalItems !== 1 ? 's' : ''} saved for later</p>
+          <span className="ks-cd-eyebrow">SAVED PRODUCTS</span>
+          <h1>My wishlist</h1>
+          <p>{resolvedItems.length} saved product{resolvedItems.length === 1 ? '' : 's'} from the shared marketplace catalog.</p>
         </div>
-        <div className="section-actions">
-          <button className="btn-secondary" onClick={handleShareWishlist}>
-            <Share2 size={16} /> Share
-          </button>
-          <button className="btn-secondary" onClick={clearWishlist}>
-            <Trash2 size={16} /> Clear All
-          </button>
+        <div className="ks-cd-heading-actions">
+          {resolvedItems.length > 0 && (
+            <>
+              <button type="button" className="ks-cd-button ks-cd-button--outline" onClick={handleShare}>Share list</button>
+              <button type="button" className="ks-cd-button ks-cd-button--outline" onClick={clearWishlist}><Trash2 size={16} /> Clear list</button>
+            </>
+          )}
+          <Link className="ks-cd-button ks-cd-button--primary" to="/marketplace"><ShoppingCart size={17} /> Find products</Link>
         </div>
       </div>
+      {message && <p className="ks-cd-inline-message" role="status">{message}</p>}
 
-      <motion.div
-        className="wishlist-grid"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <AnimatePresence>
-          {items.map((item, index) => (
-            <motion.article
-              key={item.id}
-              className="wishlist-card"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ delay: index * 0.05 }}
-            >
-              <div className="wishlist-card-image" style={{ fontSize: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-bg)' }}>
-                {item.image}
-              </div>
-              {item.discount > 0 && (
-                <div className="wishlist-badge" style={{ position: 'absolute', top: '12px', left: '12px', background: 'var(--color-error)', color: 'white', padding: '4px 8px', borderRadius: 'var(--radius-sm)', fontSize: '12px', fontWeight: '600' }}>
-                  {item.discount}% OFF
+      {resolvedItems.length ? (
+        <div className="ks-cd-product-grid">
+          {resolvedItems.map((product) => {
+            const available = isAvailable(product);
+            return (
+              <article className="ks-cd-product-card" key={product.id}>
+                <Link to={`/product/${encodeURIComponent(product.id)}`} className="ks-cd-product-card__image">
+                  <ProductImage product={product} />
+                  {!available && <span className="ks-cd-product-ribbon">Out of stock</span>}
+                </Link>
+                <div className="ks-cd-product-card__body">
+                  <span className="ks-cd-product-category">{product.category || 'Farm fresh'}</span>
+                  <Link to={`/product/${encodeURIComponent(product.id)}`} className="ks-cd-product-title">{product.name}</Link>
+                  <span className="ks-cd-product-farmer">{product.farmerName || product.farmer || 'Local farmer'}</span>
+                  <div className="ks-cd-product-price">
+                    <strong>₹{priceOf(product).toLocaleString('en-IN')}</strong>
+                    <span>/{product.unit || 'kg'}</span>
+                  </div>
+                  {available
+                    ? <span className="ks-cd-availability"><span /> Available in marketplace</span>
+                    : <span className="ks-cd-availability is-unavailable"><span /> Currently unavailable</span>}
+                  <div className="ks-cd-product-actions">
+                    <button type="button" className="ks-cd-button ks-cd-button--primary" onClick={() => handleAddToCart(product)} disabled={!available}>
+                      <ShoppingCart size={16} /> Add to cart
+                    </button>
+                    <button type="button" className="ks-cd-icon-button" aria-label={`Remove ${product.name} from wishlist`} onClick={() => removeFromWishlist(product.id)}>
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
                 </div>
-              )}
-              {!item.inStock && (
-                <div className="wishlist-badge" style={{ position: 'absolute', top: '12px', left: '12px', background: 'var(--color-text-secondary)', color: 'white', padding: '4px 8px', borderRadius: 'var(--radius-sm)', fontSize: '12px', fontWeight: '600' }}>
-                  Out of Stock
-                </div>
-              )}
-              <div className="wishlist-card-body">
-                <span className="wishlist-card-category">{item.category}</span>
-                <h4 className="wishlist-card-title">{item.name}</h4>
-                <p className="wishlist-card-farmer">{item.farmer}</p>
-                <div className="wishlist-card-price-row">
-                  <span className="wishlist-card-price">₹{item.price}</span>
-                  {item.originalPrice && (
-                    <span className="wishlist-card-original-price">₹{item.originalPrice}</span>
-                  )}
-                  <span className="wishlist-card-unit">/{item.unit}</span>
-                </div>
-                <div className="wishlist-card-actions">
-                  <button
-                    className={`btn-icon ${!item.inStock ? 'disabled' : ''}`}
-                    onClick={() => handleAddToCart(item)}
-                    disabled={!item.inStock}
-                    aria-label="Add to cart"
-                  >
-                    <ShoppingCart size={16} />
-                    <span>Add to Cart</span>
-                  </button>
-                  <button
-                    className="btn-icon remove"
-                    onClick={() => removeFromWishlist(item.id)}
-                    aria-label="Remove from wishlist"
-                  >
-                    <Trash2 size={16} />
-                    <span>Remove</span>
-                  </button>
-                </div>
-              </div>
-            </motion.article>
-          ))}
-        </AnimatePresence>
-      </motion.div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <section className="ks-cd-panel ks-cd-empty-state">
+          <span className="ks-cd-empty-state__icon"><Heart size={25} /></span>
+          <h2>Your wishlist is empty</h2>
+          <p>Save products from the marketplace and they’ll stay here for this customer account.</p>
+          <Link className="ks-cd-button ks-cd-button--primary" to="/marketplace">Explore products</Link>
+        </section>
+      )}
 
-      {items.some(item => !item.inStock) && (
-        <motion.div
-          className="dashboard-section out-of-stock-notice"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#FFF4E5', borderRadius: 'var(--radius-md)', border: '1px solid #FEF3E2' }}>
-            <AlertCircle size={20} style={{ color: 'var(--color-accent)' }} />
-            <div>
-              <p style={{ fontWeight: 600, color: '#B45309' }}>Some items are out of stock</p>
-              <p style={{ fontSize: '14px', color: '#B45309' }}>We'll notify you when they're back. Enable notifications in Settings.</p>
-            </div>
-          </div>
-        </motion.div>
+      {resolvedItems.some((product) => !isAvailable(product)) && (
+        <p className="ks-cd-notice"><AlertCircle size={16} /> Availability reflects the current shared product catalog. Wishlist alerts are local demo notifications only.</p>
       )}
     </div>
   );

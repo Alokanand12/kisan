@@ -1,0 +1,113 @@
+@import '../../styles/variables.css';
+
+.admin-stat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-base);
+}
+
+.admin-stat-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.admin-stat-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.admin-stat-card__title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.admin-stat-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--color-light-green);
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.admin-stat-card__value {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  line-height: 1.2;
+  margin-bottom: var(--space-2);
+}
+
+.admin-stat-card__change {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.admin-stat-card__trend {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 32px;
+  flex: 1;
+  max-width: 80px;
+}
+
+.admin-stat-card__trend-point {
+  flex: 1;
+  background: var(--color-primary);
+  border-radius: 1px 1px 0 0;
+  min-width: 4px;
+}
+
+.admin-stat-card__change-value {
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.admin-stat-card__change-value.positive {
+  color: var(--color-success);
+}
+
+.admin-stat-card__change-value.negative {
+  color: var(--color-error);
+}
+
+.admin-stat-card__children {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Responsive */
+@media (max-width: 767px) {
+  .admin-stat-card {
+    padding: var(--space-4);
+  }
+
+  .admin-stat-card__value {
+    font-size: var(--font-size-xl);
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .admin-stat-card {
+    transition: none;
+  }
+
+  .admin-stat-card:hover {
+    transform: none;
+  }
+}

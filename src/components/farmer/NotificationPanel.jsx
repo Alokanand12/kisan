@@ -8,15 +8,23 @@ function NotificationPanel({ notifications, onMarkRead, onMarkAllRead }) {
       <div className="ks-fd-panel__header">
         <div>
           <h3>Notifications</h3>
-          <p className="ks-fd-muted">Stay updated on demo orders and stock alerts.</p>
+          <p className="ks-fd-muted">Account-specific dashboard notifications stored in this browser.</p>
         </div>
-        <Button variant="outline" onClick={onMarkAllRead}>
-          <CheckCheck size={16} aria-hidden="true" />
-          <span>Mark all read</span>
-        </Button>
+        {notifications.some((notification) => !notification.read) && (
+          <Button variant="outline" onClick={onMarkAllRead}>
+            <CheckCheck size={16} aria-hidden="true" />
+            <span>Mark all read</span>
+          </Button>
+        )}
       </div>
 
-      <div className="ks-fd-notif-list">
+      {notifications.length === 0 ? (
+        <div className="ks-fd-empty">
+          <Bell size={27} aria-hidden="true" />
+          <h3>You’re all caught up</h3>
+          <p>Farmer account notifications will appear here when available.</p>
+        </div>
+      ) : <div className="ks-fd-notif-list">
         {notifications.map((notif) => (
           <motion.div
             key={notif.id}
@@ -44,7 +52,7 @@ function NotificationPanel({ notifications, onMarkRead, onMarkAllRead }) {
             )}
           </motion.div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

@@ -4,7 +4,10 @@ import { motion } from 'framer-motion';
 import { Eye, EyeOff, Sprout } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import { ErrorMessage, FormError } from '../components/common/ErrorMessage';
+import { validateEmail, validateMobile, validateRequired } from '../utils/validation';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import './Login.css';
 
 function Login() {
@@ -18,17 +21,20 @@ function Login() {
   const [loading, setLoading] = useState(false);
 
   const { loginUser } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const validate = () => {
     const nextErrors = {};
-    if (!identifier.trim()) {
-      nextErrors.identifier = 'Email or mobile number is required.';
+    if (!validateRequired(identifier)) {
+      nextErrors.identifier = t('auth.identifierRequired');
+    } else if (!validateEmail(identifier) && !validateMobile(identifier)) {
+      nextErrors.identifier = t('auth.invalidEmailOrMobile');
     }
-    if (!password) {
-      nextErrors.password = 'Password is required.';
+    if (!validateRequired(password)) {
+      nextErrors.password = t('auth.passwordRequired');
     } else if (password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.';
+      nextErrors.password = t('auth.passwordMin');
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -73,7 +79,7 @@ function Login() {
             </span>
             <span>KisanSetu</span>
           </div>
-          <h1 className="ks-login-visual__title">Welcome Back to KisanSetu</h1>
+          <h1 className="ks-login-visual__title">{t('auth.welcomeBack')} to KisanSetu</h1>
           <p className="ks-login-visual__subtitle">
             Connecting India&apos;s farmers and consumers.
           </p>
@@ -81,7 +87,7 @@ function Login() {
 
         <div className="ks-login-form-wrap">
           <div className="ks-login-form__header">
-            <h2>Sign In</h2>
+            <h2>{t('auth.signIn')}</h2>
             <p className="ks-section__subtitle">
               Demo login using your registered email or mobile number.
             </p>
@@ -89,19 +95,15 @@ function Login() {
 
           <form className="ks-login-form" onSubmit={handleSubmit} noValidate>
             {authError && (
-              <div className="ks-auth-alert ks-auth-alert--error" role="alert">
-                {authError}
-              </div>
+              <ErrorMessage message={authError} type="error" />
             )}
             {successMsg && (
-              <div className="ks-auth-alert ks-auth-alert--success" role="status">
-                {successMsg}
-              </div>
+              <ErrorMessage message={successMsg} type="success" />
             )}
 
             <Input
               id="login-identifier"
-              label="Email or Mobile Number"
+              label={t('auth.emailOrMobile')}
               type="text"
               placeholder="e.g. ramesh@example.com or 9876543210"
               value={identifier}
@@ -112,7 +114,7 @@ function Login() {
             <div className="ks-password-wrap">
               <Input
                 id="login-password"
-                label="Password"
+                label={t('auth.password')}
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Enter your password"
                 value={password}

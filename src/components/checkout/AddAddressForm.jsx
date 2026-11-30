@@ -1,12 +1,17 @@
 import { motion } from 'framer-motion';
 import { useContext, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLanguage } from '../../context/LanguageContext';
 import { AddressContext } from '../../context/AddressContext';
 import { v4 as uuidv4 } from 'uuid';
-import { Plus, X, Check, Home, MapPin, User, Building, Mail, Phone } from 'lucide-react';
-import './Checkout.css';
+import { X } from 'lucide-react';
+import { validateRequired, validateMobile, validatePincode } from '../../utils/validation';
+import Input from '../ui/Input';
+import Button from '../ui/Button';
+import { ErrorMessage } from '../common/ErrorMessage';
+import '../../pages/Checkout.css';
 
 const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({
     name: '',
     type: 'home',
@@ -18,23 +23,34 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
   });
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const navigate = useNavigate();
+  const [errors, setErrors] = useState({});
+  const [successMsg, setSuccessMsg] = useState('');
   const { addresses, addAddress, setDefaultAddress, deleteAddress } = useContext(AddressContext);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleChange = (field) => (e) => {
+    setErrors(prev => ({ ...prev, [field]: '' }));
     setFormData(prev => ({
       ...prev,
-      [name]: value,
+      [field]: e.target.value,
     }));
+  };
+
+  const validate = () => {
+    const nextErrors = {};
+    if (!validateRequired(formData.name)) nextErrors.name = t('register.fullNameRequired');
+    if (!validateRequired(formData.street)) nextErrors.street = 'Street address is required.';
+    if (!validateRequired(formData.city)) nextErrors.city = 'City is required.';
+    if (!validateRequired(formData.state)) nextErrors.state = t('register.stateRequired');
+    if (!validatePincode(formData.pincode)) nextErrors.pincode = 'Enter a valid 6-digit pincode.';
+    if (!validateMobile(formData.phone)) nextErrors.phone = t('register.invalidMobile');
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.street || !formData.city || !formData.state || !formData.pincode || !formData.phone) {
-      alert('Please fill in all fields');
-      return;
-    }
+    setSuccessMsg('');
+    if (!validate()) return;
 
     const newAddress = {
       id: uuidv4(),
@@ -100,16 +116,20 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
           </button>
         </motion.div>
 
-        <form onSubmit={handleSubmit} className="address-form">
+        <form onSubmit={handleSubmit} className="address-form" noValidate>
+          {successMsg && (
+            <ErrorMessage message={successMsg} type="success" />
+          )}
+
           <div className="form-row">
             <div className="form-group">
-              <label>Full Name</label>
-              <input
-                type="text"
-                name="name"
+              <Input
+                id="addr-name"
+                label="Full Name"
                 placeholder="e.g., John Doe"
                 value={formData.name}
-                onChange={handleChange}
+                onChange={handleChange('name')}
+                error={errors.name}
                 required
               />
             </div>
@@ -125,25 +145,25 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Street Address</label>
-              <input
-                type="text"
-                name="street"
+              <Input
+                id="addr-street"
+                label="Street Address"
                 placeholder="e.g., 123 Main Street"
                 value={formData.street}
-                onChange={handleChange}
+                onChange={handleChange('street')}
+                error={errors.street}
                 required
               />
             </div>
 
             <div className="form-group">
-              <label>City</label>
-              <input
-                type="text"
-                name="city"
+              <Input
+                id="addr-city"
+                label="City"
                 placeholder="e.g., Bangalore"
                 value={formData.city}
-                onChange={handleChange}
+                onChange={handleChange('city')}
+                error={errors.city}
                 required
               />
             </div>
@@ -151,25 +171,25 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
 
           <div className="form-row">
             <div className="form-group">
-              <label>State</label>
-              <input
-                type="text"
-                name="state"
+              <Input
+                id="addr-state"
+                label="State"
                 placeholder="e.g., Karnataka"
                 value={formData.state}
-                onChange={handleChange}
+                onChange={handleChange('state')}
+                error={errors.state}
                 required
               />
             </div>
 
             <div className="form-group">
-              <label>Pincode</label>
-              <input
-                type="text"
-                name="pincode"
+              <Input
+                id="addr-pincode"
+                label="Pincode"
                 placeholder="e.g., 560001"
                 value={formData.pincode}
-                onChange={handleChange}
+                onChange={handleChange('pincode')}
+                error={errors.pincode}
                 required
               />
             </div>
@@ -177,34 +197,26 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Phone Number</label>
-              <input
+              <Input
+                id="addr-phone"
+                label="Phone Number"
                 type="tel"
-                name="phone"
-                placeholder="e.g., (91) 98765 43210"
+                placeholder="e.g., 9876543210"
                 value={formData.phone}
-                onChange={handleChange}
+                onChange={handleChange('phone')}
+                error={errors.phone}
                 required
               />
             </div>
           </div>
 
           <div className="form-actions">
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={!formData.name || !formData.street}
-            >
+            <Button type="submit" variant="primary">
               {isEditing ? 'Update Address' : 'Add Address'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={onClose}
-              disabled={isEditing}
-            >
+            </Button>
+            <Button type="button" variant="outline" onClick={onClose} disabled={isEditing}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       </div>

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Edit2, Eye, Search, ToggleLeft, ToggleRight, Trash2, X } from 'lucide-react';
 import Button from '../ui/Button';
+import { applyProductImageFallback, getProductImageFallback } from '../../utils/productImageFallback';
 
 const CATEGORIES = ['All', 'Vegetables', 'Fruits', 'Grains', 'Pulses', 'Spices', 'Dairy Products'];
 
@@ -14,6 +15,17 @@ function ProductManagement({
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [viewingProduct, setViewingProduct] = useState(null);
+  const modalRef = useRef(null);
+
+  useEffect(() => {
+    if (!viewingProduct) return undefined;
+    modalRef.current?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setViewingProduct(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [viewingProduct]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -21,7 +33,7 @@ function ProductManagement({
       const matchCat = category === 'All' || p.category === category;
       const matchQuery =
         !q ||
-        p.name.toLowerCase().includes(q) ||
+        String(p.name || '').toLowerCase().includes(q) ||
         (p.location && p.location.toLowerCase().includes(q));
       return matchCat && matchQuery;
     });
@@ -31,8 +43,8 @@ function ProductManagement({
     <div className="ks-fd-panel">
       <div className="ks-fd-panel__header">
         <div>
-          <h3>My Products ({filtered.length})</h3>
-          <p className="ks-fd-muted">Manage your listed crops and availability.</p>
+          <h3>My products <span className="ks-fd-count">{filtered.length}</span></h3>
+          <p className="ks-fd-muted">Manage only listings attached to this farmer account.</p>
         </div>
         <Button variant="primary" onClick={onAddNew}>
           + Add Product
@@ -67,7 +79,8 @@ function ProductManagement({
 
       {filtered.length === 0 ? (
         <div className="ks-fd-empty">
-          <p>No products found matching your filter.</p>
+          <p>{products.length === 0 ? 'You have no product listings yet.' : 'No products found matching your filter.'}</p>
+          {products.length === 0 && <Button variant="primary" onClick={onAddNew}>Add your first product</Button>}
         </div>
       ) : (
         <div className="ks-fd-table-wrap">
@@ -89,16 +102,18 @@ function ProductManagement({
                   <td>
                     <div className="ks-fd-prod-cell">
                       <img
-                        src={product.image}
+                        src={product.image || getProductImageFallback(product.category, product.name)}
                         alt={product.name}
                         className="ks-fd-prod-thumb"
+                        loading="lazy"
+                        onError={(event) => applyProductImageFallback(event, product.category, product.name)}
                       />
                       <span className="ks-fd-prod-name">{product.name}</span>
                     </div>
                   </td>
                   <td>{product.category}</td>
                   <td>
-                    ₹{product.pricePerKg}/{product.unit || 'kg'}
+                    ₹{product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0}/{product.unit || 'kg'}
                   </td>
                   <td>
                     {product.quantity ?? 100} {product.unit || 'kg'}
@@ -107,12 +122,18 @@ function ProductManagement({
                   <td>
                     <span
                       className={`ks-fd-badge ${
-                        product.status === 'Out of Stock'
+                        Number(product.quantity || 0) <= 0 || product.status === 'Out of Stock'
                           ? 'ks-fd-badge--warn'
-                          : 'ks-fd-badge--success'
+                          : Number(product.quantity || 0) <= 10
+                            ? 'ks-fd-badge--low'
+                            : 'ks-fd-badge--success'
                       }`}
                     >
-                      {product.status || 'Active'}
+                      {Number(product.quantity || 0) <= 0 || product.status === 'Out of Stock'
+                        ? 'Out of stock'
+                        : Number(product.quantity || 0) <= 10
+                          ? 'Low stock'
+                          : 'Active'}
                     </span>
                   </td>
                   <td>
@@ -167,10 +188,12 @@ function ProductManagement({
       )}
 
       {viewingProduct && (
-        <div className="ks-fd-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="ks-fd-modal">
+        <div className="ks-fd-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setViewingProduct(null);
+        }}>
+          <section ref={modalRef} tabIndex={-1} className="ks-fd-modal" role="dialog" aria-modal="true" aria-labelledby="farmer-product-detail-title">
             <div className="ks-fd-modal__header">
-              <h3>{viewingProduct.name}</h3>
+              <h3 id="farmer-product-detail-title">{viewingProduct.name}</h3>
               <button
                 type="button"
                 className="ks-fd-icon-btn"
@@ -181,13 +204,16 @@ function ProductManagement({
               </button>
             </div>
             <img
-              src={viewingProduct.image}
+              src={viewingProduct.image || getProductImageFallback(viewingProduct.category, viewingProduct.name)}
               alt={viewingProduct.name}
               className="ks-fd-modal__img"
+              onError={(event) => applyProductImageFallback(event, viewingProduct.category, viewingProduct.name)}
             />
             <div className="ks-fd-modal__details">
               <p><strong>Category:</strong> {viewingProduct.category}</p>
-              <p><strong>Price:</strong> ₹{viewingProduct.pricePerKg}/{viewingProduct.unit || 'kg'}</p>
+              <p>
+                <strong>Price:</strong> ₹{viewingProduct.pricePerUnit ?? viewingProduct.pricePerKg ?? viewingProduct.price ?? 0}/{viewingProduct.unit || 'kg'}
+              </p>
               <p><strong>Quantity:</strong> {viewingProduct.quantity ?? 100} {viewingProduct.unit || 'kg'}</p>
               <p><strong>Location:</strong> {viewingProduct.location}</p>
               <p><strong>Status:</strong> {viewingProduct.status || 'Active'}</p>
@@ -195,7 +221,7 @@ function ProductManagement({
                 <p><strong>Description:</strong> {viewingProduct.description}</p>
               )}
             </div>
-          </div>
+            </section>
         </div>
       )}
     </div>

@@ -13,14 +13,20 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+import Input from '../../components/ui/Input';
+import Button from '../../components/ui/Button';
+import { ErrorMessage } from '../../components/common/ErrorMessage';
+import { validateEmail, validateMobile, validateRequired } from '../../utils/validation';
 
 export default function CustomerProfile() {
   const { user, updateProfile, changePassword } = useContext(AuthContext);
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('profile');
   const [profileForm, setProfileForm] = useState({
-    name: user?.name || '',
+    name: user?.fullName || user?.name || '',
     email: user?.email || '',
-    phone: user?.phone || '',
+    phone: user?.mobile || user?.phone || '',
   });
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: '',
@@ -30,30 +36,79 @@ export default function CustomerProfile() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [profileMessage, setProfileMessage] = useState({ type: '', text: '' });
-  const [passwordMessage, setPasswordMessage] = useState({ type: '', text: '' });
+  const [profileErrors, setProfileErrors] = useState({});
+  const [passwordErrors, setPasswordErrors] = useState({});
+  const [profileSuccess, setProfileSuccess] = useState(false);
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleProfileChange = (e) => {
-    const { name, value } = e.target;
-    setProfileForm(prev => ({ ...prev, [name]: value }));
+  const handleProfileChange = (field) => (e) => {
+    setProfileErrors(prev => ({ ...prev, [field]: '' }));
+    setProfileForm(prev => ({ ...prev, [field]: e.target.value }));
   };
 
-  const handlePasswordChange = (e) => {
-    const { name, value } = e.target;
-    setPasswordForm(prev => ({ ...prev, [name]: value }));
+  const handlePasswordChange = (field) => (e) => {
+    setPasswordErrors(prev => ({ ...prev, [field]: '' }));
+    setPasswordForm(prev => ({ ...prev, [field]: e.target.value }));
+  };
+
+  const validateProfile = () => {
+    const nextErrors = {};
+
+    if (!validateRequired(profileForm.name)) {
+      nextErrors.name = t('register.fullNameRequired');
+    }
+
+    if (!validateEmail(profileForm.email)) {
+      nextErrors.email = t('register.invalidEmail');
+    }
+
+    if (profileForm.phone && !validateMobile(profileForm.phone)) {
+      nextErrors.phone = t('register.invalidMobile');
+    }
+
+    setProfileErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const validatePassword = () => {
+    const nextErrors = {};
+
+    if (!validateRequired(passwordForm.currentPassword)) {
+      nextErrors.currentPassword = 'Current password is required';
+    }
+
+    if (!validateRequired(passwordForm.newPassword)) {
+      nextErrors.newPassword = 'New password is required';
+    } else if (passwordForm.newPassword.length < 8) {
+      nextErrors.newPassword = 'Password must be at least 8 characters';
+    }
+
+    if (!validateRequired(passwordForm.confirmPassword)) {
+      nextErrors.confirmPassword = 'Please confirm your new password';
+    } else if (passwordForm.confirmPassword !== passwordForm.newPassword) {
+      nextErrors.confirmPassword = 'Passwords do not match';
+    }
+
+    setPasswordErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
-    setIsSaving(true);
-    setProfileMessage({ type: '', text: '' });
+    setProfileSuccess(false);
+    if (!validateProfile()) return;
 
+    setIsSaving(true);
     try {
-      await updateProfile(profileForm);
-      setProfileMessage({ type: 'success', text: 'Profile updated successfully!' });
+      await updateProfile({
+        ...profileForm,
+        fullName: profileForm.name,
+        mobile: profileForm.phone,
+      });
+      setProfileSuccess(true);
     } catch (error) {
-      setProfileMessage({ type: 'error', text: error.message || 'Failed to update profile' });
+      setProfileErrors({ submit: error.message || 'Failed to update profile' });
     } finally {
       setIsSaving(false);
     }
@@ -61,27 +116,16 @@ export default function CustomerProfile() {
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
+    setPasswordSuccess(false);
+    if (!validatePassword()) return;
+
     setIsSaving(true);
-    setPasswordMessage({ type: '', text: '' });
-
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setPasswordMessage({ type: 'error', text: 'New passwords do not match' });
-      setIsSaving(false);
-      return;
-    }
-
-    if (passwordForm.newPassword.length < 8) {
-      setPasswordMessage({ type: 'error', text: 'Password must be at least 8 characters' });
-      setIsSaving(false);
-      return;
-    }
-
     try {
       await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      setPasswordMessage({ type: 'success', text: 'Password changed successfully!' });
+      setPasswordSuccess(true);
     } catch (error) {
-      setPasswordMessage({ type: 'error', text: error.message || 'Failed to change password' });
+      setPasswordErrors({ submit: error.message || 'Failed to change password' });
     } finally {
       setIsSaving(false);
     }
@@ -154,60 +198,59 @@ export default function CustomerProfile() {
                 <h3>Personal Information</h3>
                 <div className="form-row">
                   <div className="form-group">
-                    <label className="form-label">Full Name <span style={{ color: 'var(--color-error)' }}>*</span></label>
-                    <input
+                    <Input
+                      id="profile-name"
+                      label={t('register.fullName')}
                       type="text"
                       name="name"
                       value={profileForm.name}
-                      onChange={handleProfileChange}
-                      className="form-input"
+                      onChange={handleProfileChange('name')}
+                      error={profileErrors.name}
                       required
                     />
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Email Address <span style={{ color: 'var(--color-error)' }}>*</span></label>
-                    <input
+                    <Input
+                      id="profile-email"
+                      label={t('register.email')}
                       type="email"
                       name="email"
                       value={profileForm.email}
-                      onChange={handleProfileChange}
-                      className="form-input"
+                      onChange={handleProfileChange('email')}
+                      error={profileErrors.email}
                       required
                     />
                   </div>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Phone Number</label>
-                  <input
+                  <Input
+                    id="profile-phone"
+                    label="Phone Number"
                     type="tel"
                     name="phone"
                     value={profileForm.phone}
-                    onChange={handleProfileChange}
-                    className="form-input"
+                    onChange={handleProfileChange('phone')}
+                    error={profileErrors.phone}
                     placeholder="+91 XXXXX XXXXX"
                   />
                 </div>
               </div>
 
-              {profileMessage.text && (
-                <motion.div
-                  className={`form-message ${profileMessage.type}`}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                >
-                  {profileMessage.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
-                  <span>{profileMessage.text}</span>
-                </motion.div>
+              {profileErrors.submit && (
+                <ErrorMessage message={profileErrors.submit} type="error" />
+              )}
+              {profileSuccess && (
+                <ErrorMessage message="Profile updated successfully!" type="success" />
               )}
 
               <div className="form-actions">
-                <button type="submit" className="btn-primary" disabled={isSaving}>
+                <Button type="submit" variant="primary" loading={isSaving}>
                   <Save size={16} />
                   {isSaving ? 'Saving...' : 'Save Changes'}
-                </button>
-                <button type="button" className="btn-secondary" onClick={() => setProfileForm({ name: user?.name || '', email: user?.email || '', phone: user?.phone || '' })}>
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setProfileForm({ name: user?.fullName || user?.name || '', email: user?.email || '', phone: user?.mobile || user?.phone || '' })}>
                   Reset
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -221,12 +264,13 @@ export default function CustomerProfile() {
                 <div className="form-group">
                   <label className="form-label">Current Password <span style={{ color: 'var(--color-error)' }}>*</span></label>
                   <div className="password-input-wrapper">
-                    <input
+                    <Input
+                      id="current-password"
                       type={showCurrentPassword ? 'text' : 'password'}
                       name="currentPassword"
                       value={passwordForm.currentPassword}
-                      onChange={handlePasswordChange}
-                      className="form-input"
+                      onChange={handlePasswordChange('currentPassword')}
+                      error={passwordErrors.currentPassword}
                       required
                       autoComplete="current-password"
                     />
@@ -244,12 +288,13 @@ export default function CustomerProfile() {
                 <div className="form-group">
                   <label className="form-label">New Password <span style={{ color: 'var(--color-error)' }}>*</span></label>
                   <div className="password-input-wrapper">
-                    <input
+                    <Input
+                      id="new-password"
                       type={showNewPassword ? 'text' : 'password'}
                       name="newPassword"
                       value={passwordForm.newPassword}
-                      onChange={handlePasswordChange}
-                      className="form-input"
+                      onChange={handlePasswordChange('newPassword')}
+                      error={passwordErrors.newPassword}
                       required
                       autoComplete="new-password"
                       minLength={8}
@@ -278,12 +323,13 @@ export default function CustomerProfile() {
                 <div className="form-group">
                   <label className="form-label">Confirm New Password <span style={{ color: 'var(--color-error)' }}>*</span></label>
                   <div className="password-input-wrapper">
-                    <input
+                    <Input
+                      id="confirm-password"
                       type={showConfirmPassword ? 'text' : 'password'}
                       name="confirmPassword"
                       value={passwordForm.confirmPassword}
-                      onChange={handlePasswordChange}
-                      className="form-input"
+                      onChange={handlePasswordChange('confirmPassword')}
+                      error={passwordErrors.confirmPassword}
                       required
                       autoComplete="new-password"
                     />
@@ -299,25 +345,21 @@ export default function CustomerProfile() {
                 </div>
               </div>
 
-              {passwordMessage.text && (
-                <motion.div
-                  className={`form-message ${passwordMessage.type}`}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                >
-                  {passwordMessage.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
-                  <span>{passwordMessage.text}</span>
-                </motion.div>
+              {passwordErrors.submit && (
+                <ErrorMessage message={passwordErrors.submit} type="error" />
+              )}
+              {passwordSuccess && (
+                <ErrorMessage message="Password changed successfully!" type="success" />
               )}
 
               <div className="form-actions">
-                <button type="submit" className="btn-primary" disabled={isSaving}>
+                <Button type="submit" variant="primary" loading={isSaving}>
                   <Save size={16} />
                   {isSaving ? 'Updating...' : 'Change Password'}
-                </button>
-                <button type="button" className="btn-secondary" onClick={() => setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })}>
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })}>
                   Clear
-                </button>
+                </Button>
               </div>
             </form>
           )}

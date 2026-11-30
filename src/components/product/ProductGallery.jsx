@@ -1,8 +1,10 @@
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Maximize } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight, Maximize, X } from 'lucide-react';
+import { applyProductImageFallback } from '../../utils/productImageFallback';
 import './ProductGallery.css';
 
-const ProductGallery = ({ images, mainImage, onImageChange }) => {
+const ProductGallery = ({ images, mainImage, onImageChange, category, name }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -31,9 +33,10 @@ const ProductGallery = ({ images, mainImage, onImageChange }) => {
       >
         <img
           src={currentImage}
-          alt="Product"
+          alt={name || 'Product'}
           className="main-image"
           onClick={() => setIsFullscreen(true)}
+          onError={(event) => applyProductImageFallback(event, category, name)}
         />
         {images.length > 1 && (
           <>
@@ -78,7 +81,12 @@ const ProductGallery = ({ images, mainImage, onImageChange }) => {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: index * 0.05 }}
             >
-              <img src={image} alt={`View ${index + 1}`} />
+              <img
+                src={image}
+                alt={`View ${index + 1}`}
+                loading="lazy"
+                onError={(event) => applyProductImageFallback(event, category, name)}
+              />
             </motion.button>
           ))}
         </motion.div>
@@ -124,10 +132,11 @@ const ProductGallery = ({ images, mainImage, onImageChange }) => {
           </button>
           <motion.img
             src={currentImage}
-            alt="Product fullscreen"
+            alt={`${name || 'Product'} fullscreen`}
             className="fullscreen-image"
             initial={{ scale: 0.9 }}
             animate={{ scale: 1 }}
+            onError={(event) => applyProductImageFallback(event, category, name)}
           />
         </motion.div>
       )}

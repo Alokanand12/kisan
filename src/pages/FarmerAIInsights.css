@@ -100,7 +100,7 @@
   background: var(--color-surface-hover);
 }
 
-.farmer-ai-insights__tab--active {
+.farmer-ai-insights__tab.active {
   color: var(--color-primary);
   border-bottom-color: var(--color-primary);
   background: rgba(var(--color-primary-rgb), 0.05);

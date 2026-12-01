@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLogistics } from '../../../context/LogisticsContext';
 import {
@@ -11,21 +11,20 @@ import {
   MapPin,
   Package,
   AlertCircle,
-  Clock,
   Map,
   Navigation,
-  RotateCcw,
-  CheckCircle2,
 } from 'lucide-react';
+import { formatLogisticsLocation } from '../../../utils/logisticsCalculations';
 import './ActiveDeliveries.css';
 
-const ACTIVE_STATUSES = ['assigned', 'picked_up', 'in_transit', 'out_for_delivery'];
+const ACTIVE_STATUSES = ['assigned', 'picked_up', 'in_transit', 'out_for_delivery', 'attempted'];
 
 const STATUS_LABELS = {
   assigned: 'Assigned',
   picked_up: 'Picked Up',
   in_transit: 'In Transit',
   out_for_delivery: 'Out for Delivery',
+  attempted: 'Delivery Attempted',
 };
 
 const STATUS_COLORS = {
@@ -33,29 +32,23 @@ const STATUS_COLORS = {
   picked_up: '#8B5CF6',
   in_transit: '#06B6D4',
   out_for_delivery: '#F97316',
+  attempted: '#F97316',
 };
 
 const STATUS_ICONS = {
-  assigned: <Package size={16} />,
-  picked_up: <Truck size={16} />,
-  in_transit: <MapPin size={16} />,
-  out_for_delivery: <Navigation size={16} />,
+  assigned: Package,
+  picked_up: Truck,
+  in_transit: MapPin,
+  out_for_delivery: Navigation,
+  attempted: AlertCircle,
 };
 
 const ITEMS_PER_PAGE = 15;
 
-const MOCK_LOCATIONS = [
-  { lat: 28.6139, lng: 77.2090, label: 'New Delhi' },
-  { lat: 19.0760, lng: 72.8777, label: 'Mumbai' },
-  { lat: 12.9716, lng: 77.5946, label: 'Bangalore' },
-  { lat: 22.5726, lng: 88.3639, label: 'Kolkata' },
-  { lat: 13.0827, lng: 80.2707, label: 'Chennai' },
-];
-
 function StatusBadge({ status }) {
   const color = STATUS_COLORS[status] || '#6B7280';
   const label = STATUS_LABELS[status] || status;
-  const Icon = STATUS_ICONS[status];
+  const Icon = STATUS_ICONS[status] || Package;
   return (
     <span
       className="active-deliveries__status-badge"
@@ -67,34 +60,8 @@ function StatusBadge({ status }) {
   );
 }
 
-function LocationPulse({ status }) {
-  const isMoving = ['in_transit', 'out_for_delivery'].includes(status);
-  return (
-    <div className={`active-deliveries__location-pulse ${isMoving ? 'active-deliveries__location-pulse--moving' : ''}`}>
-      <div className="active-deliveries__pulse-ring" />
-      <div className="active-deliveries__pulse-ring" />
-      <div className="active-deliveries__pulse-ring" />
-      <div className="active-deliveries__pulse-dot" />
-    </div>
-  );
-}
-
 function ShipmentRow({ shipment, onView, onTrack, isSelected, onSelect, partners }) {
-  const partner = partners.find(p => p.id === shipment.partnerId);
-  const timeInStatus = useMemo(() => {
-    const updated = new Date(shipment.updatedAt);
-    const now = new Date();
-    const diffMins = Math.floor((now - updated) / (1000 * 60));
-    if (diffMins < 60) return `${diffMins}m`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h`;
-    return `${Math.floor(diffHours / 24)}d`;
-  }, [shipment.updatedAt]);
-
-  const mockLocation = useMemo(() => {
-    const idx = shipment.id.charCodeAt(0) % MOCK_LOCATIONS.length;
-    return MOCK_LOCATIONS[idx];
-  }, [shipment.id]);
+  const partner = partners.find(p => p.id === shipment.assignedPartnerId);
 
   return (
     <tr className={`active-deliveries__row ${isSelected ? 'active-deliveries__row--selected' : ''}`}>
@@ -115,7 +82,7 @@ function ShipmentRow({ shipment, onView, onTrack, isSelected, onSelect, partners
       <td className="active-deliveries__cell">
         <div className="active-deliveries__order">
           <span className="active-deliveries__order-id">{shipment.orderId}</span>
-          {shipment.farmerIds.length > 1 && (
+          {(shipment.farmerIds || []).length > 1 && (
             <span className="active-deliveries__multi-farmer" title={`${shipment.farmerIds.length} farmers`}>
               <Package size={12} />
               {shipment.farmerIds.length} farmers
@@ -142,10 +109,12 @@ function ShipmentRow({ shipment, onView, onTrack, isSelected, onSelect, partners
       </td>
       <td className="active-deliveries__cell">
         <div className="active-deliveries__location">
-          <LocationPulse status={shipment.status} />
+          <MapPin size={16} aria-hidden="true" />
           <div className="active-deliveries__location-info">
-            <span className="active-deliveries__location-label">{mockLocation.label}</span>
-            <span className="active-deliveries__location-time">{timeInStatus} ago</span>
+            <span className="active-deliveries__location-label">
+              {formatLogisticsLocation(shipment.pickupAddress)} → {formatLogisticsLocation(shipment.deliveryAddress)}
+            </span>
+            <span className="active-deliveries__location-time">Illustrative route · no live GPS</span>
           </div>
         </div>
       </td>
@@ -195,13 +164,6 @@ function ActiveDeliveries() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showFilters, setShowFilters] = useState(false);
-  const [liveUpdate, setLiveUpdate] = useState(Date.now());
-
-  // Simulate live updates every 30 seconds
-  useEffect(() => {
-    const interval = setInterval(() => setLiveUpdate(Date.now()), 30000);
-    return () => clearInterval(interval);
-  }, []);
 
   const handleSort = (key) => {
     setSortConfig(prev => ({
@@ -241,7 +203,7 @@ function ActiveDeliveries() {
     });
 
     return result;
-  }, [shipments, searchQuery, statusFilter, sortConfig, liveUpdate]);
+  }, [shipments, searchQuery, statusFilter, sortConfig]);
 
   const totalPages = Math.ceil(activeShipments.length / ITEMS_PER_PAGE);
   const paginatedShipments = useMemo(() => {
@@ -254,7 +216,7 @@ function ActiveDeliveries() {
   }, [navigate]);
 
   const handleTrack = useCallback((shipment) => {
-    navigate(`/tracking/${shipment.trackingNumber}`);
+    navigate(`/admin/logistics/shipments/${shipment.id}`);
   }, [navigate]);
 
   const handleSelect = useCallback((id) => {
@@ -293,7 +255,7 @@ function ActiveDeliveries() {
         <div className="active-deliveries__header-left">
           <h1 className="active-deliveries__title">Active Deliveries</h1>
           <p className="active-deliveries__subtitle">
-            Real-time tracking of shipments in transit
+            Active shipment status from demo records; no live GPS tracking
             {overdueCount > 0 && (
               <span className="active-deliveries__urgent-badge">
                 <AlertCircle size={14} /> {overdueCount} overdue
@@ -305,29 +267,32 @@ function ActiveDeliveries() {
 
       {/* Status Filter Pills */}
       <div className="active-deliveries__status-pills" role="tablist" aria-label="Filter by status">
-        {['all', ...ACTIVE_STATUSES].map(status => (
-          <button
-            key={status}
-            role="tab"
-            aria-selected={statusFilter === status}
-            className={`active-deliveries__status-pill ${statusFilter === status ? 'active-deliveries__status-pill--active' : ''}`}
-            onClick={() => { setStatusFilter(status); setCurrentPage(1); }}
-            style={status !== 'all' ? { borderLeftColor: STATUS_COLORS[status] } : {}}
-          >
-            {status === 'all' ? (
-              <>
-                <Package size={14} />
-                <span>All</span>
-              </>
-            ) : (
-              <>
-                {STATUS_ICONS[status]}
-                <span>{STATUS_LABELS[status]}</span>
-              </>
-            )}
-            <span className="active-deliveries__pill-count">{statusCounts[status]}</span>
-          </button>
-        ))}
+        {['all', ...ACTIVE_STATUSES].map((status) => {
+          const Icon = STATUS_ICONS[status] || Package;
+          return (
+            <button
+              key={status}
+              role="tab"
+              aria-selected={statusFilter === status}
+              className={`active-deliveries__status-pill ${statusFilter === status ? 'active-deliveries__status-pill--active' : ''}`}
+              onClick={() => { setStatusFilter(status); setCurrentPage(1); }}
+              style={status !== 'all' ? { borderLeftColor: STATUS_COLORS[status] } : {}}
+            >
+              {status === 'all' ? (
+                <>
+                  <Package size={14} />
+                  <span>All</span>
+                </>
+              ) : (
+                <>
+                  <Icon size={14} />
+                  <span>{STATUS_LABELS[status]}</span>
+                </>
+              )}
+              <span className="active-deliveries__pill-count">{statusCounts[status]}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Toolbar */}
@@ -382,7 +347,9 @@ function ActiveDeliveries() {
                 <input
                   type="checkbox"
                   checked={selectedIds.size === paginatedShipments.length && paginatedShipments.length > 0}
-                  indeterminate={selectedIds.size > 0 && selectedIds.size < paginatedShipments.length}
+                  ref={(element) => {
+                    if (element) element.indeterminate = selectedIds.size > 0 && selectedIds.size < paginatedShipments.length;
+                  }}
                   onChange={handleSelectAll}
                   aria-label="Select all shipments"
                 />
@@ -406,7 +373,7 @@ function ActiveDeliveries() {
                   {sortConfig.key === 'partnerId' && (sortConfig.direction === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
                 </button>
               </th>
-              <th className="active-deliveries__th" scope="col">Live Location</th>
+              <th className="active-deliveries__th" scope="col">Illustrative Route</th>
               <th className="active-deliveries__th" scope="col">
                 <button className="active-deliveries__sort-btn" onClick={() => handleSort('estimatedDeliveryDate')}>
                   ETA

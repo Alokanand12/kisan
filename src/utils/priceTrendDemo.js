@@ -9,7 +9,19 @@
  */
 
 import { products } from '../data/products';
-import { getCurrentSeason, getSeasonalMultiplier, getFestivalBoost, INDIAN_SEASONS } from './demandForecast';
+import {
+  getCurrentSeason,
+  getSeasonalMultiplier,
+  getFestivalBoostForMonth,
+} from './demandForecast';
+
+function sampleValue(seed) {
+  let hash = 2166136261;
+  for (const character of String(seed)) {
+    hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  }
+  return (hash >>> 0) / 4294967296;
+}
 
 /**
  * Simulated base price history for each product category
@@ -24,6 +36,22 @@ const CATEGORY_BASE_PRICES = {
   Dairy: { min: 40, max: 120, volatility: 0.10 },
 };
 
+function getPriceAdjustment(category, month) {
+  const seasonalMultiplier = getSeasonalMultiplier(category, getCurrentSeason(month).key);
+  const seasonalAdjustment = ['Vegetables', 'Fruits'].includes(category)
+    ? (seasonalMultiplier > 1.1 ? 0.85 : 1.1)
+    : seasonalMultiplier;
+  const festivalBoost = getFestivalBoostForMonth(category, month);
+  const festivalAdjustment = festivalBoost.multiplier > 1
+    ? festivalBoost.multiplier * 0.8 + 0.2
+    : 1;
+  return {
+    multiplier: seasonalAdjustment * festivalAdjustment,
+    seasonalMultiplier,
+    festivalBoost,
+  };
+}
+
 /**
  * Generate simulated historical price data (last 12 months)
  */
@@ -32,7 +60,8 @@ export function generatePriceHistory(productId, months = 12) {
   if (!product) return [];
 
   const categoryConfig = CATEGORY_BASE_PRICES[product.category] || { min: 20, max: 100, volatility: 0.2 };
-  const basePrice = product.basePrice;
+  const basePrice = Number(product.basePrice ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
+  if (!Number.isFinite(basePrice) || basePrice <= 0) return [];
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
 
@@ -44,44 +73,36 @@ export function generatePriceHistory(productId, months = 12) {
     const month = monthIndex + 1;
 
     const season = getCurrentSeason(month);
-    const seasonalMult = getSeasonalMultiplier(product.category, season.key);
-    const festivalBoost = getFestivalBoost(product.category, new Date(year, monthIndex, 15));
-
-    // Seasonal price adjustment (inverse of demand - high demand = higher prices usually)
-    // But for perishables, high supply during harvest = lower prices
-    let priceAdjustment = 1.0;
-    if (['Vegetables', 'Fruits'].includes(product.category)) {
-      // Perishables: harvest season = lower prices
-      priceAdjustment = seasonalMult > 1.1 ? 0.85 : 1.1;
-    } else {
-      // Non-perishables: high demand = higher prices
-      priceAdjustment = seasonalMult;
-    }
-
-    const festivalAdjustment = festivalBoost.multiplier > 1.0 ? festivalBoost.multiplier * 0.8 + 0.2 : 1.0;
+    const { multiplier: priceAdjustment, festivalBoost } = getPriceAdjustment(
+      product.category,
+      month,
+    );
 
     // Add noise and trend
-    const noise = 0.85 + Math.random() * 0.3; // 0.85 to 1.15
+    const sampleKey = `${productId}:${year}-${month}`;
+    const noise = 0.85 + sampleValue(`${sampleKey}:price`) * 0.3;
     const trend = 1 + (months - i) * 0.008; // Slight annual inflation trend
 
-    const price = Math.round(basePrice * priceAdjustment * festivalAdjustment * noise * trend);
-    const minPrice = Math.round(price * (1 - categoryConfig.volatility * 0.5));
-    const maxPrice = Math.round(price * (1 + categoryConfig.volatility * 0.5));
+    const price = Math.max(1, Math.round(basePrice * priceAdjustment * noise * trend));
+    const minPrice = Math.max(1, Math.round(price * (1 - categoryConfig.volatility * 0.5)));
+    const maxPrice = Math.max(minPrice, Math.round(price * (1 + categoryConfig.volatility * 0.5)));
     const avgPrice = Math.round((minPrice + maxPrice) / 2);
 
     history.push({
       month: `${year}-${month.toString().padStart(2, '0')}`,
-      monthName: new Date(year, monthIndex).toLocaleString('default', { month: 'short' }),
+      monthName: new Date(year, monthIndex).toLocaleString('en-IN', { month: 'short', year: '2-digit' }),
       year,
       avgPrice,
       minPrice,
       maxPrice,
       openPrice: history.length > 0 ? history[history.length - 1].closePrice : Math.round(basePrice * 0.95),
       closePrice: price,
-      volume: Math.round(1000 + Math.random() * 5000),
+      volume: Math.round(1000 + sampleValue(`${sampleKey}:volume`) * 5000),
       season: season.label,
       festival: festivalBoost.festival,
-      changePct: history.length > 0 ? Math.round(((price - history[history.length - 1].closePrice) / history[history.length - 1].closePrice) * 100 * 10) / 10 : 0,
+      changePct: history.length > 0 && history[history.length - 1].closePrice > 0
+        ? Math.round(((price - history[history.length - 1].closePrice) / history[history.length - 1].closePrice) * 100 * 10) / 10
+        : 0,
     });
   }
 
@@ -96,10 +117,10 @@ export function generatePriceForecast(productId, forecastMonths = 6) {
   if (!product) return [];
 
   const history = generatePriceHistory(productId, 12);
-  const categoryConfig = CATEGORY_BASE_PRICES[product.category] || { min: 20, max: 100, volatility: 0.2 };
+  if (history.length === 0) return [];
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
-  const lastPrice = history[history.length - 1]?.closePrice || product.basePrice;
+  const lastPrice = history[history.length - 1].closePrice;
 
   const forecast = [];
 
@@ -109,50 +130,48 @@ export function generatePriceForecast(productId, forecastMonths = 6) {
     const month = monthIndex + 1;
 
     const season = getCurrentSeason(month);
-    const seasonalMult = getSeasonalMultiplier(product.category, season.key);
-    const festivalBoost = getFestivalBoost(product.category, new Date(year, monthIndex, 15));
-
-    // Price adjustment logic (same as history)
-    let priceAdjustment = 1.0;
-    if (['Vegetables', 'Fruits'].includes(product.category)) {
-      priceAdjustment = seasonalMult > 1.1 ? 0.85 : 1.1;
-    } else {
-      priceAdjustment = seasonalMult;
-    }
-
-    const festivalAdjustment = festivalBoost.multiplier > 1.0 ? festivalBoost.multiplier * 0.8 + 0.2 : 1.0;
-    const trendFactor = 1 + i * 0.01;
+    const { multiplier: priceAdjustment, seasonalMultiplier: seasonalMult, festivalBoost } = getPriceAdjustment(
+      product.category,
+      month,
+    );
 
     // Confidence decreases further into future
     const confidenceBase = 0.8 - (i - 1) * 0.05;
     const confidence = Math.max(0.4, confidenceBase);
 
     const intervalPct = Math.round((1 - confidence) * 100);
-    const baseForecast = lastPrice * priceAdjustment * festivalAdjustment * trendFactor;
+    const previousAdjustment = i === 1
+      ? getPriceAdjustment(product.category, currentMonth + 1).multiplier
+      : getPriceAdjustment(
+        product.category,
+        new Date(year, monthIndex - 1, 1).getMonth() + 1,
+      ).multiplier;
+    const baseForecast = (i === 1 ? lastPrice : forecast[i - 2].predictedPrice)
+      * (priceAdjustment / Math.max(previousAdjustment, 0.01))
+      * 1.01;
     const predicted = Math.round(baseForecast);
-    const lowerBound = Math.round(predicted * (1 - intervalPct / 100));
-    const upperBound = Math.round(predicted * (1 + intervalPct / 100));
+    const lowerBound = Math.max(1, Math.round(predicted * (1 - intervalPct / 100)));
+    const upperBound = Math.max(lowerBound, Math.round(predicted * (1 + intervalPct / 100)));
+    const previousPrice = i === 1 ? lastPrice : forecast[i - 2].predictedPrice;
+    const changePct = previousPrice > 0
+      ? Math.round(((predicted - previousPrice) / previousPrice) * 1000) / 10
+      : 0;
+    const trend = changePct > 3 ? 'rising' : changePct < -3 ? 'falling' : 'stable';
 
     const drivers = [];
     if (seasonalMult > 1.1 || seasonalMult < 0.9) drivers.push(`${season.name} season`);
     if (festivalBoost.festival) drivers.push(`${festivalBoost.festival} festival`);
     if (drivers.length === 0) drivers.push('Market baseline');
 
-    // Determine trend direction
-    const prevPrice = i === 1 ? lastPrice : forecast[i - 2].predictedPrice;
-    const changePct = Math.round(((predicted - prevPrice) / prevPrice) * 100 * 10) / 10;
-    let trend = 'stable';
-    if (changePct > 3) trend = 'rising';
-    else if (changePct < -3) trend = 'falling';
-
     forecast.push({
       month: `${year}-${month.toString().padStart(2, '0')}`,
-      monthName: new Date(year, monthIndex).toLocaleString('default', { month: 'short', year: '2-digit' }),
+      monthName: new Date(year, monthIndex).toLocaleString('en-IN', { month: 'short', year: '2-digit' }),
       predictedPrice: predicted,
       lowerBound,
       upperBound,
       confidence: Math.round(confidence * 100),
       season: season.label,
+      seasonKey: season.key,
       festival: festivalBoost.festival,
       drivers,
       trend,
@@ -213,10 +232,11 @@ export function getTopPriceMomentumProducts(category = null, limit = 10) {
 
   const momentumData = categoryProducts.map(product => {
     const forecast = generatePriceForecast(product.id, 3);
-    const currentPrice = forecast[0]?.predictedPrice || product.basePrice;
+    const history = generatePriceHistory(product.id, 12);
+    const currentPrice = history[history.length - 1]?.closePrice || Number(product.basePrice || 0);
     const futurePrice = forecast[2]?.predictedPrice || currentPrice;
     const changePct = currentPrice > 0 ? ((futurePrice - currentPrice) / currentPrice) * 100 : 0;
-    const trend = forecast[2]?.trend || 'stable';
+    const trend = changePct > 3 ? 'rising' : changePct < -3 ? 'falling' : 'stable';
 
     return {
       productId: product.id,
@@ -247,23 +267,25 @@ export function generatePriceAlerts(productId, thresholdPct = 10) {
   if (!product || forecast.length < 2) return [];
 
   const alerts = [];
-  const currentPrice = forecast[0].predictedPrice;
+  const history = generatePriceHistory(productId, 12);
+  const currentPrice = history[history.length - 1]?.closePrice || Number(product.basePrice || 0);
+  let previousPrice = currentPrice;
 
-  forecast.slice(1).forEach((month, index) => {
+  forecast.forEach((month) => {
     const changePct = month.changePct;
     const absChange = Math.abs(changePct);
 
     if (absChange >= thresholdPct) {
       alerts.push({
-        id: `price-${productId}-${month.month}-${Date.now()}`,
+        id: `price-${productId}-${month.month}`,
         type: changePct > 0 ? 'price-surge' : 'price-drop',
         severity: absChange >= 20 ? 'high' : 'medium',
         productId,
         productName: product.name,
         variety: product.variety,
         category: product.category,
-        message: `${product.name} (${product.variety}) price predicted to ${changePct > 0 ? 'rise' : 'fall'} by ${absChange}% in ${month.monthName} (₹${currentPrice} → ₹${month.predictedPrice}/${product.unit})`,
-        currentPrice,
+        message: `${product.name} (${product.variety}) price predicted to ${changePct > 0 ? 'rise' : 'fall'} by ${absChange}% in ${month.monthName} (₹${previousPrice} → ₹${month.predictedPrice}/${product.unit})`,
+        currentPrice: previousPrice,
         predictedPrice: month.predictedPrice,
         changePercentage: changePct,
         month: month.monthName,
@@ -274,13 +296,14 @@ export function generatePriceAlerts(productId, thresholdPct = 10) {
         acknowledged: false,
       });
     }
+    previousPrice = month.predictedPrice;
   });
 
   // Seasonal transition alerts
-  const nextMonth = forecast[1];
-  if (nextMonth && nextMonth.season !== forecast[0].season) {
+  const nextMonth = forecast[0];
+  if (nextMonth && nextMonth.season !== history[history.length - 1]?.season) {
     alerts.push({
-      id: `season-${productId}-${Date.now()}`,
+      id: `season-${productId}-${nextMonth.month}`,
       type: 'seasonal-transition',
       severity: 'medium',
       productId,
@@ -312,9 +335,9 @@ export function getPriceComparison(productIds) {
     if (!product) return null;
 
     const forecast = generatePriceForecast(id, 3);
-    const currentPrice = forecast[0]?.predictedPrice || product.basePrice;
     const history = generatePriceHistory(id, 3);
-    const lastMonthPrice = history[history.length - 1]?.closePrice || currentPrice;
+    const currentPrice = history[history.length - 1]?.closePrice || Number(product.basePrice || 0);
+    const lastMonthPrice = history[history.length - 2]?.closePrice || currentPrice;
     const momChange = lastMonthPrice > 0 ? ((currentPrice - lastMonthPrice) / lastMonthPrice) * 100 : 0;
 
     return {
@@ -326,8 +349,8 @@ export function getPriceComparison(productIds) {
       currentPrice,
       lastMonthPrice,
       momChangePct: Math.round(momChange * 10) / 10,
-      predictedPriceNextMonth: forecast[1]?.predictedPrice || currentPrice,
-      predictedChangePct: forecast[1]?.changePct || 0,
+      predictedPriceNextMonth: forecast[0]?.predictedPrice || currentPrice,
+      predictedChangePct: forecast[0]?.changePct || 0,
       trend: forecast[0]?.trend || 'stable',
       confidence: forecast[0]?.confidence || 50,
       isGoodBuy: forecast[0]?.trend === 'falling' || momChange < -5,

@@ -1,12 +1,15 @@
 import { motion } from 'framer-motion';
-import { useContext, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { CartContext } from '../context/CartContext';
 import { AddressContext } from '../context/AddressContext';
 import { NotificationContext } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
+import { useProducts } from '../context/ProductContext';
 import { validateRequired, validateMobile } from '../utils/validation';
+import { getMinimumOrderQuantity } from '../utils/bulkPricing';
+import { isMarketplaceProductVisible } from '../utils/productVisibility';
 import AddressSelector from '../components/checkout/AddressSelector';
 import OrderSummary from '../components/checkout/OrderSummary';
 import PaymentMethod from '../components/checkout/PaymentMethod';
@@ -19,6 +22,7 @@ import './Checkout.css';
 const Checkout = () => {
   const { t } = useLanguage();
   const { items, setItems } = useContext(CartContext);
+  const { products, updateProduct } = useProducts();
   const { addresses, getDefaultAddress } = useContext(AddressContext);
   const navigate = useNavigate();
   const { addNotification } = useContext(NotificationContext);
@@ -32,11 +36,13 @@ const Checkout = () => {
     customerPhone: user?.mobile || user?.phone || '',
   });
   const [successMsg, setSuccessMsg] = useState('');
+  const orderSubmissionRef = useRef(false);
 
   // Calculate totals from actual cart data
   const calculateTotals = () => {
     if (!items || items.length === 0) return {
       subtotal: 0,
+      bulkSavings: 0,
       delivery: 50,
       discount: 0,
       total: 50,
@@ -49,12 +55,18 @@ const Checkout = () => {
         sum + (item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0) * item.quantity,
       0
     );
+    const regularSubtotal = items.reduce(
+      (sum, item) => sum + (Number(item.basePrice) || Number(item.price) || 0) * (Number(item.quantity) || 0),
+      0,
+    );
+    const bulkSavings = Math.max(0, regularSubtotal - subtotal);
     const delivery = 50; // Fixed delivery charge
     const discount = 0; // Demo - no discount applied
     const total = subtotal + delivery - discount;
 
     return {
       subtotal,
+      bulkSavings,
       delivery,
       discount,
       total,
@@ -63,7 +75,7 @@ const Checkout = () => {
     };
   };
 
-  const { subtotal, total, formattedSubtotal, formattedTotal } = calculateTotals();
+  const { subtotal, bulkSavings, total, formattedSubtotal, formattedTotal } = calculateTotals();
 
   const handleInputChange = (field) => (e) => {
     setFormErrors(prev => ({ ...prev, [field]: '' }));
@@ -74,16 +86,28 @@ const Checkout = () => {
     const nextErrors = {};
 
     if (!validateRequired(formData.customerName)) {
-      nextErrors.customerName = t('register.fullNameRequired');
+      nextErrors.customerName = t('auth.fullNameRequired');
     }
 
     if (!validateRequired(formData.customerPhone) || !validateMobile(formData.customerPhone)) {
-      nextErrors.customerPhone = t('register.invalidMobile');
+      nextErrors.customerPhone = t('auth.invalidMobile');
     }
 
     // Validate: must have items in cart
     if (!items || items.length === 0) {
       nextErrors.cart = 'Your cart is empty. Add items before checkout.';
+    }
+    const invalidItem = items.find((item) => {
+      const currentProduct = products.find((product) => String(product.id) === String(item.id));
+      if (!currentProduct || !isMarketplaceProductVisible(currentProduct)
+        || String(currentProduct.status || '').toLowerCase() === 'out of stock') return true;
+      const minimum = getMinimumOrderQuantity(currentProduct);
+      const stock = Math.max(0, Number(currentProduct.stock ?? currentProduct.quantity) || 0);
+      const quantity = Number(item.quantity);
+      return !Number.isFinite(quantity) || quantity < minimum || quantity > stock;
+    });
+    if (invalidItem) {
+      nextErrors.cart = t('special.cartStockChanged').replace('{product}', invalidItem.name || '');
     }
 
     // Validate: must have delivery address
@@ -95,9 +119,14 @@ const Checkout = () => {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handlePlaceOrder = async () => {
+  const handlePlaceOrder = async (paymentMethod = 'cod') => {
+    if (orderSubmissionRef.current) return;
+    orderSubmissionRef.current = true;
     setSuccessMsg('');
-    if (!validateOrder()) return;
+    if (!validateOrder()) {
+      orderSubmissionRef.current = false;
+      return;
+    }
 
     // Generate demo order ID
     const orderId = `ORD-${Date.now().toString(36).toUpperCase()}`;
@@ -108,10 +137,16 @@ const Checkout = () => {
     const orderData = {
       id: orderId,
       items: items.map((item) => ({
+        basePrice: Number(item.basePrice) || Number(item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0),
         id: item.id,
         name: item.name,
         price: item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0,
         quantity: item.quantity,
+        bulkDiscountPercent: Number(item.bulkDiscountPercent) || 0,
+        bulkSavings: Math.max(0, (
+          (Number(item.basePrice) || Number(item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0))
+          - Number(item.price ?? item.pricePerUnit ?? item.pricePerKg ?? 0)
+        ) * Number(item.quantity || 0)),
         farmerName: item.farmerName,
         ownerId: item.ownerId ?? item.farmerId ?? null,
         ownerEmail: item.ownerEmail ?? item.farmerEmail ?? null,
@@ -124,6 +159,9 @@ const Checkout = () => {
       customerName: formData.customerName || user?.fullName || user?.name || '',
       total,
       subtotal,
+      bulkSavings,
+      paymentMethod,
+      paymentStatus: paymentMethod === 'online' ? 'simulated' : 'pending',
       delivery: 50,
       discount: 0,
       address: {
@@ -152,8 +190,23 @@ const Checkout = () => {
     } catch (e) {
       console.error('Failed to save demo order:', e);
       setError('Your order could not be saved. Please try again.');
+      orderSubmissionRef.current = false;
       return;
     }
+
+    items.forEach((item) => {
+      const product = products.find((candidate) => String(candidate.id) === String(item.id));
+      if (!product) return;
+      const remainingStock = Math.max(
+        0,
+        Number(product.stock ?? product.quantity ?? 0) - Number(item.quantity || 0),
+      );
+      updateProduct(item.id, {
+        stock: remainingStock,
+        quantity: remainingStock,
+        status: remainingStock === 0 ? 'Out of Stock' : product.status,
+      });
+    });
 
     // Clear cart after order
     setItems([]);
@@ -329,6 +382,7 @@ const Checkout = () => {
         <div className="checkout-right">
           <OrderSummary
             subtotal={subtotal}
+            bulkSavings={bulkSavings}
             delivery={50}
             discount={0}
             total={total}
@@ -338,6 +392,7 @@ const Checkout = () => {
 
           <PaymentMethod
             onPlaceOrder={handlePlaceOrder}
+            selectedAddress={selectedAddress}
             hasItems={!!items && items.length > 0}
           />
         </div>

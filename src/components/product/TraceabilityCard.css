@@ -1,0 +1,102 @@
+.ks-trace-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  margin-top: 20px;
+  padding: clamp(16px, 2vw, 22px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ks-trace-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--color-text-primary);
+  font-size: 1.08rem;
+}
+
+.ks-trace-card h2 svg {
+  color: var(--color-primary);
+}
+
+.ks-trace-card p {
+  margin: 6px 0;
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+}
+
+.ks-trace-card p strong {
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+}
+
+.ks-trace-card .ks-trace-card__note {
+  font-size: 0.8rem;
+}
+
+.ks-trace-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.ks-trace-card__link,
+.ks-trace-card__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 39px;
+  padding: 0 13px;
+  border: 1px solid var(--color-primary);
+  border-radius: 9px;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.ks-trace-card__copy {
+  color: var(--color-primary);
+  background: transparent;
+}
+
+.ks-trace-card__qr {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.ks-trace-card__qr small {
+  color: #23392d;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.ks-trace-card__message {
+  display: block;
+  margin-top: 8px;
+  color: var(--color-secondary);
+}
+
+@media (max-width: 560px) {
+  .ks-trace-card {
+    grid-template-columns: 1fr;
+  }
+
+  .ks-trace-card__qr {
+    justify-self: start;
+  }
+}

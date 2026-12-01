@@ -17,19 +17,22 @@ const STEPS = [
   { key: 'placed', title: 'Order placed', description: 'Your order was received.', icon: Package },
   { key: 'confirmed', title: 'Order confirmed', description: 'The farmer is preparing your order.', icon: CheckCircle2 },
   { key: 'preparing', title: 'Preparing / packed', description: 'Your produce is being packed for dispatch.', icon: PackageCheck },
-  { key: 'shipped', title: 'Shipped', description: 'Your order is on its way.', icon: Truck },
+  { key: 'shipped', title: 'Shipped', description: 'Your order is on its way.', icon: PackageCheck },
+  { key: 'out_for_delivery', title: 'Out for delivery', description: 'The delivery partner is bringing your order.', icon: Truck },
   { key: 'delivered', title: 'Delivered', description: 'Your order has been delivered.', icon: MapPin },
 ];
 
 const SHIPMENT_STEP = {
   order_placed: 0,
   order_confirmed: 1,
-  assigned: 1,
+  assigned: 2,
   picked_up: 3,
   in_transit: 3,
-  out_for_delivery: 3,
-  attempted: 3,
-  delivered: 4,
+  out_for_delivery: 4,
+  attempted: 4,
+  delivered: 5,
+  packed: 2,
+  preparing: 2,
 };
 
 function isMatchingShipment(shipment, order, user) {
@@ -44,11 +47,13 @@ function isMatchingShipment(shipment, order, user) {
 }
 
 function getOrderStep(order, shipment) {
-  if (shipment && Number.isInteger(SHIPMENT_STEP[shipment.status])) return SHIPMENT_STEP[shipment.status];
-  if (['delivered'].includes(order.status)) return 4;
-  if (['shipped', 'in_transit', 'out_for_delivery'].includes(order.status)) return 3;
-  if (['packed', 'preparing'].includes(order.status)) return 2;
-  if (['processing', 'order_confirmed', 'assigned'].includes(order.status)) return 1;
+  const shipmentStatus = shipment?.status || order.shipmentStatus;
+  if (Number.isInteger(SHIPMENT_STEP[shipmentStatus])) return SHIPMENT_STEP[shipmentStatus];
+  if (order.status === 'delivered') return 5;
+  if (['out_for_delivery', 'attempted'].includes(order.status)) return 4;
+  if (['shipped', 'in_transit', 'picked_up'].includes(order.status)) return 3;
+  if (['packed', 'preparing', 'assigned'].includes(order.status)) return 2;
+  if (['processing', 'order_confirmed', 'confirmed'].includes(order.status)) return 1;
   return 0;
 }
 
@@ -84,12 +89,14 @@ export default function OrderTracking() {
   const statusToStep = {
     order_placed: 0,
     order_confirmed: 1,
-    assigned: 1,
+    assigned: 2,
+    packed: 2,
+    preparing: 2,
     picked_up: 3,
     in_transit: 3,
-    out_for_delivery: 3,
-    attempted: 3,
-    delivered: 4,
+    out_for_delivery: 4,
+    attempted: 4,
+    delivered: 5,
   };
   const estimatedDelivery = shipment?.estimatedDelivery ||
     selectedOrder?.estimatedDelivery ||
@@ -123,8 +130,8 @@ export default function OrderTracking() {
               <article className="ks-cd-panel">
                 <div className="ks-cd-panel-heading">
                   <div><span className="ks-cd-eyebrow">ORDER {selectedOrder.id}</span><h2>Delivery timeline</h2></div>
-                  <span className={`ks-cd-status ks-cd-status--${currentStep === 4 ? 'delivered' : 'processing'}`}>
-                    {currentStep === 4 ? 'Delivered' : STEPS[currentStep]?.title || 'Order placed'}
+                  <span className={`ks-cd-status ks-cd-status--${currentStep === 5 ? 'delivered' : 'processing'}`}>
+                    {currentStep === 5 ? 'Delivered' : STEPS[currentStep]?.title || 'Order placed'}
                   </span>
                 </div>
                 <div className="ks-cd-timeline">

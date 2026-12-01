@@ -36,7 +36,7 @@ const ForecastFilters = ({
     { value: '3m', label: '3 Months' },
     { value: '6m', label: '6 Months' },
     { value: '12m', label: '12 Months' },
-    { value: 'all', label: 'All Time' },
+    { value: 'all', label: 'All Sample Data (12 months)' },
   ];
 
   const seasons = [
@@ -61,10 +61,11 @@ const ForecastFilters = ({
     return icons[seasonValue] || Calendar;
   };
 
-  const Select = ({ value, onChange, options, placeholder, icon: Icon, className = '', style = {}, disabled = false }) => (
+  const Select = ({ id, value, onChange, options, placeholder, icon: Icon, className = '', style = {}, disabled = false }) => (
     <div className={`forecast-filters__select-wrapper ${className}`} style={style}>
       {Icon && <Icon className="forecast-filters__select-icon" size={16} />}
       <select
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="forecast-filters__select"

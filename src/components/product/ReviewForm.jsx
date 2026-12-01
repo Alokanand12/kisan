@@ -1,6 +1,6 @@
 import { useState, useContext } from 'react';
 import { motion } from 'framer-motion';
-import { Star, Send, X, AlertCircle, Info } from 'lucide-react';
+import { Send, X, Info } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { AuthContext } from '../../context/AuthContext';
 import { ReviewContext } from '../../context/ReviewContext';
@@ -39,15 +39,15 @@ const ReviewForm = ({ productId, productName, farmerName, onClose, onSubmitted }
     // Check if user is logged in (demo mode allows mock user)
     if (!user) {
       addNotification({
-        title: 'Login Required',
-        message: 'Please log in to submit a review',
+        title: t('review.loginRequiredTitle'),
+        message: t('review.loginRequired'),
         type: 'warning',
       });
       return;
     }
 
     // Check if user already reviewed this product
-    if (hasUserReviewed(productId, user.id)) {
+    if (hasUserReviewed(productId, user.id, user.email)) {
       addNotification({
         title: 'Already Reviewed',
         message: 'You have already reviewed this product',
@@ -64,26 +64,36 @@ const ReviewForm = ({ productId, productName, farmerName, onClose, onSubmitted }
         productName,
         farmerName,
         userId: user.id,
+        userEmail: user.email || '',
         userName: user.name || 'Customer',
         rating,
         title: title.trim(),
         comment: comment.trim(),
       };
 
-      addReview(reviewData);
+      const addedReview = addReview(reviewData);
+      if (!addedReview) {
+        addNotification({
+          title: t('review.alreadyReviewedTitle'),
+          message: t('review.alreadyReviewed'),
+          type: 'warning',
+        });
+        return;
+      }
 
       addNotification({
-        title: 'Review Submitted',
-        message: 'Thank you for your review!',
+        title: t('review.reviewSubmittedTitle'),
+        message: t('review.reviewSubmitted'),
         type: 'success',
       });
 
       if (onSubmitted) onSubmitted();
       if (onClose) onClose();
     } catch (error) {
+      console.error('Failed to submit review.', error);
       addNotification({
-        title: 'Error',
-        message: 'Failed to submit review. Please try again.',
+        title: t('review.submitErrorTitle'),
+        message: t('review.submitError'),
         type: 'error',
       });
     } finally {
@@ -95,16 +105,16 @@ const ReviewForm = ({ productId, productName, farmerName, onClose, onSubmitted }
     if (onClose) onClose();
   };
 
-  const alreadyReviewed = user && hasUserReviewed(productId, user.id);
+  const alreadyReviewed = user && hasUserReviewed(productId, user.id, user.email);
 
   if (alreadyReviewed) {
     return (
       <motion.div className="review-form already-reviewed" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <div className="already-reviewed-message">
           <Info size={24} />
-          <p>You have already reviewed this product. Thank you!</p>
+          <p>{t('review.alreadyReviewed')}</p>
         </div>
-        <button className="btn btn-secondary" onClick={handleCancel}>Close</button>
+        <button className="btn btn-secondary" onClick={handleCancel}>{t('review.close')}</button>
       </motion.div>
     );
   }
@@ -112,17 +122,17 @@ const ReviewForm = ({ productId, productName, farmerName, onClose, onSubmitted }
   return (
     <motion.form className="review-form" onSubmit={handleSubmit} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
       <div className="review-form-header">
-        <h3>Write a Review</h3>
-        <button type="button" className="close-btn" onClick={handleCancel} aria-label="Close review form">
+        <h3>{t('review.writeReview')}</h3>
+        <button type="button" className="close-btn" onClick={handleCancel} aria-label={t('review.closeReviewForm')}>
           <X size={20} />
         </button>
       </div>
 
-      <p className="review-form-subtitle">Share your experience with <strong>{productName}</strong> from {farmerName}</p>
+      <p className="review-form-subtitle">{t('review.shareExperience').replace('{productName}', productName).replace('{farmerName}', farmerName)}</p>
 
       {/* Rating Selection */}
       <div className="form-group">
-        <label className="form-label">Your Rating <span className="required">*</span></label>
+        <label className="form-label">{t('review.yourRating')} <span className="required">*</span></label>
         <RatingStars
           rating={rating}
           interactive
@@ -136,14 +146,14 @@ const ReviewForm = ({ productId, productName, farmerName, onClose, onSubmitted }
 
       {/* Title Input */}
       <div className="form-group">
-        <label htmlFor="review-title" className="form-label">Review Title <span className="required">*</span></label>
+        <label htmlFor="review-title" className="form-label">{t('review.reviewTitle')} <span className="required">*</span></label>
         <input
           type="text"
           id="review-title"
           className={`form-input ${errors.title ? 'error' : ''}`}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Summarize your experience..."
+          placeholder={t('review.summarizeExperience')}
           maxLength={100}
           aria-describedby={errors.title ? 'title-error' : undefined}
         />
@@ -152,13 +162,13 @@ const ReviewForm = ({ productId, productName, farmerName, onClose, onSubmitted }
 
       {/* Comment Textarea */}
       <div className="form-group">
-        <label htmlFor="review-comment" className="form-label">Your Review <span className="required">*</span></label>
+        <label htmlFor="review-comment" className="form-label">{t('review.yourReview')} <span className="required">*</span></label>
         <textarea
           id="review-comment"
           className={`form-textarea ${errors.comment ? 'error' : ''}`}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="Describe your experience with this product... (minimum 10 characters)"
+          placeholder={t('review.describeExperience')}
           rows={5}
           maxLength={1000}
           aria-describedby={errors.comment ? 'comment-error' : 'comment-hint'}
@@ -173,25 +183,23 @@ const ReviewForm = ({ productId, productName, farmerName, onClose, onSubmitted }
       {/* Submit Buttons */}
       <div className="form-actions">
         <button type="button" className="btn btn-secondary" onClick={handleCancel} disabled={submitting}>
-          Cancel
+          {t('review.cancel')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={submitting || rating === 0}>
           {submitting ? (
             <>
               <span className="spinner" />
-              Submitting...
+              {t('review.submitting')}
             </>
           ) : (
             <>
-              <Send size={18} /> Submit Review
+              <Send size={18} /> {t('review.submitReview')}
             </>
           )}
         </button>
       </div>
 
-      <p className="review-guidelines">
-        <Info size={14} /> By submitting, you confirm this is your genuine experience. Reviews may be moderated.
-      </p>
+      <p className="review-guidelines"><Info size={14} /> {t('review.guidelines')}</p>
     </motion.form>
   );
 };

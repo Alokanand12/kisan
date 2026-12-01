@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Bell,
   BellOff,
@@ -6,7 +6,6 @@ import {
   X,
   Check,
   Eye,
-  EyeOff,
   Trash2,
   Archive,
   Mail,
@@ -18,9 +17,6 @@ import {
   User,
   Settings,
   ChevronDown,
-  ChevronUp,
-  RefreshCw,
-  MoreVertical,
   Star,
   StarOff,
 } from 'lucide-react';
@@ -59,8 +55,10 @@ function LogisticsNotifications() {
     markAllNotificationsRead,
     deleteNotification,
     archiveNotification,
+    unarchiveNotification,
     getUnreadCount,
-    filterNotifications,
+    markNotificationUnread,
+    flagNotification,
   } = useLogistics();
 
   const [filter, setFilter] = useState('all'); // all, unread, read, starred, archived
@@ -140,14 +138,6 @@ function LogisticsNotifications() {
     return Array.from(types).sort();
   }, [notifications]);
 
-  const handleSelectAll = (checked) => {
-    if (checked) {
-      setSelectedIds(new Set(filteredNotifications.map(n => n.id)));
-    } else {
-      setSelectedIds(new Set());
-    }
-  };
-
   const handleSelectOne = (id, checked) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
@@ -179,8 +169,7 @@ function LogisticsNotifications() {
 
   const handleToggleStar = (id, e) => {
     e.stopPropagation();
-    // Would need a toggleStar action in context
-    console.log('Toggle star for', id);
+    flagNotification(id);
   };
 
   const formatTimeAgo = (dateString) => {
@@ -521,7 +510,7 @@ function LogisticsNotifications() {
                               className="logistics-notifications__action-btn"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                // markNotificationUnread would need to be added to context
+                                markNotificationUnread(notification.id);
                               }}
                             >
                               <Eye size={16} /> Mark as Unread
@@ -543,7 +532,7 @@ function LogisticsNotifications() {
                               className="logistics-notifications__action-btn"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                // unarchiveNotification would need to be added to context
+                                unarchiveNotification(notification.id);
                               }}
                             >
                               <Archive size={16} /> Unarchive
@@ -576,14 +565,6 @@ function LogisticsNotifications() {
         )}
       </div>
 
-      {/* Pagination / Load More */}
-      {filteredNotifications.length > 50 && (
-        <div className="logistics-notifications__load-more">
-          <button className="logistics-notifications__load-more-btn">
-            Load more notifications
-          </button>
-        </div>
-      )}
     </div>
   );
 }

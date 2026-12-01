@@ -16,9 +16,13 @@ import { useNotifications } from '../../context/NotificationContext';
 import useCustomerOrders from '../../hooks/useCustomerOrders';
 import { getCustomerStorageKey, getMostPurchasedCategories } from '../../utils/customerDashboardData';
 import { getStorageItem } from '../../utils/storage';
+import { isMarketplaceProductVisible } from '../../utils/productVisibility';
+import { getMinimumOrderQuantity } from '../../utils/bulkPricing';
 
 const priceOf = (product) => Number(product.price ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
-const available = (product) => product.status !== 'Out of Stock' && Number(product.quantity ?? product.stock ?? 1) > 0;
+const available = (product) => isMarketplaceProductVisible(product)
+  && product.status !== 'Out of Stock'
+  && Number(product.quantity ?? product.stock ?? 1) > 0;
 
 function ProductTile({ product }) {
   const image = product.image && /^https?:\/\//i.test(product.image);
@@ -80,7 +84,10 @@ export default function Recommendations() {
   const categories = [...new Set(availableProducts.map((product) => product.category).filter(Boolean))].sort();
 
   const handleAddToCart = (product) => {
-    addToCart(product, 1);
+    if (!addToCart(product, getMinimumOrderQuantity(product))) {
+      addNotification({ type: 'warning', title: 'Unable to add item', message: `${product.name} is unavailable in the requested quantity.` });
+      return;
+    }
     addNotification({ type: 'success', title: 'Added to cart', message: product.name });
     setNotice(`${product.name} added to cart.`);
   };

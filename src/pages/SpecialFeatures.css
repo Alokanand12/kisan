@@ -1,0 +1,436 @@
+.ks-special {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  color: var(--color-text-primary);
+}
+
+.ks-special__intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.ks-special__intro-icon {
+  display: grid;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 16px;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.ks-special__intro h1 {
+  margin: 2px 0 6px;
+  color: var(--color-text-primary);
+  font-size: clamp(1.7rem, 3vw, 2.45rem);
+  line-height: 1.15;
+}
+
+.ks-special__intro p,
+.ks-special__disclaimer {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.ks-special__eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-secondary);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.ks-special__tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 22px;
+}
+
+.ks-special__tabs button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--color-text-secondary);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+
+.ks-special__tabs button.is-active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.ks-special__stack {
+  display: grid;
+  gap: 18px;
+}
+
+.ks-special__panel {
+  min-width: 0;
+  padding: clamp(16px, 2.2vw, 24px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ks-special__panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  color: var(--color-primary);
+}
+
+.ks-special__panel-heading h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.2rem;
+}
+
+.ks-special__filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.2fr) minmax(220px, 1.3fr) minmax(180px, 0.8fr);
+  gap: 14px;
+}
+
+.ks-special__field {
+  display: grid;
+  gap: 7px;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.ks-special__field input,
+.ks-special__field select,
+.ks-special__input-icon {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text-primary);
+  background: var(--color-elevated);
+  font: inherit;
+}
+
+.ks-special__field input,
+.ks-special__field select {
+  padding: 0 12px;
+}
+
+.ks-special__input-icon {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-left: 12px;
+}
+
+.ks-special__input-icon input {
+  height: 40px;
+  padding-left: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.ks-special__market-picker {
+  margin-top: 20px;
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+}
+
+.ks-special__market-picker > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.ks-special__market-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.ks-special__market-option span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ks-special__market-option input {
+  accent-color: var(--color-primary);
+}
+
+.ks-special__metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ks-special__metric {
+  display: grid;
+  gap: 7px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ks-special__metric span,
+.ks-special__metric small {
+  color: var(--color-text-secondary);
+  font-size: 0.83rem;
+}
+
+.ks-special__metric strong {
+  color: var(--color-primary);
+  font-size: 1.55rem;
+}
+
+.ks-special__chart {
+  width: 100%;
+  height: 300px;
+}
+
+.ks-special__table-wrap {
+  overflow-x: auto;
+}
+
+.ks-special__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ks-special__table th,
+.ks-special__table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.ks-special__table th {
+  color: var(--color-text-secondary);
+  font-size: 0.77rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ks-special__table td {
+  color: var(--color-text-primary);
+  font-size: 0.88rem;
+}
+
+.ks-special__table td strong {
+  color: var(--color-primary);
+}
+
+.ks-special__disclaimer {
+  padding: 2px 4px;
+  font-size: 0.82rem;
+}
+
+.ks-special__empty {
+  padding: 32px 18px;
+  border: 1px dashed var(--color-border);
+  border-radius: 14px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.ks-special__filters--calendar {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+}
+
+.ks-special__season {
+  display: grid;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+}
+
+.ks-special__season strong {
+  color: var(--color-text-primary);
+  font-size: 0.94rem;
+}
+
+.ks-special__calendar {
+  display: grid;
+  gap: 13px;
+  margin-top: 24px;
+}
+
+.ks-special__calendar-row {
+  display: grid;
+  grid-template-columns: minmax(92px, 1.1fr) repeat(12, minmax(20px, 1fr));
+  align-items: center;
+  gap: 5px;
+}
+
+.ks-special__calendar-row > span,
+.ks-special__calendar-row > strong {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.73rem;
+  text-align: center;
+}
+
+.ks-special__calendar-row > strong {
+  color: var(--color-text-primary);
+  text-align: left;
+}
+
+.ks-special__calendar-cell {
+  height: 22px;
+  border-radius: 5px;
+  background: var(--color-bg-tertiary);
+}
+
+.ks-special__calendar-cell.sowing,
+.ks-special__calendar-legend i.sowing {
+  background: #e6b153;
+}
+
+.ks-special__calendar-cell.growth,
+.ks-special__calendar-legend i.growth {
+  background: #6da986;
+}
+
+.ks-special__calendar-cell.harvest,
+.ks-special__calendar-legend i.harvest {
+  background: #4e829d;
+}
+
+.ks-special__calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-left: 100px;
+}
+
+.ks-special__calendar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.ks-special__calendar-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.ks-special__activity-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ks-special__activity-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ks-special__activity-list li:last-child {
+  border-bottom: 0;
+}
+
+.ks-special__activity-list li > span {
+  color: var(--color-secondary);
+  font-weight: 750;
+}
+
+.ks-special__activity-list p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+@media (max-width: 800px) {
+  .ks-special__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ks-special__filters--calendar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .ks-special__intro {
+    gap: 12px;
+  }
+
+  .ks-special__intro-icon {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .ks-special__filters,
+  .ks-special__filters--calendar,
+  .ks-special__metric-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ks-special__calendar-row {
+    grid-template-columns: minmax(60px, 0.9fr) repeat(12, minmax(14px, 1fr));
+    gap: 3px;
+  }
+
+  .ks-special__calendar-row > span,
+  .ks-special__calendar-row > strong {
+    font-size: 0.62rem;
+  }
+
+  .ks-special__calendar-cell {
+    height: 16px;
+    border-radius: 3px;
+  }
+
+  .ks-special__calendar-legend {
+    margin-left: 0;
+    gap: 10px;
+  }
+
+  .ks-special__chart {
+    height: 250px;
+  }
+}

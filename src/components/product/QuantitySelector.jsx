@@ -4,40 +4,41 @@ import './QuantitySelector.css';
 
 const QuantitySelector = ({
   initialQuantity = 1,
+  quantity: controlledQuantity,
+  minQuantity = 1,
   maxQuantity = 99,
   unit = 'kg',
   pricePerUnit = 0,
+  onChange,
   onQuantityChange
 }) => {
-  const [quantity, setQuantity] = useState(initialQuantity);
+  const [internalQuantity, setInternalQuantity] = useState(initialQuantity);
+  const isControlled = controlledQuantity !== undefined;
+  const quantity = isControlled ? controlledQuantity : internalQuantity;
+  const minimum = Math.max(1, Number(minQuantity) || 1);
+  const maximum = Math.max(minimum, Number(maxQuantity) || minimum);
+
+  const commitQuantity = (value) => {
+    const nextQuantity = Math.max(minimum, Math.min(Number(value) || minimum, maximum));
+    if (!isControlled) setInternalQuantity(nextQuantity);
+    onChange?.(nextQuantity);
+    onQuantityChange?.(nextQuantity);
+  };
 
   const handleIncrement = () => {
-    if (quantity < maxQuantity) {
-      const newQuantity = quantity + 1;
-      setQuantity(newQuantity);
-      onQuantityChange?.(newQuantity);
-    }
+    if (quantity < maximum) commitQuantity(quantity + 1);
   };
 
   const handleDecrement = () => {
-    if (quantity > 1) {
-      const newQuantity = quantity - 1;
-      setQuantity(newQuantity);
-      onQuantityChange?.(newQuantity);
-    }
+    if (quantity > minimum) commitQuantity(quantity - 1);
   };
 
   const handleInputChange = (e) => {
-    const value = parseInt(e.target.value) || 1;
-    const clampedValue = Math.max(1, Math.min(value, maxQuantity));
-    setQuantity(clampedValue);
-    onQuantityChange?.(clampedValue);
+    commitQuantity(e.target.value);
   };
 
   const handleBlur = () => {
-    const clampedValue = Math.max(1, Math.min(quantity, maxQuantity));
-    setQuantity(clampedValue);
-    onQuantityChange?.(clampedValue);
+    commitQuantity(quantity);
   };
 
   const totalPrice = quantity * pricePerUnit;
@@ -50,7 +51,7 @@ const QuantitySelector = ({
         <button
           className="quantity-btn decrement"
           onClick={handleDecrement}
-          disabled={quantity <= 1}
+          disabled={quantity <= minimum}
           aria-label="Decrease quantity"
         >
           <Minus size={16} />
@@ -62,15 +63,15 @@ const QuantitySelector = ({
           value={quantity}
           onChange={handleInputChange}
           onBlur={handleBlur}
-          min={1}
-          max={maxQuantity}
+          min={minimum}
+          max={maximum}
           aria-label="Quantity"
         />
 
         <button
           className="quantity-btn increment"
           onClick={handleIncrement}
-          disabled={quantity >= maxQuantity}
+          disabled={quantity >= maximum}
           aria-label="Increase quantity"
         >
           <Plus size={16} />
@@ -79,9 +80,9 @@ const QuantitySelector = ({
         <span className="quantity-unit">{unit}</span>
       </div>
 
-      {maxQuantity < 99 && (
+      {maxQuantity < 100 && (
         <p className="stock-info">
-          <span className={quantity >= maxQuantity ? 'low-stock' : ''}>
+          <span className={quantity >= maximum ? 'low-stock' : ''}>
             {quantity >= maxQuantity ? 'Only' : 'Available'} {maxQuantity} {unit} in stock
           </span>
         </p>

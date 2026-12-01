@@ -1,58 +1,30 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { getStorageItem, setStorageItem } from '../utils/storage';
 
 export const AdminContext = createContext(null);
 const ADMIN_NOTIFICATIONS_KEY = 'kisansetu_admin_notifications';
+const LEGACY_SEED_NOTIFICATION_IDS = new Set([
+  'admin-notif-1',
+  'admin-notif-2',
+  'admin-notif-3',
+  'admin-notif-4',
+]);
 
-const INITIAL_ADMIN_NOTIFICATIONS = [
-  {
-    id: 'admin-notif-1',
-    title: 'New Farmer Registration',
-    message: 'Rajesh Kumar from Maharashtra has registered as a farmer.',
-    type: 'farmer_registration',
-    time: new Date(Date.now() - 3600000).toISOString(),
-    read: false,
-    relatedId: 'user-1',
-  },
-  {
-    id: 'admin-notif-2',
-    title: 'New Customer Registration',
-    message: 'Priya Sharma has created a new customer account.',
-    type: 'customer_registration',
-    time: new Date(Date.now() - 7200000).toISOString(),
-    read: false,
-    relatedId: 'user-2',
-  },
-  {
-    id: 'admin-notif-3',
-    title: 'New Product Listing',
-    message: 'Alphonso Mango (Hapus) listed by Rajesh Kumar.',
-    type: 'product_listing',
-    time: new Date(Date.now() - 10800000).toISOString(),
-    read: true,
-    relatedId: 'prod-1',
-  },
-  {
-    id: 'admin-notif-4',
-    title: 'New Order Placed',
-    message: 'Order ORD-A1B2C3D4 placed by customer Anjali.',
-    type: 'order',
-    time: new Date(Date.now() - 14400000).toISOString(),
-    read: true,
-    relatedId: 'ORD-A1B2C3D4',
-  },
-];
+function getInitialNotifications() {
+  const saved = getStorageItem(ADMIN_NOTIFICATIONS_KEY, []);
+  return Array.isArray(saved)
+    ? saved.filter((notification) => !LEGACY_SEED_NOTIFICATION_IDS.has(notification.id))
+    : [];
+}
 
 export function AdminProvider({ children }) {
-  const [notifications, setNotifications] = useState(() =>
-    getStorageItem(ADMIN_NOTIFICATIONS_KEY, INITIAL_ADMIN_NOTIFICATIONS)
-  );
+  const [notifications, setNotifications] = useState(getInitialNotifications);
 
   useEffect(() => {
     setStorageItem(ADMIN_NOTIFICATIONS_KEY, notifications);
   }, [notifications]);
 
-  const addNotification = (notification) => {
+  const addNotification = useCallback((notification) => {
     const newNotification = {
       id: `admin-notif-${Date.now()}`,
       ...notification,
@@ -60,7 +32,30 @@ export function AdminProvider({ children }) {
       read: false,
     };
     setNotifications((prev) => [newNotification, ...prev]);
-  };
+  }, []);
+
+  useEffect(() => {
+    const handleOrdersUpdated = () => {
+      const orders = getStorageItem('kisansetu_orders', []);
+      if (!Array.isArray(orders)) return;
+      const latestOrder = [...orders].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
+      if (!latestOrder?.id) return;
+      setNotifications((current) => {
+        if (current.some((item) => item.relatedId === latestOrder.id)) return current;
+        return [{
+          id: `admin-notif-order-${latestOrder.id}`,
+          title: 'Marketplace order received',
+          message: `Order ${latestOrder.id} is ready for fulfilment review.`,
+          type: 'order',
+          time: latestOrder.createdAt || new Date().toISOString(),
+          read: false,
+          relatedId: latestOrder.id,
+        }, ...current];
+      });
+    };
+    window.addEventListener('kisansetu:orders-updated', handleOrdersUpdated);
+    return () => window.removeEventListener('kisansetu:orders-updated', handleOrdersUpdated);
+  }, []);
 
   const markAsRead = (id) => {
     setNotifications((prev) =>

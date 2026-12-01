@@ -162,9 +162,8 @@ function ShipmentRow({ shipment, onView, onDownloadProof, isSelected, onSelect }
 }
 
 function ProofModal({ shipment, onClose }) {
-  const proof = shipment.proofOfDelivery || {};
-
   if (!shipment) return null;
+  const proof = shipment.proofOfDelivery || {};
 
   return (
     <div className="completed-deliveries__modal-overlay" onClick={onClose}>
@@ -435,7 +434,9 @@ function CompletedDeliveries() {
                 <input
                   type="checkbox"
                   checked={selectedIds.size === paginatedShipments.length && paginatedShipments.length > 0}
-                  indeterminate={selectedIds.size > 0 && selectedIds.size < paginatedShipments.length}
+                  ref={(element) => {
+                    if (element) element.indeterminate = selectedIds.size > 0 && selectedIds.size < paginatedShipments.length;
+                  }}
                   onChange={handleSelectAll}
                   aria-label="Select all shipments"
                 />

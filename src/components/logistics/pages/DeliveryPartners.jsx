@@ -679,6 +679,7 @@ function DeliveryPartners() {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [assignModal, setAssignModal] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [actionMessage, setActionMessage] = useState('');
 
   const handleSort = (key) => {
     setSortConfig(prev => ({
@@ -728,7 +729,7 @@ function DeliveryPartners() {
   }, [filteredPartners, currentPage]);
 
   const pendingShipments = useMemo(() =>
-    shipments.filter(s => s.status === 'pending_assignment'),
+    shipments.filter((shipment) => ['order_placed', 'order_confirmed'].includes(shipment.status)),
   [shipments]);
 
   const handleView = useCallback((partner) => {
@@ -746,8 +747,13 @@ function DeliveryPartners() {
   const confirmDelete = useCallback(async () => {
     if (deleteConfirm) {
       setLoading(true);
-      await deleteDeliveryPartner(deleteConfirm.id);
-      setDeleteConfirm(null);
+      const deleted = await deleteDeliveryPartner(deleteConfirm.id);
+      if (deleted) {
+        setDeleteConfirm(null);
+        setActionMessage('');
+      } else {
+        setActionMessage('This partner has an active shipment. Complete or reassign it before deleting the partner.');
+      }
       setLoading(false);
     }
   }, [deleteConfirm, deleteDeliveryPartner]);
@@ -780,8 +786,13 @@ function DeliveryPartners() {
 
   const handleAssignConfirm = useCallback(async (partnerId, shipmentId) => {
     setLoading(true);
-    await assignPartner(shipmentId, partnerId);
-    setAssignModal(null);
+    const assigned = await assignPartner(shipmentId, partnerId);
+    if (assigned) {
+      setAssignModal(null);
+      setActionMessage('');
+    } else {
+      setActionMessage('Assignment failed. Confirm the shipment is awaiting dispatch and the partner is available.');
+    }
     setLoading(false);
   }, [assignPartner]);
 
@@ -818,7 +829,7 @@ function DeliveryPartners() {
       <div className="delivery-partners__header">
         <div className="delivery-partners__header-left">
           <h1 className="delivery-partners__title">Delivery Partners</h1>
-          <p className="delivery-partners__subtitle">Manage delivery partners and assignments</p>
+          <p className="delivery-partners__subtitle">Manage demo delivery partners and assignments</p>
         </div>
         <button
           className="delivery-partners__btn delivery-partners__btn--primary"
@@ -828,6 +839,8 @@ function DeliveryPartners() {
           <span>Add Partner</span>
         </button>
       </div>
+
+      {actionMessage && <p className="delivery-partners__action-message" role="status">{actionMessage}</p>}
 
       {/* Summary Stats */}
       <div className="delivery-partners__stats">
@@ -921,7 +934,9 @@ function DeliveryPartners() {
                 <input
                   type="checkbox"
                   checked={selectedIds.size === paginatedPartners.length && paginatedPartners.length > 0}
-                  indeterminate={selectedIds.size > 0 && selectedIds.size < paginatedPartners.length}
+                  ref={(element) => {
+                    if (element) element.indeterminate = selectedIds.size > 0 && selectedIds.size < paginatedPartners.length;
+                  }}
                   onChange={handleSelectAll}
                   aria-label="Select all partners"
                 />

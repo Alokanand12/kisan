@@ -1860,7 +1860,7 @@
   width: min(900px, 100%);
   max-height: min(85vh, 700px);
   overflow: hidden;
-  border: 1px solid #e1e9e2;
+  border: 1px solid var(--color-border);
   border-radius: 1rem;
   background: var(--color-surface);
   box-shadow: 0 24px 70px rgba(17, 40, 23, 0.22);
@@ -1872,17 +1872,17 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.2rem 1.35rem;
-  border-bottom: 1px solid #edf1ed;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .ks-marketplace__compare-dialog > header span {
-  color: #6e7c71;
+  color: var(--color-text-secondary);
   font-size: 0.74rem;
 }
 
 .ks-marketplace__compare-dialog h2 {
   margin: 0.25rem 0 0;
-  color: #24422d;
+  color: var(--color-text-primary);
   font-size: 1.25rem;
 }
 
@@ -1901,7 +1901,7 @@
 .ks-marketplace__compare-table td {
   min-width: 140px;
   padding: 0.85rem 1rem;
-  border-bottom: 1px solid #edf1ed;
+  border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top;
 }
@@ -1909,20 +1909,31 @@
 .ks-marketplace__compare-table thead th {
   position: sticky;
   top: 0;
-  background: #f8faf8;
-  color: #2d4d36;
+  background: var(--color-elevated);
+  color: var(--color-text-primary);
 }
 
 .ks-marketplace__compare-table thead th:first-child,
 .ks-marketplace__compare-table tbody th {
   min-width: 130px;
-  color: #647367;
+  color: var(--color-text-secondary);
   font-weight: 600;
 }
 
 .ks-marketplace__compare-table thead th a {
-  color: #28643c;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  color: var(--color-primary);
   text-decoration: none;
+}
+
+.ks-marketplace__compare-image {
+  width: 68px;
+  height: 52px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: var(--color-bg-tertiary);
 }
 
 .ks-marketplace__compare-table thead th button {
@@ -1937,7 +1948,7 @@
 }
 
 .ks-marketplace__compare-table td {
-  color: #46594a;
+  color: var(--color-text-secondary);
 }
 
 @media (max-width: 1200px) {

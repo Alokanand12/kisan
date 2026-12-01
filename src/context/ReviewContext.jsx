@@ -13,17 +13,17 @@ export function ReviewProvider({ children }) {
   }, [reviews]);
 
   const getProductReviews = (productId) => {
-    return reviews.filter(review => review.productId === productId);
+    return reviews.filter(review => review.productId === productId && review.isVisible !== false);
   };
 
   const getFarmerReviews = (farmerName) => {
-    return reviews.filter(review => review.farmerName === farmerName);
+    return reviews.filter(review => review.farmerName === farmerName && review.isVisible !== false);
   };
 
   const getAverageRating = (productId) => {
     const productReviews = getProductReviews(productId);
     if (productReviews.length === 0) return { average: 0, count: 0 };
-    const sum = productReviews.reduce((acc, r) => acc + r.rating, 0);
+    const sum = productReviews.reduce((acc, review) => acc + (Number(review.rating) || 0), 0);
     return {
       average: Math.round((sum / productReviews.length) * 10) / 10,
       count: productReviews.length
@@ -33,7 +33,7 @@ export function ReviewProvider({ children }) {
   const getFarmerAverageRating = (farmerName) => {
     const farmerReviews = getFarmerReviews(farmerName);
     if (farmerReviews.length === 0) return { average: 0, count: 0 };
-    const sum = farmerReviews.reduce((acc, r) => acc + r.rating, 0);
+    const sum = farmerReviews.reduce((acc, review) => acc + (Number(review.rating) || 0), 0);
     return {
       average: Math.round((sum / farmerReviews.length) * 10) / 10,
       count: farmerReviews.length
@@ -51,14 +51,27 @@ export function ReviewProvider({ children }) {
     return distribution;
   };
 
-  const hasUserReviewed = (productId, userId) => {
-    return reviews.some(r => r.productId === productId && r.userId === userId);
+  const hasUserReviewed = (productId, userId, userEmail) => {
+    const normalizedEmail = String(userEmail || '').trim().toLowerCase();
+    return reviews.some((review) => {
+      if (String(review.productId) !== String(productId)) return false;
+      const sameId = userId != null && review.userId != null && String(review.userId) === String(userId);
+      const sameEmail = normalizedEmail && String(review.userEmail || '').trim().toLowerCase() === normalizedEmail;
+      return sameId || sameEmail;
+    });
   };
 
   const addReview = (reviewData) => {
+    const rating = Number(reviewData.rating);
+    const comment = String(reviewData.comment || '').trim();
+    if (!reviewData.productId || !reviewData.userId || !Number.isInteger(rating) || rating < 1 || rating > 5
+      || comment.length < 10 || comment.length > 1000
+      || hasUserReviewed(reviewData.productId, reviewData.userId, reviewData.userEmail)) return null;
     const newReview = {
       id: `review-${Date.now()}`,
       ...reviewData,
+      rating,
+      comment,
       createdAt: new Date().toISOString(),
       helpful: 0,
     };
@@ -76,7 +89,7 @@ export function ReviewProvider({ children }) {
 
   const markHelpful = (reviewId) => {
     setReviews(prev => prev.map(r =>
-      r.id === reviewId ? { ...r, helpful: r.helpful + 1 } : r
+      r.id === reviewId ? { ...r, helpful: (Number(r.helpful) || 0) + 1 } : r
     ));
   };
 

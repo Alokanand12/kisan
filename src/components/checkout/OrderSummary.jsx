@@ -2,10 +2,12 @@ import { useContext } from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingCartPlus, Truck, Gift, CheckCircle, X } from 'lucide-react';
 import { CartContext } from '../../context/CartContext';
+import { useLanguage } from '../../context/LanguageContext';
 import '../../pages/Checkout.css';
 
-const OrderSummary = ({ subtotal, delivery, discount, total, formattedSubtotal, formattedTotal }) => {
+const OrderSummary = ({ subtotal, delivery, discount, total, formattedSubtotal, formattedTotal, bulkSavings = 0 }) => {
   const { items } = useContext(CartContext);
+  const { t } = useLanguage();
 
   return (
     <motion.div
@@ -21,6 +23,13 @@ const OrderSummary = ({ subtotal, delivery, discount, total, formattedSubtotal, 
         <span>Subtotal</span>
         <span>{formattedSubtotal}</span>
       </div>
+
+      {bulkSavings > 0 && (
+        <div className="summary-item discount-item">
+          <span>{t('special.bulkSavings')}</span>
+          <span>₹{Number(bulkSavings).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+        </div>
+      )}
 
       {/* Delivery Charges */}
       <div className="summary-item">

@@ -1,41 +1,29 @@
 import { motion } from 'framer-motion';
 import { MapPin, Truck, Award, Calendar, Package, Star, RotateCcw } from 'lucide-react';
 import { useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { WishlistContext } from '../../context/WishlistContext';
-import { CartContext } from '../../context/CartContext';
+import { useCart } from '../../context/CartContext';
 import { NotificationContext } from '../../context/NotificationContext';
 import './ProductInfo.css';
 
 const ProductInfo = ({ product, quantity, onQuantityChange }) => {
   const { isInWishlist, toggleWishlist } = useContext(WishlistContext);
-  const { items: cartItems, setItems: setCartItems } = useContext(CartContext);
+  const { items: cartItems, addToCart, updateQuantity } = useCart();
   const { addNotification } = useContext(NotificationContext);
+  const navigate = useNavigate();
   const productPrice = product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0;
 
   const handleAddToCart = () => {
-    const alreadyInCart = cartItems.some(item => item.id === product.id);
-
-    if (alreadyInCart) {
+    if (!addToCart(product, quantity, { applyBulkPricing: true })) {
       addNotification({
-        title: 'Already in Cart',
-        message: `${product.name} is already in your cart`,
+        title: 'Unable to add to cart',
+        message: `Check the minimum order quantity and available stock for ${product.name}.`,
         type: 'warning',
       });
       return;
     }
 
-    const cartItem = {
-      id: product.id,
-      name: product.name,
-      price: productPrice,
-      quantity: quantity,
-      farmerName: product.farmerName,
-      image: product.image,
-      unit: product.unit || 'kg',
-      stock: product.quantity ?? product.stock ?? 120,
-    };
-
-    setCartItems(prev => [...prev, cartItem]);
     addNotification({
       title: 'Added to Cart',
       message: `${quantity} ${product.unit || 'kg'} of ${product.name} added to cart`,
@@ -45,23 +33,17 @@ const ProductInfo = ({ product, quantity, onQuantityChange }) => {
 
   const handleBuyNow = () => {
     const alreadyInCart = cartItems.some(item => item.id === product.id);
+    const success = alreadyInCart
+      ? updateQuantity(product.id, quantity)
+      : addToCart(product, quantity, { applyBulkPricing: true });
 
-    if (!alreadyInCart) {
-      const cartItem = {
-        id: product.id,
-        name: product.name,
-        price: productPrice,
-        quantity: quantity,
-        farmerName: product.farmerName,
-        image: product.image,
-        unit: product.unit || 'kg',
-        stock: product.quantity ?? product.stock ?? 120,
-      };
-      setCartItems(prev => [...prev, cartItem]);
-    } else {
-      setCartItems(prev => prev.map(item =>
-        item.id === product.id ? { ...item, quantity: quantity } : item
-      ));
+    if (!success) {
+      addNotification({
+        title: 'Unable to continue',
+        message: `Check the minimum order quantity and available stock for ${product.name}.`,
+        type: 'warning',
+      });
+      return;
     }
 
     addNotification({
@@ -70,7 +52,7 @@ const ProductInfo = ({ product, quantity, onQuantityChange }) => {
       type: 'success',
     });
 
-    window.location.href = '/checkout';
+    navigate('/checkout');
   };
 
   const handleToggleWishlist = () => {
@@ -230,10 +212,11 @@ const ProductInfo = ({ product, quantity, onQuantityChange }) => {
       <div className="quantity-section">
         <QuantitySelector
           quantity={quantity}
+          minQuantity={product.minimumOrderQuantity ?? product.minOrderQuantity ?? 1}
           maxQuantity={product.quantity || 100}
           pricePerUnit={product.pricePerUnit ?? product.pricePerKg ?? product.price}
           unit={product.unit || 'kg'}
-          onChange={onQuantityChange}
+          onQuantityChange={onQuantityChange}
         />
       </div>
 

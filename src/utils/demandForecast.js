@@ -24,6 +24,14 @@ function resolveProduct(productOrId) {
   return products.find((product) => product.id === productOrId);
 }
 
+function sampleValue(seed) {
+  let hash = 2166136261;
+  for (const character of String(seed)) {
+    hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  }
+  return (hash >>> 0) / 4294967296;
+}
+
 /**
  * Category-specific seasonal demand multipliers
  */
@@ -63,7 +71,7 @@ const SEASONAL_MULTIPLIERS = {
 /**
  * Festival demand boosts (Indian festivals)
  */
-const FESTIVAL_BOOSTS = [
+export const FESTIVAL_BOOSTS = [
   { name: 'Diwali', month: 10, dayRange: [15, 30], multiplier: 1.5, categories: ['Fruits', 'Spices', 'Dairy', 'Vegetables'] },
   { name: 'Holi', month: 3, dayRange: [1, 15], multiplier: 1.3, categories: ['Fruits', 'Vegetables', 'Dairy'] },
   { name: 'Eid', month: 4, dayRange: [1, 10], multiplier: 1.4, categories: ['Fruits', 'Spices', 'Grains'] },
@@ -73,6 +81,15 @@ const FESTIVAL_BOOSTS = [
   { name: 'Baisakhi', month: 4, dayRange: [10, 15], multiplier: 1.2, categories: ['Grains', 'Pulses'] },
   { name: 'Onam', month: 8, dayRange: [15, 30], multiplier: 1.3, categories: ['Vegetables', 'Fruits', 'Spices'] },
 ];
+
+export function getFestivalBoostForMonth(category, month) {
+  const festival = FESTIVAL_BOOSTS.find((item) => (
+    item.month === month && item.categories.includes(category)
+  ));
+  return festival
+    ? { multiplier: festival.multiplier, festival: festival.name }
+    : { multiplier: 1.0, festival: null };
+}
 
 /**
  * Get current season based on month
@@ -120,8 +137,10 @@ export function generateHistoricalDemand(productId, months = 12) {
   if (!product) return [];
 
   const category = product.category;
-  const basePrice = Number(product.basePrice ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
-  const baseDemand = Math.max(10, Math.floor(basePrice * 0.5 + Math.random() * 50));
+  const parsedPrice = Number(product.basePrice ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
+  const basePrice = Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : 0;
+  const productKey = product.id || product.name;
+  const baseDemand = Math.max(10, Math.floor(basePrice * 0.5 + sampleValue(`${productKey}:base-demand`) * 50));
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
 
@@ -134,23 +153,25 @@ export function generateHistoricalDemand(productId, months = 12) {
 
     const season = getCurrentSeason(month);
     const seasonalMult = getSeasonalMultiplier(category, season.key);
-    const festivalBoost = getFestivalBoost(category, new Date(year, monthIndex, 15));
+    const festivalBoost = getFestivalBoostForMonth(category, month);
 
     // Add some randomness
-    const noise = 0.7 + Math.random() * 0.6; // 0.7 to 1.3
+    const sampleKey = `${productKey}:${year}-${month}`;
+    const noise = 0.7 + sampleValue(`${sampleKey}:demand`) * 0.6;
     const trend = 1 + (months - i) * 0.02; // Slight upward trend
 
     const demand = Math.round(baseDemand * seasonalMult * festivalBoost.multiplier * noise * trend);
-    const orders = Math.round(demand * (0.8 + Math.random() * 0.4));
-    const revenue = Math.round(demand * basePrice * (0.9 + Math.random() * 0.2));
+    const orders = Math.round(demand * (0.8 + sampleValue(`${sampleKey}:orders`) * 0.4));
+    const revenue = Math.round(demand * basePrice * (0.9 + sampleValue(`${sampleKey}:revenue`) * 0.2));
 
     history.push({
       month: `${year}-${month.toString().padStart(2, '0')}`,
-      monthName: new Date(year, monthIndex).toLocaleString('default', { month: 'short' }),
+      monthName: new Date(year, monthIndex).toLocaleString('en-IN', { month: 'short', year: '2-digit' }),
       demand,
       orders,
       revenue,
       season: season.label,
+      seasonKey: season.key,
       festival: festivalBoost.festival,
     });
   }
@@ -167,13 +188,16 @@ export function generateDemandForecast(productId, forecastMonths = 6) {
   if (!product) return [];
 
   const category = product.category;
-  const basePrice = Number(product.basePrice ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
+  const parsedPrice = Number(product.basePrice ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
+  const basePrice = Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : 0;
   const history = generateHistoricalDemand(product, 12);
+  if (history.length === 0) return [];
   const avgDemand = history.reduce((sum, h) => sum + h.demand, 0) / history.length;
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
 
   const forecast = [];
+  let previousDemand = avgDemand;
 
   for (let i = 1; i <= forecastMonths; i++) {
     const monthIndex = (currentMonth + i) % 12;
@@ -182,7 +206,7 @@ export function generateDemandForecast(productId, forecastMonths = 6) {
 
     const season = getCurrentSeason(month);
     const seasonalMult = getSeasonalMultiplier(category, season.key);
-    const festivalBoost = getFestivalBoost(category, new Date(year, monthIndex, 15));
+    const festivalBoost = getFestivalBoostForMonth(category, month);
 
     // Base forecast with seasonal adjustment
     const baseForecast = avgDemand * seasonalMult * festivalBoost.multiplier;
@@ -199,6 +223,9 @@ export function generateDemandForecast(productId, forecastMonths = 6) {
     const lowerBound = Math.round(baseForecast * trendFactor * (1 - intervalPct / 100));
     const upperBound = Math.round(baseForecast * trendFactor * (1 + intervalPct / 100));
     const predicted = Math.round(baseForecast * trendFactor);
+    const changePct = previousDemand > 0
+      ? Math.round(((predicted - previousDemand) / previousDemand) * 1000) / 10
+      : 0;
 
     // Generate key drivers
     const drivers = [];
@@ -208,12 +235,15 @@ export function generateDemandForecast(productId, forecastMonths = 6) {
 
     forecast.push({
       month: `${year}-${month.toString().padStart(2, '0')}`,
-      monthName: new Date(year, monthIndex).toLocaleString('default', { month: 'short', year: '2-digit' }),
+      monthName: new Date(year, monthIndex).toLocaleString('en-IN', { month: 'short', year: '2-digit' }),
       predictedDemand: predicted,
+      changePct,
+      trend: changePct > 3 ? 'rising' : changePct < -3 ? 'falling' : 'stable',
       lowerBound,
       upperBound,
       confidence: Math.round(confidence * 100),
       season: season.label,
+      seasonKey: season.key,
       festival: festivalBoost.festival,
       drivers,
       // Simulated metrics
@@ -221,6 +251,7 @@ export function generateDemandForecast(productId, forecastMonths = 6) {
       predictedRevenue: Math.round(predicted * basePrice * 1.05),
       recommendedStock: Math.round(predicted * 1.2), // 20% buffer
     });
+    previousDemand = predicted;
   }
 
   return forecast;
@@ -349,23 +380,34 @@ export function generateFarmerInsights(farmerId, farmerProducts) {
 /**
  * Generate demand forecast for multiple products (platform/admin view)
  */
-export function generateFarmerDemandForecast(farmerId, products, options = {}) {
-  const { timeRange = '6m', category = 'all' } = options;
+export function generateFarmerDemandForecast(farmerId, products = [], options = {}) {
+  const { timeRange = '6m', category = 'all', season = 'all' } = options;
 
-  let filteredProducts = products;
+  let filteredProducts = Array.isArray(products) ? products : [];
   if (category !== 'all') {
     filteredProducts = filteredProducts.filter(p => p.category === category);
   }
 
-  const monthsMap = { '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
+  const monthsMap = { '1m': 1, '3m': 3, '6m': 6, '12m': 12, all: 12 };
   const months = monthsMap[timeRange] || 6;
 
   return filteredProducts.map(product => {
-    const forecast = generateDemandForecast(product, months);
-    const historical = generateHistoricalDemand(product, months);
+    const forecast = generateDemandForecast(product, months)
+      .filter((entry) => season === 'all' || entry.seasonKey === season);
+    const historical = generateHistoricalDemand(product, months)
+      .filter((entry) => season === 'all' || entry.seasonKey === season);
     const currentSeason = getCurrentSeason();
     const seasonalMultiplier = getSeasonalMultiplier(product.category, currentSeason.key);
     const festivalBoost = getFestivalBoost(product.category);
+    const totalPredictedDemand = forecast.reduce((sum, month) => sum + month.predictedDemand, 0);
+    const avgMonthlyDemand = forecast.length
+      ? Math.round(totalPredictedDemand / forecast.length)
+      : 0;
+    const firstForecast = forecast[0]?.predictedDemand;
+    const lastForecast = forecast[forecast.length - 1]?.predictedDemand;
+    const growthRate = forecast.length > 1 && firstForecast > 0
+      ? ((lastForecast - firstForecast) / firstForecast) * 100
+      : 0;
 
     return {
       productId: product.id,
@@ -374,17 +416,19 @@ export function generateFarmerDemandForecast(farmerId, products, options = {}) {
       category: product.category,
       unit: product.unit,
       basePrice: Number(product.basePrice ?? product.pricePerUnit ?? product.pricePerKg ?? 0),
-      currentStock: Number(product.currentStock ?? 0),
+      currentStock: Number.isFinite(Number(product.currentStock))
+        ? Number(product.currentStock)
+        : 0,
       historicalDemand: historical,
       forecast,
       seasonalMultiplier,
       festivalBoost,
       currentSeason: currentSeason.label,
-      totalPredictedDemand: forecast.reduce((sum, m) => sum + m.predictedDemand, 0),
-      avgMonthlyDemand: Math.round(forecast.reduce((sum, m) => sum + m.predictedDemand, 0) / forecast.length),
-      growthRate: forecast.length > 1
-        ? ((forecast[forecast.length - 1].predictedDemand - forecast[0].predictedDemand) / forecast[0].predictedDemand) * 100
-        : 0,
+      totalPredictedDemand,
+      avgMonthlyDemand,
+      growthRate: Number.isFinite(growthRate) ? growthRate : 0,
+      trend: growthRate > 2 ? 'rising' : growthRate < -2 ? 'falling' : 'stable',
+      forecastSummary: { nextMonth: forecast[0]?.predictedDemand ?? null },
     };
   });
 }
@@ -392,62 +436,116 @@ export function generateFarmerDemandForecast(farmerId, products, options = {}) {
 /**
  * Generate price trend analysis for products
  */
-export function generatePriceTrendAnalysis(products, options = {}) {
-  const { timeRange = '6m', category = 'all' } = options;
-
-  let filteredProducts = products;
-  if (category !== 'all') {
-    filteredProducts = filteredProducts.filter(p => p.category === category);
-  }
-
-  const monthsMap = { '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
+export function generatePriceTrendAnalysis(products = [], options = {}) {
+  const { timeRange = '6m', category = 'all', season = 'all' } = options;
+  const monthsMap = { '1m': 1, '3m': 3, '6m': 6, '12m': 12, all: 12 };
   const months = monthsMap[timeRange] || 6;
+  const filteredProducts = (Array.isArray(products) ? products : [])
+    .filter((product) => category === 'all' || product.category === category);
 
-  const productTrends = filteredProducts.map(product => {
-    // Generate simulated historical prices
+  const productTrends = filteredProducts.map((product) => {
     const basePrice = Number(product.basePrice ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
-    const historical = [];
+    if (!Number.isFinite(basePrice) || basePrice <= 0) return null;
+
     const now = new Date();
+    const seasonalPriceFactor = (multiplier) => (
+      ['Vegetables', 'Fruits'].includes(product.category)
+        ? (multiplier > 1.1 ? 0.85 : 1.1)
+        : multiplier
+    );
+    const getPriceAdjustmentForMonth = (month) => {
+      const currentSeason = getCurrentSeason(month);
+      const seasonalMultiplier = getSeasonalMultiplier(product.category, currentSeason.key);
+      return seasonalPriceFactor(seasonalMultiplier)
+        * getFestivalBoostForMonth(product.category, month).multiplier;
+    };
+    const isSelectedSeason = (point) => season === 'all' || point.seasonKey === season;
+    const historicalPrices = [];
 
-    for (let i = months - 1; i >= 0; i--) {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const seasonalMult = getSeasonalMultiplier(product.category, getCurrentSeason().key);
-      const festivalMult = getFestivalBoost(product.category).multiplier;
-      const randomFactor = 0.9 + Math.random() * 0.2; // ±10% random variation
-      const price = Math.round(basePrice * seasonalMult * festivalMult * randomFactor * 100) / 100;
+    for (let offset = months - 1; offset >= 0; offset -= 1) {
+      const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      const month = date.getMonth() + 1;
+      const currentSeason = getCurrentSeason(month);
+      const seasonalMultiplier = getSeasonalMultiplier(product.category, currentSeason.key);
+      const festivalBoost = getFestivalBoostForMonth(product.category, month);
+      const sampleKey = `${product.id || product.name}:${date.getFullYear()}-${month}`;
+      const noise = 0.9 + sampleValue(`${sampleKey}:price`) * 0.2;
+      const price = Math.max(0.01, Math.round(
+        basePrice
+          * seasonalPriceFactor(seasonalMultiplier)
+          * festivalBoost.multiplier
+          * noise
+          * 100,
+      ) / 100);
 
-      historical.push({
+      historicalPrices.push({
         date: date.toISOString().split('T')[0],
-        month: date.toLocaleString('default', { month: 'short' }),
+        month: date.toLocaleString('en-IN', { month: 'short', year: '2-digit' }),
         year: date.getFullYear(),
         price,
-        volume: Math.round((500 + Math.random() * 1000) * seasonalMult),
+        volume: Math.round((500 + sampleValue(`${sampleKey}:volume`) * 1000) * seasonalMultiplier),
+        season: currentSeason.label,
+        seasonKey: currentSeason.key,
+        festival: festivalBoost.festival,
       });
     }
 
-    // Generate forecast
+    const selectedHistory = historicalPrices.filter(isSelectedSeason);
+    const lastPrice = selectedHistory[selectedHistory.length - 1]?.price
+      ?? historicalPrices[historicalPrices.length - 1]?.price
+      ?? basePrice;
     const forecast = [];
-    const lastPrice = historical[historical.length - 1].price;
-    const trend = (Math.random() - 0.5) * 0.1; // -5% to +5% monthly trend
+    let previousPrice = lastPrice;
+    let previousAdjustment = getPriceAdjustmentForMonth(now.getMonth() + 1);
 
-    for (let i = 1; i <= 3; i++) { // 3-month forecast
-      const date = new Date(now.getFullYear(), now.getMonth() + i, 1);
-      const seasonalMult = getSeasonalMultiplier(product.category, getCurrentSeason().key);
-      const predictedPrice = Math.round(lastPrice * (1 + trend * i) * seasonalMult * 100) / 100;
-      const confidence = Math.max(60, 95 - i * 10);
+    for (let offset = 1; offset <= months; offset += 1) {
+      const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+      const month = date.getMonth() + 1;
+      const currentSeason = getCurrentSeason(month);
+      const festivalBoost = getFestivalBoostForMonth(product.category, month);
+      const confidence = Math.max(45, 90 - offset * 4);
+      const priceAdjustment = getPriceAdjustmentForMonth(month);
+      const trend = (sampleValue(`${product.id || product.name}:price-trend`) - 0.5) * 0.08;
+      const predictedPrice = Math.max(0.01, Math.round(
+        previousPrice
+          * (1 + trend)
+          * (priceAdjustment / Math.max(previousAdjustment, 0.01))
+          * 100,
+      ) / 100);
+      const changePct = previousPrice > 0
+        ? Math.round(((predictedPrice - previousPrice) / previousPrice) * 1000) / 10
+        : 0;
+      const trendDirection = changePct > 3 ? 'rising' : changePct < -3 ? 'falling' : 'stable';
 
       forecast.push({
         date: date.toISOString().split('T')[0],
-        month: date.toLocaleString('default', { month: 'short' }),
+        month: date.toLocaleString('en-IN', { month: 'short', year: '2-digit' }),
         year: date.getFullYear(),
         predictedPrice,
         confidence,
-        lowerBound: Math.round(predictedPrice * (1 - (100 - confidence) / 100) * 100) / 100,
+        lowerBound: Math.max(0.01, Math.round(predictedPrice * (1 - (100 - confidence) / 100) * 100) / 100),
         upperBound: Math.round(predictedPrice * (1 + (100 - confidence) / 100) * 100) / 100,
+        changePct,
+        trend: trendDirection,
+        season: currentSeason.label,
+        seasonKey: currentSeason.key,
+        festival: festivalBoost.festival,
       });
+      previousPrice = predictedPrice;
+      previousAdjustment = priceAdjustment;
     }
 
-    const priceChange = ((lastPrice - historical[0].price) / historical[0].price) * 100;
+    const selectedForecast = forecast.filter(isSelectedSeason);
+    if (selectedHistory.length === 0 && selectedForecast.length === 0) return null;
+    const firstHistoryPrice = selectedHistory[0]?.price ?? lastPrice;
+    const lastHistoryPrice = selectedHistory[selectedHistory.length - 1]?.price ?? lastPrice;
+    const priceChange = firstHistoryPrice > 0
+      ? ((lastHistoryPrice - firstHistoryPrice) / firstHistoryPrice) * 100
+      : 0;
+    const historyValues = selectedHistory.map((entry) => entry.price);
+    const volatility = historyValues.length > 1 && lastHistoryPrice > 0
+      ? Math.round((Math.max(...historyValues) - Math.min(...historyValues)) / lastHistoryPrice * 100)
+      : 0;
 
     return {
       productId: product.id,
@@ -455,19 +553,19 @@ export function generatePriceTrendAnalysis(products, options = {}) {
       variety: product.variety,
       category: product.category,
       unit: product.unit,
-      currentPrice: lastPrice,
-      historicalPrices: historical,
-      forecast,
+      currentPrice: lastHistoryPrice,
+      historicalPrices: selectedHistory,
+      forecast: selectedForecast,
       priceChange: Math.round(priceChange * 100) / 100,
       trend: priceChange > 2 ? 'rising' : priceChange < -2 ? 'falling' : 'stable',
-      volatility: Math.round((Math.max(...historical.map(h => h.price)) - Math.min(...historical.map(h => h.price))) / lastPrice * 100),
+      volatility,
       momentum: priceChange > 0 ? 'positive' : priceChange < 0 ? 'negative' : 'neutral',
     };
-  });
+  }).filter(Boolean);
 
   // Generate price alerts with unique IDs
-  const alerts = productTrends.map((trend, index) => {
-    const alertId = `price-alert-${trend.productId}-${index}`;
+  const alerts = productTrends.map((trend) => {
+    const alertId = `price-alert-${trend.productId}`;
     const severity = trend.volatility > 30 ? 'critical' : trend.volatility > 15 ? 'warning' : 'info';
     const icon = severity === 'critical' ? '🚨' : severity === 'warning' ? '⚠️' : 'ℹ️';
 
@@ -519,7 +617,7 @@ export function generateStockInsights(farmerId, products) {
       const reorderPoint = Number(product.reorderPoint ?? Math.floor(currentStock * 0.3));
       const maxStock = Number(product.maxStock ?? currentStock * 3);
       const basePrice = Number(product.basePrice ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
-      const avgDailySales = Math.max(1, Math.round((basePrice * 0.1) + Math.random() * 20));
+      const avgDailySales = Math.max(1, Math.round((basePrice * 0.1) + sampleValue(`${product.id || product.name}:daily-sales`) * 20));
       const daysOfStock = Math.floor(currentStock / avgDailySales);
 
       let status = 'healthy';
@@ -547,7 +645,7 @@ export function generateStockInsights(farmerId, products) {
         status = 'overstocked';
         severity = 'medium';
         suggestedAction = 'Consider promotional pricing';
-        suggestedDiscount = 10 + Math.floor(Math.random() * 15);
+        suggestedDiscount = 10 + Math.floor(sampleValue(`${product.id || product.name}:discount`) * 15);
       } else if (daysOfStock > 60) {
         status = 'excess';
         severity = 'low';
@@ -600,7 +698,7 @@ export function generateFarmerRecommendations(farmerId, products) {
     let reason = '';
     let type = 'production';
     let priority = 'medium';
-    let confidence = 70 + Math.floor(Math.random() * 25);
+    let confidence = 70 + Math.floor(sampleValue(`${product.id || product.name}:recommendation-confidence`) * 25);
 
     if (growth > 25) {
       reason = `High demand growth predicted (${Math.round(growth)}%) - expand production`;

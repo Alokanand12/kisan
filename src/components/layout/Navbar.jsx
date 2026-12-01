@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Globe, Menu, Sprout, X, ShoppingCart, Heart, Bell, LogOut, User, Settings, Truck, Wallet, BarChart2, Package, Star, MessageSquare, HelpCircle, Layout, Shield, Database, Users, Cog } from 'lucide-react';
+import { ChevronDown, MoreVertical, Sprout, X, ShoppingCart, Heart, Bell, LogOut, User, Settings, Truck, Wallet, BarChart2, Package, Star, MessageSquare, HelpCircle, Layout, Database, Users, Cog } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -14,13 +14,14 @@ import './Navbar.css';
 const NAV_LINKS = [
   { labelKey: 'common.home', to: '/' },
   { labelKey: 'common.marketplace', to: '/marketplace' },
+  { labelKey: 'common.tools', to: '/tools' },
   { labelKey: 'common.aboutUs', to: '/#why-kisansetu' },
   { labelKey: 'common.aiInsights', to: '/#ai-insights' },
   { labelKey: 'common.forFarmers', to: '/register?role=farmer' },
   { labelKey: 'common.bulkBuyers', to: '/register?role=bulk' },
 ];
 
-// Admin-only nav link
+// Show guests the admin entry point while keeping it hidden from non-admin users.
 const ADMIN_NAV_LINK = { labelKey: 'common.admin', to: '/admin' };
 
 const CUSTOMER_MENU_ITEMS = [
@@ -203,7 +204,7 @@ function Navbar() {
                 </NavLink>
               </li>
             ))}
-            {user?.role === 'admin' && (
+            {(!isAuthenticated || user?.role === 'admin') && (
               <li>
                 <NavLink
                   to={ADMIN_NAV_LINK.to}
@@ -332,9 +333,9 @@ function Navbar() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
           aria-controls="mobile-navigation"
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
         >
-          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          {mobileOpen ? <X size={20} /> : <MoreVertical size={20} />}
         </button>
       </div>
 
@@ -349,39 +350,6 @@ function Navbar() {
             transition={{ duration: 0.22, ease: 'easeInOut' }}
           >
             <div className="container ks-mobile-menu__inner">
-              <ul className="ks-mobile-menu__links">
-                {NAV_LINKS.map((item) => (
-                  <li key={item.to}>
-                    <NavLink
-                      to={item.to}
-                      onClick={closeMobileMenu}
-                      className={() =>
-                        `ks-mobile-menu__link ${
-                          isLinkActive(item.to) ? 'ks-mobile-menu__link--active' : ''
-                        }`
-                      }
-                    >
-                      {t(item.labelKey)}
-                    </NavLink>
-                  </li>
-                ))}
-                {user?.role === 'admin' && (
-                  <li>
-                    <NavLink
-                      to={ADMIN_NAV_LINK.to}
-                      onClick={closeMobileMenu}
-                      className={() =>
-                        `ks-mobile-menu__link ${
-                          isLinkActive(ADMIN_NAV_LINK.to) ? 'ks-mobile-menu__link--active' : ''
-                        }`
-                      }
-                    >
-                      {t(ADMIN_NAV_LINK.labelKey)}
-                    </NavLink>
-                  </li>
-                )}
-              </ul>
-
               <div className="ks-mobile-menu__footer">
                 <ThemeToggle />
                 <LanguageSelector inMobileMenu />
@@ -422,6 +390,39 @@ function Navbar() {
                   </div>
                 )}
               </div>
+
+              <ul className="ks-mobile-menu__links">
+                {NAV_LINKS.map((item) => (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      onClick={closeMobileMenu}
+                      className={() =>
+                        `ks-mobile-menu__link ${
+                          isLinkActive(item.to) ? 'ks-mobile-menu__link--active' : ''
+                        }`
+                      }
+                    >
+                      {t(item.labelKey)}
+                    </NavLink>
+                  </li>
+                ))}
+                {(!isAuthenticated || user?.role === 'admin') && (
+                  <li>
+                    <NavLink
+                      to={ADMIN_NAV_LINK.to}
+                      onClick={closeMobileMenu}
+                      className={() =>
+                        `ks-mobile-menu__link ${
+                          isLinkActive(ADMIN_NAV_LINK.to) ? 'ks-mobile-menu__link--active' : ''
+                        }`
+                      }
+                    >
+                      {t(ADMIN_NAV_LINK.labelKey)}
+                    </NavLink>
+                  </li>
+                )}
+              </ul>
             </div>
           </motion.div>
         )}

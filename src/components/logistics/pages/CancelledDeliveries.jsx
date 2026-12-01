@@ -397,7 +397,9 @@ function CancelledDeliveries() {
                 <input
                   type="checkbox"
                   checked={selectedIds.size === paginatedShipments.length && paginatedShipments.length > 0}
-                  indeterminate={selectedIds.size > 0 && selectedIds.size < paginatedShipments.length}
+                  ref={(element) => {
+                    if (element) element.indeterminate = selectedIds.size > 0 && selectedIds.size < paginatedShipments.length;
+                  }}
                   onChange={handleSelectAll}
                   aria-label="Select all shipments"
                 />

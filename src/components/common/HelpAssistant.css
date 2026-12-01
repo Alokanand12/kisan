@@ -1,0 +1,236 @@
+.ks-help {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: calc(var(--z-toast) + 10);
+  color: var(--color-text-primary);
+}
+
+.ks-help__launcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.ks-help__launcher:hover {
+  filter: brightness(1.08);
+}
+
+.ks-help__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(100px, 1fr) auto auto;
+  width: min(390px, calc(100vw - 28px));
+  min-width: 0;
+  max-height: min(650px, calc(100dvh - 100px));
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xl);
+}
+
+.ks-help__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  color: var(--color-on-primary);
+  background: var(--color-sidebar);
+}
+
+.ks-help__header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ks-help__avatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--color-on-primary);
+  background: var(--color-secondary);
+}
+
+.ks-help__header h2 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.ks-help__header small {
+  color: color-mix(in srgb, var(--color-on-primary) 76%, transparent);
+  font-size: 0.7rem;
+}
+
+.ks-help__close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  color: var(--color-on-primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.ks-help__messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 115px;
+  min-width: 0;
+  padding: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--color-bg);
+}
+
+.ks-help__message {
+  max-width: 90%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px 12px 12px 3px;
+  background: var(--color-surface);
+}
+
+.ks-help__message--user {
+  align-self: flex-end;
+  border-color: var(--color-primary-border);
+  border-radius: 12px 12px 3px 12px;
+  background: var(--color-primary-bg);
+}
+
+.ks-help__message > span {
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.ks-help__message p {
+  margin: 4px 0 0;
+  color: var(--color-text-primary);
+  font-size: 0.83rem;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+
+.ks-help__message a {
+  display: inline-block;
+  margin-top: 7px;
+  color: var(--color-primary);
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+
+.ks-help__suggestions {
+  min-width: 0;
+  padding: 10px 12px 8px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.ks-help__suggestions > small {
+  color: var(--color-text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.ks-help__suggestions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+  min-width: 0;
+}
+
+.ks-help__suggestions button {
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.7rem;
+  text-align: left;
+  white-space: normal;
+}
+
+.ks-help__form {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.ks-help__form input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text-primary);
+  background: var(--color-bg);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.ks-help__form button {
+  display: grid;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  cursor: pointer;
+}
+
+.ks-help__form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 480px) {
+  .ks-help {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .ks-help__launcher {
+    width: 50px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .ks-help__launcher span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}

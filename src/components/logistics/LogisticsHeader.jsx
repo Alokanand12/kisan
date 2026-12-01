@@ -23,7 +23,7 @@ import './LogisticsHeader.css';
 
 function LogisticsHeader({ onToggleSidebar, onToggleCollapse, isCollapsed, sidebarOpen }) {
   const { user, logout } = useAuth();
-  const { notifications, getUnreadCount, markNotificationRead, archiveNotification } = useLogistics();
+  const { notifications, shipments, getUnreadCount, markNotificationRead, archiveNotification } = useLogistics();
   const navigate = useNavigate();
   const location = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
@@ -42,9 +42,9 @@ function LogisticsHeader({ onToggleSidebar, onToggleCollapse, isCollapsed, sideb
     ? notifications
         .filter(n =>
           !n.archived && (
-            n.recipientRoles.includes(user.role) ||
-            n.recipientIds.includes(user.id) ||
-            n.recipientRoles.includes('all')
+            (n.recipientRoles || []).includes(user.role) ||
+            (n.recipientIds || []).map(String).includes(String(user.id)) ||
+            (n.recipientRoles || []).includes('all')
           )
         )
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -74,19 +74,38 @@ function LogisticsHeader({ onToggleSidebar, onToggleCollapse, isCollapsed, sideb
     const query = e.target.value.trim();
     setSearchQuery(query);
     if (query.length >= 2) {
-      // This would typically search through shipments
-      // For now, we'll show recent notifications as placeholder
-      setSearchResults(userNotifications.slice(0, 5));
+      const normalizedQuery = query.toLowerCase();
+      const results = shipments
+        .filter((shipment) => [
+          shipment.trackingNumber,
+          shipment.orderId,
+          shipment.customerName,
+          shipment.assignedPartnerName,
+          shipment.carrier,
+        ].some((value) => String(value || '').toLowerCase().includes(normalizedQuery)))
+        .slice(0, 5)
+        .map((shipment) => ({
+          id: shipment.id,
+          entityId: shipment.id,
+          entityType: 'shipment',
+          type: 'new_shipment',
+          title: shipment.trackingNumber,
+          message: `Order ${shipment.orderId} · ${shipment.customerName}`,
+          createdAt: shipment.updatedAt || shipment.createdAt,
+        }));
+      setSearchResults(results);
     } else {
       setSearchResults([]);
     }
   };
 
   const handleNotificationClick = (notification) => {
-    markNotificationRead(notification.id);
+    if (notification.type !== 'new_shipment' || notifications.some((item) => item.id === notification.id)) {
+      markNotificationRead(notification.id);
+    }
     // Navigate based on notification entity
     if (notification.entityType === 'shipment') {
-      navigate(`/admin/logistics/shipments/${notification.entityId}`);
+      navigate(`/admin/logistics/shipments/${notification.entityId || notification.id}`);
     }
     setNotificationsOpen(false);
   };
@@ -183,7 +202,9 @@ function LogisticsHeader({ onToggleSidebar, onToggleCollapse, isCollapsed, sideb
             placeholder="Search shipments, tracking numbers..."
             value={searchQuery}
             onChange={handleSearch}
-            onFocus={() => setSearchResults(userNotifications.slice(0, 5))}
+            onFocus={() => {
+              if (searchQuery.length >= 2) handleSearch({ target: { value: searchQuery } });
+            }}
             aria-label="Search shipments"
             autoComplete="off"
           />

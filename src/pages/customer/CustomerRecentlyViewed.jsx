@@ -6,6 +6,8 @@ import { useProducts } from '../../context/ProductContext';
 import { useCart } from '../../context/CartContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { getCustomerStorageKey } from '../../utils/customerDashboardData';
+import { isMarketplaceProductVisible } from '../../utils/productVisibility';
+import { getMinimumOrderQuantity } from '../../utils/bulkPricing';
 
 function ProductImage({ product }) {
   return product.image && /^https?:\/\//i.test(product.image)
@@ -34,14 +36,17 @@ export default function CustomerRecentlyViewed() {
     return () => window.removeEventListener('storage', read);
   }, [storageKey]);
   const viewedProducts = useMemo(
-    () => ids.map((id) => products.find((product) => String(product.id) === String(id))).filter(Boolean),
+    () => ids.map((id) => products.find((product) => String(product.id) === String(id) && isMarketplaceProductVisible(product))).filter(Boolean),
     [ids, products],
   );
 
   const handleAdd = (product) => {
-    if (product.status === 'Out of Stock' || Number(product.quantity ?? product.stock ?? 1) < 1) return;
-    addToCart(product, 1);
-    addNotification({ type: 'success', title: 'Added to cart', message: product.name });
+    if (!isMarketplaceProductVisible(product) || product.status === 'Out of Stock' || Number(product.quantity ?? product.stock ?? 1) < 1) return;
+    if (addToCart(product, getMinimumOrderQuantity(product))) {
+      addNotification({ type: 'success', title: 'Added to cart', message: product.name });
+    } else {
+      addNotification({ type: 'warning', title: 'Unable to add item', message: `${product.name} is unavailable in the requested quantity.` });
+    }
   };
 
   return (
@@ -50,7 +55,7 @@ export default function CustomerRecentlyViewed() {
       {viewedProducts.length ? (
         <div className="ks-cd-product-grid">
           {viewedProducts.map((product) => {
-            const available = product.status !== 'Out of Stock' && Number(product.quantity ?? product.stock ?? 1) > 0;
+            const available = isMarketplaceProductVisible(product) && product.status !== 'Out of Stock' && Number(product.quantity ?? product.stock ?? 1) > 0;
             return (
               <article className="ks-cd-product-card" key={product.id}>
                 <Link to={`/product/${encodeURIComponent(product.id)}`} className="ks-cd-product-card__image"><ProductImage product={product} /></Link>

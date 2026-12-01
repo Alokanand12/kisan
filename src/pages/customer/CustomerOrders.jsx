@@ -13,7 +13,12 @@ import {
 import { useCart } from '../../context/CartContext';
 import { useProducts } from '../../context/ProductContext';
 import { useNotifications } from '../../context/NotificationContext';
+import { useLogistics } from '../../context/LogisticsContext';
+import { useAuth } from '../../context/AuthContext';
 import useCustomerOrders from '../../hooks/useCustomerOrders';
+import { getMinimumOrderQuantity } from '../../utils/bulkPricing';
+import { isCustomerOrder } from '../../utils/customerDashboardData';
+import { getStorageItem, setStorageItem } from '../../utils/storage';
 
 const currency = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const dateLabel = (value) => {
@@ -24,12 +29,46 @@ const dateLabel = (value) => {
 };
 
 function statusGroup(status) {
-  if (['order_placed', 'pending'].includes(status)) return 'pending';
-  if (['processing', 'order_confirmed', 'assigned', 'packed'].includes(status)) return 'processing';
-  if (['shipped', 'in_transit', 'picked_up', 'out_for_delivery', 'attempted'].includes(status)) return 'shipped';
-  if (['delivered'].includes(status)) return 'delivered';
-  if (['cancelled', 'failed', 'returned'].includes(status)) return 'cancelled';
+  const normalized = String(status || 'pending').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (['order_placed', 'pending'].includes(normalized)) return 'pending';
+  if (['processing', 'order_confirmed', 'confirmed', 'assigned', 'packed', 'preparing'].includes(normalized)) return 'processing';
+  if (['shipped', 'in_transit', 'picked_up', 'out_for_delivery', 'attempted'].includes(normalized)) return 'shipped';
+  if (normalized === 'delivered') return 'delivered';
+  if (['cancelled', 'failed', 'returned'].includes(normalized)) return 'cancelled';
   return 'pending';
+}
+
+const CANCELLABLE_SHIPMENT_STATUSES = new Set(['order_placed', 'order_confirmed', 'assigned']);
+
+function getOrderShipments(order, shipments) {
+  const orderId = String(order.id);
+  return shipments.filter((shipment) => (
+    String(shipment.orderId) === orderId
+    || (Array.isArray(shipment.orderIds) && shipment.orderIds.some((id) => String(id) === orderId))
+  ));
+}
+
+function canCancelOrder(order, shipments) {
+  if (!['pending', 'processing'].includes(statusGroup(order.status))) return false;
+  if (['paid', 'refunded'].includes(String(order.paymentStatus || '').toLowerCase())) return false;
+  return getOrderShipments(order, shipments).every((shipment) => CANCELLABLE_SHIPMENT_STATUSES.has(shipment.status));
+}
+
+function paymentMethodLabel(order) {
+  const method = String(order.paymentMethod || '').toLowerCase();
+  if (method === 'cod' || method === 'cash_on_delivery') return 'Cash on delivery';
+  if (method === 'online') return 'Online payment (demo)';
+  return 'Not recorded';
+}
+
+function paymentStatusLabel(order) {
+  const status = String(order.paymentStatus || '').toLowerCase();
+  if (status === 'paid') return 'Paid (demo)';
+  if (status === 'pending') return 'Pending';
+  if (status === 'simulated') return 'Simulated · no charge';
+  if (status === 'refunded') return 'Refunded (demo)';
+  if (status === 'cancelled') return 'Cancelled';
+  return 'Not recorded';
 }
 
 function statusLabel(status) {
@@ -51,6 +90,8 @@ function formatAddress(address) {
 
 export default function CustomerOrders() {
   const orders = useCustomerOrders();
+  const { user } = useAuth();
+  const { shipments, updateShipmentStatus } = useLogistics();
   const { products } = useProducts();
   const { addToCart } = useCart();
   const { addNotification } = useNotifications();
@@ -60,6 +101,7 @@ export default function CustomerOrders() {
   const [visibleCount, setVisibleCount] = useState(6);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [invoiceOrder, setInvoiceOrder] = useState(null);
+  const [actionMessage, setActionMessage] = useState('');
 
   const filteredOrders = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -84,8 +126,8 @@ export default function CustomerOrders() {
     order.items.forEach((item) => {
       const currentProduct = products.find((product) => String(product.id) === String(item.id));
       if (!currentProduct || currentProduct.status === 'Out of Stock' || Number(currentProduct.quantity ?? currentProduct.stock ?? 0) < 1) return;
-      addToCart(currentProduct, Math.max(1, Number(item.quantity) || 1));
-      availableItems.push(item.name);
+      const quantity = Math.max(getMinimumOrderQuantity(currentProduct), Number(item.quantity) || 1);
+      if (addToCart(currentProduct, quantity)) availableItems.push(item.name);
     });
 
     if (!availableItems.length) {
@@ -105,6 +147,69 @@ export default function CustomerOrders() {
     setSelectedOrder(null);
   };
 
+  const handleCancelOrder = (order) => {
+    if (!canCancelOrder(order, shipments) || !window.confirm(`Cancel order ${order.id}?`)) return;
+
+    const relatedShipments = getOrderShipments(order, shipments);
+    if (relatedShipments.length) {
+      const failedShipment = relatedShipments.find(
+        (shipment) => !updateShipmentStatus(shipment.id, 'cancelled', 'Cancelled by customer'),
+      );
+      if (failedShipment) {
+        addNotification({
+          type: 'warning',
+          title: 'Cancellation not saved',
+          message: `Order ${order.id} could not be cancelled. Please refresh and try again.`,
+        });
+        return;
+      }
+    } else {
+      const storedOrders = getStorageItem('kisansetu_orders', []);
+      if (!Array.isArray(storedOrders)) {
+        addNotification({
+          type: 'error',
+          title: 'Cancellation not saved',
+          message: 'The saved order history could not be read.',
+        });
+        return;
+      }
+      const storedOrder = storedOrders.find(
+        (entry) => String(entry.id) === String(order.id) && isCustomerOrder(entry, user),
+      );
+      if (
+        !storedOrder
+        || !['pending', 'processing'].includes(statusGroup(storedOrder.status))
+        || ['paid', 'refunded'].includes(String(storedOrder.paymentStatus || '').toLowerCase())
+      ) {
+        addNotification({
+          type: 'warning',
+          title: 'Cancellation not available',
+          message: 'This order has changed and can no longer be cancelled from your account.',
+        });
+        return;
+      }
+
+      const cancelledAt = new Date().toISOString();
+      const updatedOrders = storedOrders.map((entry) => (
+        String(entry.id) === String(order.id) && isCustomerOrder(entry, user)
+          ? { ...entry, status: 'cancelled', cancelledAt, updatedAt: cancelledAt }
+          : entry
+      ));
+      if (!setStorageItem('kisansetu_orders', updatedOrders)) {
+        addNotification({
+          type: 'error',
+          title: 'Cancellation not saved',
+          message: 'The order could not be saved to local storage.',
+        });
+        return;
+      }
+      window.dispatchEvent(new CustomEvent('kisansetu:orders-updated'));
+    }
+
+    setActionMessage(`Order ${order.id} cancelled.`);
+    setSelectedOrder(null);
+  };
+
   const printInvoice = () => window.print();
 
   return (
@@ -119,6 +224,7 @@ export default function CustomerOrders() {
           <ShoppingCart size={17} /> Continue shopping
         </Link>
       </div>
+      {actionMessage && <p className="ks-cd-inline-message" role="status">{actionMessage}</p>}
 
       <section className="ks-cd-panel">
         <div className="ks-cd-orders-toolbar">
@@ -165,6 +271,7 @@ export default function CustomerOrders() {
                     <th>Amount</th>
                     <th>Date</th>
                     <th>Status</th>
+                    <th>Payment</th>
                     <th><span className="ks-cd-sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -184,6 +291,12 @@ export default function CustomerOrders() {
                         <td><strong>{currency(order.total)}</strong></td>
                         <td>{dateLabel(order.date)}</td>
                         <td><span className={`ks-cd-status ks-cd-status--${statusGroup(order.status)}`}>{statusLabel(order.status)}</span></td>
+                        <td>
+                          <span className="ks-cd-payment-cell">
+                            <strong>{paymentStatusLabel(order)}</strong>
+                            <small>{paymentMethodLabel(order)}</small>
+                          </span>
+                        </td>
                         <td>
                           <button type="button" className="ks-cd-button ks-cd-button--small ks-cd-button--outline" onClick={() => setSelectedOrder(order)}>
                             Details
@@ -222,6 +335,8 @@ export default function CustomerOrders() {
               <div className="ks-cd-detail-grid">
                 <div><small>Order date</small><strong>{dateLabel(selectedOrder.date)}</strong></div>
                 <div><small>Status</small><strong>{statusLabel(selectedOrder.status)}</strong></div>
+                <div><small>Payment status</small><strong>{paymentStatusLabel(selectedOrder)}</strong></div>
+                <div><small>Payment method</small><strong>{paymentMethodLabel(selectedOrder)}</strong></div>
                 <div><small>Farmer</small><strong>{selectedOrder.farmer}</strong></div>
                 <div><small>Deliver to</small><strong>{formatAddress(selectedOrder.address || selectedOrder.shippingAddress)}</strong></div>
               </div>
@@ -234,9 +349,19 @@ export default function CustomerOrders() {
                   </div>
                 ))}
                 <div className="ks-cd-order-total"><span>Order total</span><strong>{currency(selectedOrder.total)}</strong></div>
+                {Number(selectedOrder.bulkSavings) > 0 && <p className="ks-cd-footnote">Illustrative bulk savings included in item prices: {currency(selectedOrder.bulkSavings)}.</p>}
               </div>
             </div>
             <div className="ks-cd-modal__actions">
+              {canCancelOrder(selectedOrder, shipments) && (
+                <button
+                  type="button"
+                  className="ks-cd-button ks-cd-button--outline"
+                  onClick={() => handleCancelOrder(selectedOrder)}
+                >
+                  <X size={16} /> Cancel order
+                </button>
+              )}
               <button type="button" className="ks-cd-button ks-cd-button--outline" onClick={() => setInvoiceOrder(selectedOrder)}><FileText size={16} /> Invoice</button>
               {statusGroup(selectedOrder.status) !== 'cancelled' && (
                 <Link to="/customer-dashboard/track" className="ks-cd-button ks-cd-button--outline" onClick={() => setSelectedOrder(null)}><Truck size={16} /> Track order</Link>
@@ -268,6 +393,7 @@ export default function CustomerOrders() {
                 </table>
               </div>
               <div className="ks-cd-order-total"><span>Total paid (demo record)</span><strong>{currency(invoiceOrder.total)}</strong></div>
+              {Number(invoiceOrder.bulkSavings) > 0 && <p className="ks-cd-footnote">Illustrative bulk savings included in item prices: {currency(invoiceOrder.bulkSavings)}.</p>}
               <p className="ks-cd-footnote">This browser-generated invoice is a printable local demo record, not a tax invoice.</p>
             </div>
           </section>

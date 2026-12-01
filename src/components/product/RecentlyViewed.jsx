@@ -8,6 +8,8 @@ import { WishlistContext } from '../../context/WishlistContext';
 import { NotificationContext } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { applyProductImageFallback } from '../../utils/productImageFallback';
+import { isMarketplaceProductVisible } from '../../utils/productVisibility';
+import { getMinimumOrderQuantity } from '../../utils/bulkPricing';
 import './RecentlyViewed.css';
 
 const RECENTLY_VIEWED_KEY = 'kisansetu_recently_viewed';
@@ -47,6 +49,7 @@ function RecentlyViewedList({ currentProductId, storageKey }) {
       return parsed
         .map(id => products.find(p => p.id === id))
         .filter(Boolean)
+        .filter(isMarketplaceProductVisible)
         .filter(p => p.id !== currentProductId)
         .slice(0, MAX_RECENT);
     } catch (error) {
@@ -56,7 +59,14 @@ function RecentlyViewedList({ currentProductId, storageKey }) {
   }, [products, currentProductId, storageKey]);
 
   const handleAddToCart = (product) => {
-    addToCart(product, 1);
+    if (!addToCart(product, getMinimumOrderQuantity(product))) {
+      addNotification({
+        title: 'Unable to add item',
+        message: `${product.name} is unavailable in the requested quantity.`,
+        type: 'warning',
+      });
+      return;
+    }
     addNotification({
       title: 'Added to Cart',
       message: `${product.name} added to cart`,

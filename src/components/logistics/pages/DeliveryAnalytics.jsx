@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import {
   LineChart,
   Line,
@@ -17,9 +17,7 @@ import {
   Area,
 } from 'recharts';
 import {
-  Calendar,
   TrendingUp,
-  TrendingDown,
   Truck,
   Package,
   AlertTriangle,
@@ -28,7 +26,6 @@ import {
   Users,
   DollarSign,
   Clock,
-  MapPin,
   RefreshCw,
   Download,
   Filter,
@@ -78,7 +75,6 @@ function DeliveryAnalytics() {
 
   const [timeRange, setTimeRange] = useState('7d');
   const [viewMode, setViewMode] = useState('overview'); // overview, partners, charges, trends
-  const [exportFormat, setExportFormat] = useState('csv');
 
   // Get analytics data
   const analytics = useMemo(() => getDeliveryAnalytics(timeRange), [getDeliveryAnalytics, timeRange]);
@@ -88,34 +84,18 @@ function DeliveryAnalytics() {
   const chargeAnalytics = useMemo(() => getDeliveryChargeAnalytics(timeRange), [getDeliveryChargeAnalytics, timeRange]);
 
   // Calculate summary stats
-  const summaryStats = useMemo(() => {
-    const total = shipments.length;
-    const delivered = shipments.filter(s => s.status === 'delivered' || s.status === 'completed').length;
-    const cancelled = shipments.filter(s => s.status === 'cancelled').length;
-    const inProgress = shipments.filter(s => ['assigned', 'picked_up', 'in_transit', 'out_for_delivery'].includes(s.status)).length;
-    const pending = shipments.filter(s => s.status === 'pending').length;
-    const avgDeliveryTime = shipments
-      .filter(s => s.status === 'delivered' && s.actualDeliveryTime && s.pickupTime)
-      .reduce((acc, s) => {
-        const diff = new Date(s.actualDeliveryTime) - new Date(s.pickupTime);
-        return acc + diff / (1000 * 60 * 60);
-      }, 0) / Math.max(1, shipments.filter(s => s.status === 'delivered' && s.actualDeliveryTime && s.pickupTime).length);
-    const onTimeRate = shipments
-      .filter(s => s.status === 'delivered' && s.estimatedDeliveryTime && s.actualDeliveryTime)
-      .reduce((acc, s) => acc + (new Date(s.actualDeliveryTime) <= new Date(s.estimatedDeliveryTime) ? 1 : 0), 0)
-      / Math.max(1, shipments.filter(s => s.status === 'delivered' && s.estimatedDeliveryTime && s.actualDeliveryTime).length);
-
-    return {
-      total,
-      delivered,
-      cancelled,
-      inProgress,
-      pending,
-      avgDeliveryTime: Math.round(avgDeliveryTime * 10) / 10,
-      onTimeRate: Math.round(onTimeRate * 100),
-      successRate: total > 0 ? Math.round((delivered / total) * 100) : 0,
-    };
-  }, [shipments]);
+  const summaryStats = useMemo(() => ({
+    total: analytics.totalShipments,
+    delivered: analytics.delivered,
+    cancelled: analytics.cancelled,
+    inProgress: analytics.inTransit,
+    pending: analytics.pending,
+    avgDeliveryTime: analytics.averageDeliveryTime,
+    onTimeRate: analytics.onTimeRate,
+    successRate: analytics.totalShipments
+      ? Math.round(analytics.delivered / analytics.totalShipments * 100)
+      : 0,
+  }), [analytics]);
 
   const timeRangeOptions = [
     { value: '24h', label: 'Last 24 Hours' },
@@ -229,7 +209,7 @@ function DeliveryAnalytics() {
             <Download size={18} />
             <span>Export</span>
           </button>
-          <button className="delivery-analytics__btn delivery-analytics__btn--primary">
+          <button className="delivery-analytics__btn delivery-analytics__btn--primary" onClick={handleExport}>
             <RefreshCw size={18} />
             <span>Refresh</span>
           </button>
@@ -994,15 +974,19 @@ function DeliveryAnalytics() {
                 <div className="delivery-analytics__chart-container" style={{ height: 400 }}>
                   <div className="delivery-analytics__funnel">
                     {[
-                      { status: 'pending', label: 'Pending', count: statusDist.find(s => s.status === 'pending')?.count || 0 },
+                      { status: 'pending', label: 'Pending', count: statusDist.filter(s => ['order_placed', 'order_confirmed'].includes(s.status)).reduce((sum, s) => sum + s.count, 0) },
                       { status: 'assigned', label: 'Assigned', count: statusDist.find(s => s.status === 'assigned')?.count || 0 },
                       { status: 'picked_up', label: 'Picked Up', count: statusDist.find(s => s.status === 'picked_up')?.count || 0 },
                       { status: 'in_transit', label: 'In Transit', count: statusDist.find(s => s.status === 'in_transit')?.count || 0 },
                       { status: 'out_for_delivery', label: 'Out for Delivery', count: statusDist.find(s => s.status === 'out_for_delivery')?.count || 0 },
                       { status: 'delivered', label: 'Delivered', count: statusDist.find(s => s.status === 'delivered')?.count || 0 },
                     ].map((step, index) => {
-                      const maxCount = Math.max(...statusDist.map(s => s.count));
+                      const maxCount = Math.max(0, ...statusDist.map(s => s.count));
                       const width = maxCount > 0 ? (step.count / maxCount) * 100 : 0;
+                      const previousStatus = ['pending', 'assigned', 'picked_up', 'in_transit', 'out_for_delivery'][index - 1];
+                      const previousCount = previousStatus === 'pending'
+                        ? statusDist.filter(s => ['order_placed', 'order_confirmed'].includes(s.status)).reduce((sum, s) => sum + s.count, 0)
+                        : (statusDist.find(s => s.status === previousStatus)?.count || 0);
                       return (
                         <div key={step.status} className="delivery-analytics__funnel-step">
                           <div
@@ -1018,8 +1002,8 @@ function DeliveryAnalytics() {
                           <div className="delivery-analytics__funnel-conversion">
                             {index > 0 && (
                               <>
-                                {statusDist.find(s => s.status === step.status)?.count && statusDist.find(s => s.status === ['pending', 'assigned', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered'][index - 1])?.count ? (
-                                  `${Math.round((statusDist.find(s => s.status === step.status)?.count / statusDist.find(s => s.status === ['pending', 'assigned', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered'][index - 1])?.count) * 100)}%`
+                                {step.count && previousCount ? (
+                                  `${Math.round((step.count / previousCount) * 100)}%`
                                 ) : 'N/A'}
                               </>
                             )}

@@ -19,6 +19,9 @@ import {
   RotateCcw,
   Ban,
   Brain,
+  Route,
+  ClipboardList,
+  Calculator,
 } from 'lucide-react';
 import './LogisticsSidebar.css';
 
@@ -26,6 +29,9 @@ const navigationItems = [
   { path: '/admin/logistics', label: 'Overview', icon: LayoutDashboard, exact: true },
   { path: '/admin/logistics/shipments', label: 'All Shipments', icon: Package },
   { path: '/admin/logistics/pending', label: 'Pending Assignment', icon: Clock },
+  { path: '/admin/logistics/dispatch', label: 'Dispatch Management', icon: ClipboardList },
+  { path: '/admin/logistics/routes', label: 'Route Planning', icon: Route },
+  { path: '/admin/logistics/shipping-calculator', label: 'Shipping Calculator', icon: Calculator },
   { path: '/admin/logistics/partners', label: 'Delivery Partners', icon: Users },
   { path: '/admin/logistics/active', label: 'Active Deliveries', icon: Truck },
   { path: '/admin/logistics/completed', label: 'Completed', icon: CheckCircle2 },

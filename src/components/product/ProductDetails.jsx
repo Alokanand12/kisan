@@ -1,22 +1,23 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useState, useEffect, useContext } from 'react';
-import { ChevronLeft, Home, Package, AlertCircle, X, ShoppingCartPlus } from 'lucide-react';
+import { ChevronLeft, Home, Package, AlertCircle } from 'lucide-react';
 import { ProductContext } from '../../context/ProductContext';
 import { useAuth } from '../../context/AuthContext';
 import { NotificationContext } from '../../context/NotificationContext';
+import { isMarketplaceProductVisible } from '../../utils/productVisibility';
 import ProductGallery from './ProductGallery';
 import ProductInfo from './ProductInfo';
 import FarmerInfoCard from './FarmerInfoCard';
 import SimilarProducts from './SimilarProducts';
 import RecentlyViewed, { addToRecentlyViewed } from './RecentlyViewed';
 import ReviewSection from './ReviewSection';
+import TraceabilityCard from './TraceabilityCard';
 import './ProductDetails.css';
 
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
   const { products } = useContext(ProductContext);
   const { user } = useAuth();
   const { addNotification } = useContext(NotificationContext);
@@ -32,16 +33,17 @@ const ProductDetails = () => {
       return;
     }
 
-    const foundProduct = products.find(p => p.id === id);
+    const foundProduct = products.find(p => p.id === id && isMarketplaceProductVisible(p));
 
     if (!foundProduct) {
-      setError(`Product with ID "${id}" not found`);
+      setProduct(null);
+      setError('This product is not available in the marketplace.');
       setLoading(false);
       return;
     }
 
     setProduct(foundProduct);
-    setQuantity(1);
+    setQuantity(Math.max(1, Number(foundProduct.minimumOrderQuantity ?? foundProduct.minOrderQuantity) || 1));
     setLoading(false);
 
     // Add to recently viewed
@@ -49,6 +51,7 @@ const ProductDetails = () => {
   }, [id, products, user]);
 
   const handleQuantityChange = (newQuantity) => {
+    const minimum = Math.max(1, Number(product?.minimumOrderQuantity ?? product?.minOrderQuantity) || 1);
     if (product && newQuantity > product.quantity) {
       addNotification({
         title: 'Stock Limit Reached',
@@ -57,7 +60,7 @@ const ProductDetails = () => {
       });
       return;
     }
-    setQuantity(Math.max(1, newQuantity));
+    setQuantity(Math.max(minimum, newQuantity));
   };
 
   const handleBack = () => {
@@ -147,6 +150,7 @@ const ProductDetails = () => {
               quantity={quantity}
               onQuantityChange={handleQuantityChange}
             />
+            <TraceabilityCard product={product} />
           </div>
         </div>
 

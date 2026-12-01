@@ -1,15 +1,18 @@
 import { useState, useMemo, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ThumbsUp, Flag, ChevronDown, ChevronUp, Calendar, User, Star } from 'lucide-react';
+import { ThumbsUp, Flag, ChevronDown, ChevronUp, Calendar, Star } from 'lucide-react';
 import { ReviewContext } from '../../context/ReviewContext';
 import { NotificationContext } from '../../context/NotificationContext';
+import { useLanguage } from '../../context/LanguageContext';
 import RatingStars from './RatingStars';
 import './ReviewList.css';
 
-const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
+const ReviewList = ({ productId, initialReviews = [] }) => {
   const { getProductReviews, markHelpful } = useContext(ReviewContext);
   const { addNotification } = useContext(NotificationContext);
+  const { t, language } = useLanguage();
   const [sortBy, setSortBy] = useState('newest');
+  const [visibleCount, setVisibleCount] = useState(10);
   const [expandedReviews, setExpandedReviews] = useState(new Set());
 
   const reviews = initialReviews.length > 0 ? initialReviews : getProductReviews(productId);
@@ -22,11 +25,11 @@ const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
         case 'oldest':
           return new Date(a.createdAt) - new Date(b.createdAt);
         case 'highest':
-          return b.rating - a.rating;
+          return Number(b.rating) - Number(a.rating);
         case 'lowest':
-          return a.rating - b.rating;
+          return Number(a.rating) - Number(b.rating);
         case 'helpful':
-          return b.helpful - a.helpful;
+          return Number(b.helpful || 0) - Number(a.helpful || 0);
         default:
           return 0;
       }
@@ -34,15 +37,13 @@ const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
   }, [reviews, sortBy]);
 
   const formatDate = (dateStr) => {
-    try {
-      return new Date(dateStr).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
-    } catch {
-      return dateStr;
-    }
+    const date = new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
   };
 
   const toggleExpand = (reviewId) => {
@@ -60,16 +61,16 @@ const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
   const handleHelpful = (reviewId) => {
     markHelpful(reviewId);
     addNotification({
-      title: 'Thanks!',
-      message: 'Your feedback helps other customers.',
+      title: t('review.thankYou'),
+      message: t('review.helpfulThanks'),
       type: 'success',
     });
   };
 
-  const handleReport = (reviewId) => {
+  const handleReport = () => {
     addNotification({
-      title: 'Reported',
-      message: 'This review has been reported for moderation.',
+      title: t('review.reportSubmittedTitle'),
+      message: t('review.reportSubmittedMessage'),
       type: 'info',
     });
   };
@@ -79,8 +80,8 @@ const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
       <div className="review-list empty">
         <div className="empty-state">
           <Star size={48} className="empty-icon" />
-          <h3>No Reviews Yet</h3>
-          <p>Be the first to review this product!</p>
+          <h3>{t('review.noReviewsYet')}</h3>
+          <p>{t('review.beFirstToReview')}</p>
         </div>
       </div>
     );
@@ -90,26 +91,26 @@ const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
     <div className="review-list">
       {/* Sort Dropdown */}
       <div className="review-list-toolbar">
-        <label htmlFor="review-sort" className="sort-label">Sort by:</label>
+        <label htmlFor="review-sort" className="sort-label">{t('review.sortBy')}:</label>
         <select
           id="review-sort"
           className="sort-select"
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
+          onChange={(e) => { setSortBy(e.target.value); setVisibleCount(10); }}
         >
-          <option value="newest">Newest First</option>
-          <option value="oldest">Oldest First</option>
-          <option value="highest">Highest Rating</option>
-          <option value="lowest">Lowest Rating</option>
-          <option value="helpful">Most Helpful</option>
+          <option value="newest">{t('review.newestFirst')}</option>
+          <option value="oldest">{t('review.oldestFirst')}</option>
+          <option value="highest">{t('review.highestRating')}</option>
+          <option value="lowest">{t('review.lowestRating')}</option>
+          <option value="helpful">{t('review.mostHelpful')}</option>
         </select>
-        <span className="review-count">{reviews.length} review{reviews.length !== 1 ? 's' : ''}</span>
+        <span className="review-count">{t('review.reviewCount').replace('{count}', String(reviews.length))}</span>
       </div>
 
       {/* Reviews */}
       <div className="reviews-container" role="list" aria-label="Customer reviews">
         <AnimatePresence mode="popLayout">
-          {sortedReviews.map((review, index) => (
+          {sortedReviews.slice(0, visibleCount).map((review, index) => (
             <motion.article
               key={review.id}
               className="review-card"
@@ -137,12 +138,12 @@ const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
               </div>
 
               <div className="review-content">
-                <h4 className="review-title">{review.title}</h4>
+                <h4 className="review-title">{review.title || t('review.writeReview')}</h4>
                 <p className="review-comment">
-                  {expandedReviews.has(review.id) ? review.comment : review.comment.substring(0, 200)}
-                  {review.comment.length > 200 && !expandedReviews.has(review.id) && '...'}
+                  {expandedReviews.has(review.id) ? String(review.comment || '') : String(review.comment || '').substring(0, 200)}
+                  {String(review.comment || '').length > 200 && !expandedReviews.has(review.id) && '...'}
                 </p>
-                {review.comment.length > 200 && (
+                {String(review.comment || '').length > 200 && (
                   <button
                     className="read-more-btn"
                     onClick={() => toggleExpand(review.id)}
@@ -150,9 +151,9 @@ const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
                     aria-controls={`review-${review.id}`}
                   >
                     {expandedReviews.has(review.id) ? (
-                      <>Show Less <ChevronUp size={14} /></>
+                      <>{t('review.showLess')} <ChevronUp size={14} /></>
                     ) : (
-                      <>Read More <ChevronDown size={14} /></>
+                      <>{t('review.readMore')} <ChevronDown size={14} /></>
                     )}
                   </button>
                 )}
@@ -163,23 +164,18 @@ const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
                   <button
                     className="review-action-btn"
                     onClick={() => handleHelpful(review.id)}
-                    aria-label={`Mark as helpful (${review.helpful})`}
+                    aria-label={`${t('review.helpful')} (${Number(review.helpful) || 0})`}
                   >
-                    <ThumbsUp size={16} /> Helpful ({review.helpful})
+                    <ThumbsUp size={16} /> {t('review.helpful')} ({Number(review.helpful) || 0})
                   </button>
                   <button
                     className="review-action-btn"
-                    onClick={() => handleReport(review.id)}
-                    aria-label="Report review"
+                    onClick={handleReport}
+                    aria-label={t('review.report')}
                   >
-                    <Flag size={16} /> Report
+                    <Flag size={16} /> {t('review.report')}
                   </button>
                 </div>
-                {review.verifiedPurchase && (
-                  <span className="verified-badge">
-                    <CheckCircle size={14} /> Verified Purchase
-                  </span>
-                )}
               </div>
             </motion.article>
           ))}
@@ -187,16 +183,13 @@ const ReviewList = ({ productId, farmerName, initialReviews = [] }) => {
       </div>
 
       {/* Pagination placeholder */}
-      {sortedReviews.length > 10 && (
+      {sortedReviews.length > visibleCount && (
         <div className="review-pagination">
-          <button className="btn btn-outline">Load More Reviews</button>
+          <button className="btn btn-outline" onClick={() => setVisibleCount((count) => count + 10)}>{t('review.loadMore')}</button>
         </div>
       )}
     </div>
   );
 };
-
-// Import CheckCircle for verified badge
-import { CheckCircle } from 'lucide-react';
 
 export default ReviewList;

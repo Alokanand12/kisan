@@ -114,6 +114,15 @@
   color: var(--color-text-muted);
 }
 
+.admin-ai-insights__error {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border: 1px solid rgba(var(--color-error-rgb), 0.3);
+  border-radius: 10px;
+  background: rgba(var(--color-error-rgb), 0.08);
+  color: var(--color-error);
+}
+
 .admin-ai-insights__loading-overlay {
   position: absolute;
   inset: 0;

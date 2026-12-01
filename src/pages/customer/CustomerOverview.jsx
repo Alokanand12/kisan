@@ -24,6 +24,7 @@ import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useProducts } from '../../context/ProductContext';
+import { isMarketplaceProductVisible } from '../../utils/productVisibility';
 import useCustomerOrders from '../../hooks/useCustomerOrders';
 import {
   getCustomerOrderSavings,
@@ -63,7 +64,7 @@ export default function CustomerOverview() {
   const recentNotifications = notifications.slice(0, 3);
   const availableProducts = useMemo(
     () => products
-      .filter((product) => Number(product.quantity ?? product.stock ?? 0) > 0 && product.status !== 'Out of Stock')
+      .filter((product) => isMarketplaceProductVisible(product) && Number(product.quantity ?? product.stock ?? 0) > 0 && product.status !== 'Out of Stock')
       .sort((left, right) => Number(right.rating || 0) - Number(left.rating || 0))
       .slice(0, 4),
     [products],

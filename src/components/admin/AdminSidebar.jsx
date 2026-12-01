@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { NavLink, useLocation, Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, LayoutDashboard, Users, Tractor, User, Package, Tag, ShoppingCart, Star, BarChart2, Bell, Settings, LogOut, Sprout, X, Menu, Brain } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutDashboard, Users, Tractor, User, Package, Tag, ShoppingCart, Star, BarChart2, Bell, Settings, LogOut, Sprout, Brain, CircleDollarSign, FileText, Activity, Truck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import './AdminSidebar.css';
 
@@ -57,9 +57,37 @@ const ADMIN_NAV_SECTIONS = [
   },
   {
     key: 'analytics',
-    label: 'Reports & Analytics',
+    label: 'Analytics',
     icon: BarChart2,
     to: '/admin/analytics',
+    roles: ['Admin'],
+  },
+  {
+    key: 'payments',
+    label: 'Payments',
+    icon: CircleDollarSign,
+    to: '/admin/payments',
+    roles: ['Admin'],
+  },
+  {
+    key: 'reports',
+    label: 'Reports',
+    icon: FileText,
+    to: '/admin/reports',
+    roles: ['Admin'],
+  },
+  {
+    key: 'activity',
+    label: 'Activity Logs',
+    icon: Activity,
+    to: '/admin/activity',
+    roles: ['Admin'],
+  },
+  {
+    key: 'logistics',
+    label: 'Smart Logistics',
+    icon: Truck,
+    to: '/admin/logistics',
     roles: ['Admin'],
   },
   {

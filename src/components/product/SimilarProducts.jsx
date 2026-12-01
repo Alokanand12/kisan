@@ -7,6 +7,7 @@ import { CartContext } from '../../context/CartContext';
 import { WishlistContext } from '../../context/WishlistContext';
 import { NotificationContext } from '../../context/NotificationContext';
 import { applyProductImageFallback } from '../../utils/productImageFallback';
+import { isMarketplaceProductVisible } from '../../utils/productVisibility';
 import './SimilarProducts.css';
 
 const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
@@ -19,6 +20,7 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
     .filter(p =>
       p.id !== currentProduct.id &&
       p.category === currentProduct.category &&
+      isMarketplaceProductVisible(p) &&
       p.availability !== 'Out of Stock (Demo)'
     )
     .slice(0, maxProducts);

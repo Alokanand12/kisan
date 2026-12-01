@@ -1,39 +1,39 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Building2, ShoppingBag, Sprout } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { validateEmail, validateMobile, validateRequired, validatePrice } from '../utils/validation';
+import { validateEmail, validateMobile, validateRequired } from '../utils/validation';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { INDIAN_LOCATIONS, districtsByState, getVillageSuggestions } from '../utils/locationMatcher';
 import './Register.css';
+
+const OTHER_CITY = '__other__';
 
 const ROLES = [
   {
     id: 'farmer',
-    title: 'Farmer',
-    description:
-      'List your harvest directly, reach households and bulk buyers, and manage your farm produce.',
+    titleKey: 'roleFarmer',
+    descriptionKey: 'roleFarmerDescription',
     image:
       'https://images.unsplash.com/photo-1595841696677-6489ff3f8cd1?auto=format&fit=crop&w=700&q=80',
     icon: Sprout,
   },
   {
     id: 'customer',
-    title: 'Customer',
-    description:
-      'Discover fresh seasonal vegetables, fruits, grains, and spices directly from Indian farms.',
+    titleKey: 'roleCustomer',
+    descriptionKey: 'roleCustomerDescription',
     image:
       'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=80',
     icon: ShoppingBag,
   },
   {
     id: 'bulk',
-    title: 'Bulk Buyer',
-    description:
-      'Source wholesale agricultural produce directly from regional growers for your business.',
+    titleKey: 'roleBulk',
+    descriptionKey: 'roleBulkDescription',
     image:
       'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=700&q=80',
     icon: Building2,
@@ -50,6 +50,7 @@ const INITIAL_FORM = {
   confirmPassword: '',
   state: '',
   district: '',
+  customDistrict: '',
   village: '',
   farmName: '',
   farmingCategory: 'Vegetables',
@@ -60,10 +61,8 @@ const INITIAL_FORM = {
 
 function Register() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialRole = searchParams.get('role');
-  const [selectedRole, setSelectedRole] = useState(
-    ['farmer', 'customer', 'bulk'].includes(initialRole) ? initialRole : null
-  );
+  const roleParam = searchParams.get('role');
+  const selectedRole = ROLES.some((role) => role.id === roleParam) ? roleParam : null;
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState('');
@@ -72,23 +71,19 @@ function Register() {
   const { registerUser } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const roleParam = searchParams.get('role');
-    if (['farmer', 'customer', 'bulk'].includes(roleParam)) {
-      setSelectedRole(roleParam);
-    }
-  }, [searchParams]);
+  const activeRoleTitle = selectedRole
+    ? t(`auth.role${selectedRole.charAt(0).toUpperCase()}${selectedRole.slice(1)}`)
+    : '';
+  const selectedCity = form.district === OTHER_CITY ? form.customDistrict : form.district;
+  const villageSuggestions = getVillageSuggestions(form.state, selectedCity);
 
   const handleSelectRole = (roleId) => {
-    setSelectedRole(roleId);
     setSearchParams({ role: roleId });
     setErrors({});
     setSuccessMsg('');
   };
 
   const handleBackToRoles = () => {
-    setSelectedRole(null);
     setSearchParams({});
     setErrors({});
     setSuccessMsg('');
@@ -98,11 +93,20 @@ function Register() {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
+  const handleStateChange = (e) => {
+    const state = e.target.value;
+    setForm((prev) => ({ ...prev, state, district: '', customDistrict: '', village: '' }));
+    setErrors((previous) => ({ ...previous, state: '', district: '', village: '' }));
+  };
+
+  const handleDistrictChange = (e) => {
+    const district = e.target.value;
+    setForm((prev) => ({ ...prev, district, customDistrict: '', village: '' }));
+    setErrors((previous) => ({ ...previous, district: '', village: '' }));
+  };
+
   const validate = () => {
     const nextErrors = {};
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const mobileRegex = /^[6-9]\d{9}$/;
-
     if (selectedRole === 'bulk') {
       if (!validateRequired(form.businessName)) nextErrors.businessName = t('register.businessNameRequired');
       if (!validateRequired(form.contactPerson)) nextErrors.contactPerson = t('register.contactPersonRequired');
@@ -128,7 +132,8 @@ function Register() {
     }
 
     if (!validateRequired(form.state)) nextErrors.state = t('register.stateRequired');
-    if (!validateRequired(form.district)) nextErrors.district = t('register.districtRequired');
+    const selectedCity = form.district === OTHER_CITY ? form.customDistrict : form.district;
+    if (!validateRequired(selectedCity)) nextErrors.district = t('register.districtRequired');
 
     if (selectedRole === 'farmer') {
       if (!validateRequired(form.village)) nextErrors.village = t('register.villageRequired');
@@ -150,6 +155,9 @@ function Register() {
 
     setLoading(true);
     setTimeout(() => {
+      const selectedCity = form.district === OTHER_CITY
+        ? form.customDistrict.trim()
+        : form.district.trim();
       const payload = {
         role: selectedRole,
         fullName: selectedRole === 'bulk' ? form.contactPerson : form.fullName,
@@ -158,7 +166,8 @@ function Register() {
         email: form.email.trim(),
         password: form.password,
         state: form.state.trim(),
-        district: form.district.trim(),
+        district: selectedCity,
+        city: selectedCity,
         village: form.village.trim(),
         farmName: form.farmName.trim(),
         farmingCategory: form.farmingCategory,
@@ -171,7 +180,7 @@ function Register() {
       setLoading(false);
 
       if (result.success) {
-        setSuccessMsg('Registration successful! Redirecting to your dashboard...');
+        setSuccessMsg(t('auth.registrationSuccess'));
         setTimeout(() => {
           navigate(result.redirectPath);
         }, 700);
@@ -189,15 +198,16 @@ function Register() {
       >
         <div className="ks-register-header">
           <span className="ks-section__eyebrow">Join KisanSetu</span>
-          <h1>Choose Your Account Type</h1>
+          <h1>{t('auth.chooseAccountType')}</h1>
           <p className="ks-section__subtitle">
-            Select how you would like to participate in the KisanSetu marketplace.
+            {t('auth.chooseAccountTypeDescription')}
           </p>
         </div>
 
         <div className="ks-roles-grid">
           {ROLES.map((role) => {
             const Icon = role.icon;
+            const title = t(`auth.${role.titleKey}`);
             return (
               <motion.div
                 key={role.id}
@@ -205,15 +215,15 @@ function Register() {
                 whileHover={{ y: -5 }}
                 transition={{ duration: 0.2 }}
               >
-                <img src={role.image} alt={role.title} className="ks-role-card__img" />
+                <img src={role.image} alt={title} className="ks-role-card__img" />
                 <div className="ks-role-card__body">
                   <h3 className="ks-role-card__title">
                     <Icon size={20} aria-hidden="true" />
-                    <span>{role.title}</span>
+                    <span>{title}</span>
                   </h3>
-                  <p className="ks-role-card__desc">{role.description}</p>
+                  <p className="ks-role-card__desc">{t(`auth.${role.descriptionKey}`)}</p>
                   <Button variant="primary" onClick={() => handleSelectRole(role.id)}>
-                    Continue as {role.title}
+                    {t('auth.continueAsRole').replace('{role}', title)}
                   </Button>
                 </div>
               </motion.div>
@@ -228,8 +238,6 @@ function Register() {
     );
   }
 
-  const activeRoleObj = ROLES.find((r) => r.id === selectedRole);
-
   return (
     <motion.div
       className="ks-register-page"
@@ -240,12 +248,12 @@ function Register() {
       <div className="ks-reg-form-card">
         <button type="button" className="ks-reg-back-btn" onClick={handleBackToRoles}>
           <ArrowLeft size={16} aria-hidden="true" />
-          <span>Change Role</span>
+          <span>{t('auth.changeRole')}</span>
         </button>
 
-        <h2>{activeRoleObj?.title} Registration</h2>
+        <h2>{activeRoleTitle} {t('auth.registrationTitle')}</h2>
         <p className="ks-section__subtitle">
-          Create your demonstration {activeRoleObj?.title.toLowerCase()} account.
+          {t('auth.createDemoAccount').replace('{role}', activeRoleTitle.toLowerCase())}
         </p>
 
         <form className="ks-reg-form" onSubmit={handleSubmit} noValidate>
@@ -326,35 +334,90 @@ function Register() {
           </div>
 
           <div className="ks-reg-grid">
-            <Input
-              id="reg-state"
-              label={t('register.state')}
-              placeholder={t('register.statePlaceholder')}
-              value={form.state}
-              onChange={handleChange('state')}
-              error={errors.state}
-            />
-            <Input
-              id="reg-district"
-              label={t('register.district')}
-              placeholder={t('register.districtPlaceholder')}
-              value={form.district}
-              onChange={handleChange('district')}
-              error={errors.district}
-            />
+            <div className="ks-select-group">
+              <label htmlFor="reg-state" className="ks-input-label">
+                {t('register.state')}
+              </label>
+              <select
+                id="reg-state"
+                className={`ks-select-field${errors.state ? ' ks-input-field--error' : ''}`}
+                value={form.state}
+                onChange={handleStateChange}
+                aria-invalid={Boolean(errors.state)}
+                required
+              >
+                <option value="">{t('register.selectState')}</option>
+                {INDIAN_LOCATIONS.states.map((state) => (
+                  <option key={state} value={state}>{state}</option>
+                ))}
+              </select>
+              {errors.state && <span className="ks-input-error">{errors.state}</span>}
+            </div>
+            <div className="ks-select-group">
+              <label htmlFor="reg-district" className="ks-input-label">
+                {t('register.city')}
+              </label>
+              <select
+                id="reg-district"
+                className={`ks-select-field${errors.district ? ' ks-input-field--error' : ''}`}
+                value={form.district}
+                onChange={handleDistrictChange}
+                disabled={!form.state}
+                aria-invalid={Boolean(errors.district)}
+                required
+              >
+                <option value="">{t('register.selectCity')}</option>
+                {districtsByState(form.state).map((city) => (
+                  <option key={city} value={city}>{city}</option>
+                ))}
+                {form.state && <option value={OTHER_CITY}>{t('register.otherCity')}</option>}
+              </select>
+              {form.district === OTHER_CITY && (
+                <Input
+                  id="reg-custom-city"
+                  label={t('register.enterCity')}
+                  placeholder={t('register.cityPlaceholder')}
+                  value={form.customDistrict}
+                  onChange={(event) => {
+                    setForm((previous) => ({
+                      ...previous,
+                      customDistrict: event.target.value,
+                      village: '',
+                    }));
+                    setErrors((previous) => ({ ...previous, district: '', village: '' }));
+                  }}
+                  error={errors.district}
+                />
+              )}
+              {errors.district && form.district !== OTHER_CITY && (
+                <span className="ks-input-error">{errors.district}</span>
+              )}
+            </div>
           </div>
 
           {selectedRole === 'farmer' && (
             <>
               <div className="ks-reg-grid">
-                <Input
-                  id="reg-village"
-                  label={t('register.village')}
-                  placeholder={t('register.villagePlaceholder')}
-                  value={form.village}
-                  onChange={handleChange('village')}
-                  error={errors.village}
-                />
+                <div className="ks-select-group">
+                  <Input
+                    id="reg-village"
+                    label={t('register.village')}
+                    placeholder={t('register.villagePlaceholder')}
+                    value={form.village}
+                    onChange={handleChange('village')}
+                    error={errors.village}
+                    list="reg-village-suggestions"
+                    disabled={!form.state || !selectedCity}
+                    required
+                    aria-describedby="reg-village-hint"
+                  />
+                  <datalist id="reg-village-suggestions">
+                    {villageSuggestions.map((village) => (
+                      <option key={village} value={village} />
+                    ))}
+                  </datalist>
+                  <small id="reg-village-hint">{t('register.villageSuggestionHint')}</small>
+                </div>
                 <Input
                   id="reg-farm-name"
                   label={t('register.farmName')}
@@ -430,13 +493,13 @@ function Register() {
           <Button type="submit" variant="primary" loading={loading}>
             {t('register.createAccount', 'Create {role} Account').replace(
               '{role}',
-              activeRoleObj?.title || ''
+              activeRoleTitle
             )}
           </Button>
         </form>
 
         <div className="ks-login-footer">
-          Already registered? <Link to="/login">Sign in</Link>
+          {t('auth.alreadyAccount')} <Link to="/login">{t('auth.signInNow')}</Link>
         </div>
       </div>
     </motion.div>

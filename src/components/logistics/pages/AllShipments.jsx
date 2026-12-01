@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLogistics } from '../../../context/LogisticsContext';
 import {
@@ -7,13 +7,8 @@ import {
   ChevronDown,
   ChevronUp,
   MoreVertical,
-  Edit,
   Truck,
   Eye,
-  Check,
-  X,
-  RotateCcw,
-  AlertTriangle,
   Package,
   Download,
   RefreshCw,
@@ -22,45 +17,45 @@ import './AllShipments.css';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Statuses' },
-  { value: 'pending_assignment', label: 'Pending Assignment' },
+  { value: 'order_placed', label: 'Order Placed' },
+  { value: 'order_confirmed', label: 'Order Confirmed' },
   { value: 'assigned', label: 'Assigned' },
   { value: 'picked_up', label: 'Picked Up' },
   { value: 'in_transit', label: 'In Transit' },
   { value: 'out_for_delivery', label: 'Out for Delivery' },
+  { value: 'attempted', label: 'Delivery Attempted' },
   { value: 'delivered', label: 'Delivered' },
-  { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'returned', label: 'Returned' },
   { value: 'failed', label: 'Failed' },
-  { value: 'on_hold', label: 'On Hold' },
 ];
 
 const STATUS_COLORS = {
-  pending_assignment: '#F59E0B',
+  order_placed: '#6B7280',
+  order_confirmed: '#3B82F6',
   assigned: '#3B82F6',
   picked_up: '#8B5CF6',
   in_transit: '#06B6D4',
   out_for_delivery: '#F97316',
+  attempted: '#F97316',
   delivered: '#10B981',
-  completed: '#059669',
   cancelled: '#EF4444',
   returned: '#6366F1',
   failed: '#DC2626',
-  on_hold: '#6B7280',
 };
 
 const STATUS_LABELS = {
-  pending_assignment: 'Pending Assignment',
+  order_placed: 'Order Placed',
+  order_confirmed: 'Order Confirmed',
   assigned: 'Assigned',
   picked_up: 'Picked Up',
   in_transit: 'In Transit',
   out_for_delivery: 'Out for Delivery',
+  attempted: 'Delivery Attempted',
   delivered: 'Delivered',
-  completed: 'Completed',
   cancelled: 'Cancelled',
   returned: 'Returned',
   failed: 'Failed',
-  on_hold: 'On Hold',
 };
 
 const ITEMS_PER_PAGE = 15;
@@ -78,7 +73,7 @@ function StatusBadge({ status }) {
   );
 }
 
-function ActionDropdown({ shipment, onAssign, onView, onUpdateStatus, onCancel }) {
+function ActionDropdown({ shipment, onAssign, onView, onUpdateStatus, getValidNextStatuses }) {
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -92,21 +87,7 @@ function ActionDropdown({ shipment, onAssign, onView, onUpdateStatus, onCancel }
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const validTransitions = {
-    pending_assignment: ['assigned', 'cancelled', 'on_hold'],
-    assigned: ['picked_up', 'cancelled', 'on_hold'],
-    picked_up: ['in_transit', 'cancelled', 'returned', 'on_hold'],
-    in_transit: ['out_for_delivery', 'cancelled', 'returned', 'on_hold'],
-    out_for_delivery: ['delivered', 'failed', 'returned', 'on_hold'],
-    delivered: ['completed', 'returned'],
-    completed: ['returned'],
-    cancelled: [],
-    returned: [],
-    failed: ['returned', 'cancelled'],
-    on_hold: ['pending_assignment', 'assigned', 'cancelled'],
-  };
-
-  const availableTransitions = validTransitions[shipment.status] || [];
+  const availableTransitions = getValidNextStatuses(shipment.status).filter((status) => status !== 'assigned');
 
   return (
     <div className="all-shipments__action-dropdown" ref={dropdownRef}>
@@ -131,7 +112,7 @@ function ActionDropdown({ shipment, onAssign, onView, onUpdateStatus, onCancel }
             <span>View Details</span>
           </button>
 
-          {shipment.status === 'pending_assignment' && (
+          {['order_placed', 'order_confirmed'].includes(shipment.status) && (
             <button
               className="all-shipments__dropdown-item"
               role="menuitem"
@@ -162,42 +143,13 @@ function ActionDropdown({ shipment, onAssign, onView, onUpdateStatus, onCancel }
             </>
           )}
 
-          {['delivered', 'completed'].includes(shipment.status) && (
-            <>
-              <div className="all-shipments__dropdown-divider" />
-              <button
-                className="all-shipments__dropdown-item all-shipments__dropdown-item--danger"
-                role="menuitem"
-                onClick={() => { onCancel(shipment.id); setOpen(false); }}
-              >
-                <RotateCcw size={16} />
-                <span>Mark as Returned</span>
-              </button>
-            </>
-          )}
-
-          {shipment.status === 'failed' && (
-            <>
-              <div className="all-shipments__dropdown-divider" />
-              <button
-                className="all-shipments__dropdown-item"
-                role="menuitem"
-                onClick={() => { onUpdateStatus(shipment.id, 'returned'); setOpen(false); }}
-              >
-                <RotateCcw size={16} />
-                <span>Mark as Returned</span>
-              </button>
-            </>
-          )}
         </div>
       )}
     </div>
   );
 }
 
-function ShipmentRow({ shipment, onView, onAssign, onUpdateStatus, onCancel, isSelected, onSelect }) {
-  const statusColor = STATUS_COLORS[shipment.status] || '#6B7280';
-
+function ShipmentRow({ shipment, onView, onAssign, onUpdateStatus, getValidNextStatuses, isSelected, onSelect }) {
   return (
     <tr className={`all-shipments__row ${isSelected ? 'all-shipments__row--selected' : ''}`}>
       <td className="all-shipments__cell all-shipments__cell--checkbox">
@@ -264,7 +216,7 @@ function ShipmentRow({ shipment, onView, onAssign, onUpdateStatus, onCancel, isS
           onAssign={onAssign}
           onView={onView}
           onUpdateStatus={onUpdateStatus}
-          onCancel={onCancel}
+          getValidNextStatuses={getValidNextStatuses}
         />
       </td>
     </tr>
@@ -272,7 +224,7 @@ function ShipmentRow({ shipment, onView, onAssign, onUpdateStatus, onCancel, isS
 }
 
 function AllShipments() {
-  const { shipments, updateShipmentStatus, assignPartnerToShipment, getPartnerById, notifications } = useLogistics();
+  const { shipments, updateShipmentStatus, getValidNextStatuses, isValidTransition } = useLogistics();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -349,17 +301,17 @@ function AllShipments() {
   }, [navigate]);
 
   const handleAssign = useCallback((shipment) => {
-    // Open assignment modal - will be implemented
-    console.log('Assign partner for:', shipment.id);
-  }, []);
+    navigate(`/admin/logistics/dispatch?shipment=${encodeURIComponent(shipment.id)}`);
+  }, [navigate]);
 
   const handleUpdateStatus = useCallback((shipmentId, newStatus) => {
     updateShipmentStatus(shipmentId, newStatus);
   }, [updateShipmentStatus]);
 
-  const handleCancel = useCallback((shipmentId) => {
-    updateShipmentStatus(shipmentId, 'cancelled');
-  }, [updateShipmentStatus]);
+  const handleRefresh = useCallback(() => {
+    window.dispatchEvent(new Event('kisansetu:orders-updated'));
+    setCurrentPage(1);
+  }, []);
 
   const handleSelect = useCallback((id) => {
     setSelectedIds(prev => {
@@ -386,20 +338,11 @@ function AllShipments() {
 
     selectedIds.forEach(id => {
       const shipment = shipments.find(s => s.id === id);
-      if (!shipment) return;
+      if (!shipment || !isValidTransition(shipment.status, 'cancelled')) return;
 
       switch (bulkAction) {
-        case 'assign':
-          // Would open bulk assignment modal
-          break;
         case 'cancel':
           updateShipmentStatus(id, 'cancelled');
-          break;
-        case 'hold':
-          updateShipmentStatus(id, 'on_hold');
-          break;
-        case 'export':
-          // Would trigger export
           break;
         default:
           break;
@@ -407,13 +350,13 @@ function AllShipments() {
     });
     setSelectedIds(new Set());
     setBulkAction('');
-  }, [bulkAction, selectedIds, shipments, updateShipmentStatus]);
+  }, [bulkAction, selectedIds, shipments, updateShipmentStatus, isValidTransition]);
 
   const handleExport = useCallback(() => {
     const data = filteredShipments.map(s => ({
       'Tracking Number': s.trackingNumber,
       'Order ID': s.orderId,
-      'Status': STATUS_LABELS[s.status],
+      'Status': STATUS_LABELS[s.status] || s.status,
       'Partner': s.partnerName || 'Unassigned',
       'Carrier': s.carrier,
       'Pickup': `${s.pickupAddress?.city}, ${s.pickupAddress?.state}`,
@@ -449,7 +392,7 @@ function AllShipments() {
             <Download size={16} />
             <span>Export CSV</span>
           </button>
-          <button className="all-shipments__btn all-shipments__btn--primary" onClick={() => {}}>
+          <button className="all-shipments__btn all-shipments__btn--primary" onClick={handleRefresh}>
             <RefreshCw size={16} />
             <span>Refresh</span>
           </button>
@@ -538,7 +481,9 @@ function AllShipments() {
                 <input
                   type="checkbox"
                   checked={selectedIds.size === paginatedShipments.length && paginatedShipments.length > 0}
-                  indeterminate={selectedIds.size > 0 && selectedIds.size < paginatedShipments.length}
+                  ref={(element) => {
+                    if (element) element.indeterminate = selectedIds.size > 0 && selectedIds.size < paginatedShipments.length;
+                  }}
                   onChange={handleSelectAll}
                   aria-label="Select all shipments"
                 />
@@ -600,7 +545,7 @@ function AllShipments() {
                   onView={handleView}
                   onAssign={handleAssign}
                   onUpdateStatus={handleUpdateStatus}
-                  onCancel={handleCancel}
+                  getValidNextStatuses={getValidNextStatuses}
                   isSelected={selectedIds.has(shipment.id)}
                   onSelect={handleSelect}
                 />
@@ -624,10 +569,7 @@ function AllShipments() {
               aria-label="Bulk action"
             >
               <option value="">Bulk Actions...</option>
-              <option value="assign">Assign Partner</option>
               <option value="cancel">Cancel Shipments</option>
-              <option value="hold">Put On Hold</option>
-              <option value="export">Export Selected</option>
             </select>
             <button
               className="all-shipments__btn all-shipments__btn--primary"

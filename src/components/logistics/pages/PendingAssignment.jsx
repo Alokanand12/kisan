@@ -8,7 +8,6 @@ import {
   ChevronUp,
   Truck,
   Eye,
-  User,
   MapPin,
   Package,
   AlertCircle,
@@ -17,11 +16,13 @@ import {
 import './PendingAssignment.css';
 
 const STATUS_LABELS = {
-  pending_assignment: 'Pending Assignment',
+  order_placed: 'Order Placed',
+  order_confirmed: 'Order Confirmed',
 };
 
 const STATUS_COLORS = {
-  pending_assignment: '#F59E0B',
+  order_placed: '#6B7280',
+  order_confirmed: '#3B82F6',
 };
 
 const ITEMS_PER_PAGE = 15;
@@ -125,7 +126,7 @@ function ShipmentRow({ shipment, onView, onAssign, isSelected, onSelect }) {
 }
 
 function PendingAssignment() {
-  const { shipments, updateShipmentStatus } = useLogistics();
+  const { shipments } = useLogistics();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortConfig, setSortConfig] = useState({ key: 'createdAt', direction: 'asc' }); // Oldest first for priority
@@ -141,7 +142,7 @@ function PendingAssignment() {
   };
 
   const pendingShipments = useMemo(() => {
-    let result = shipments.filter(s => s.status === 'pending_assignment');
+    let result = shipments.filter((shipment) => ['order_placed', 'order_confirmed'].includes(shipment.status));
 
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -180,10 +181,8 @@ function PendingAssignment() {
   }, [navigate]);
 
   const handleAssign = useCallback((shipment) => {
-    // This will open the assignment modal
-    const event = new CustomEvent('open-assignment-modal', { detail: { shipment } });
-    window.dispatchEvent(event);
-  }, []);
+    navigate(`/admin/logistics/dispatch?shipment=${encodeURIComponent(shipment.id)}`);
+  }, [navigate]);
 
   const handleSelect = useCallback((id) => {
     setSelectedIds(prev => {
@@ -204,13 +203,9 @@ function PendingAssignment() {
 
   const handleBulkAssign = useCallback(() => {
     if (selectedIds.size === 0) return;
-    // Open bulk assignment modal
-    const event = new CustomEvent('open-bulk-assignment-modal', {
-      detail: { shipmentIds: Array.from(selectedIds) }
-    });
-    window.dispatchEvent(event);
+    navigate(`/admin/logistics/dispatch?shipments=${Array.from(selectedIds).map(encodeURIComponent).join(',')}`);
     setSelectedIds(new Set());
-  }, [selectedIds]);
+  }, [navigate, selectedIds]);
 
   const urgentCount = pendingShipments.filter(s => {
     const hoursWaiting = (Date.now() - new Date(s.createdAt).getTime()) / (1000 * 60 * 60);
@@ -322,7 +317,9 @@ function PendingAssignment() {
                 <input
                   type="checkbox"
                   checked={selectedIds.size === paginatedShipments.length && paginatedShipments.length > 0}
-                  indeterminate={selectedIds.size > 0 && selectedIds.size < paginatedShipments.length}
+                  ref={(element) => {
+                    if (element) element.indeterminate = selectedIds.size > 0 && selectedIds.size < paginatedShipments.length;
+                  }}
                   onChange={handleSelectAll}
                   aria-label="Select all shipments"
                 />

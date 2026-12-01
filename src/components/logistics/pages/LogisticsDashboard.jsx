@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useLogistics } from '../../../context/LogisticsContext';
 import { motion } from 'framer-motion';
 import {
@@ -14,7 +15,6 @@ import {
   Activity,
   RotateCcw,
   XCircle,
-  Pause,
   Brain,
   Zap,
   TrendingDown,
@@ -49,45 +49,45 @@ import { generatePriceTrendAnalysis } from '../../../utils/demandForecast';
 import './LogisticsDashboard.css';
 
 const STATUS_COLORS = {
-  pending_assignment: '#F59E0B',
+  order_placed: '#6B7280',
+  order_confirmed: '#3B82F6',
   assigned: '#3B82F6',
   picked_up: '#8B5CF6',
   in_transit: '#06B6D4',
   out_for_delivery: '#F97316',
+  attempted: '#F97316',
   delivered: '#10B981',
-  completed: '#059669',
   cancelled: '#EF4444',
   returned: '#6366F1',
   failed: '#DC2626',
-  on_hold: '#6B7280',
 };
 
 const STATUS_LABELS = {
-  pending_assignment: 'Pending Assignment',
+  order_placed: 'Order Placed',
+  order_confirmed: 'Order Confirmed',
   assigned: 'Assigned',
   picked_up: 'Picked Up',
   in_transit: 'In Transit',
   out_for_delivery: 'Out for Delivery',
+  attempted: 'Delivery Attempted',
   delivered: 'Delivered',
-  completed: 'Completed',
   cancelled: 'Cancelled',
   returned: 'Returned',
   failed: 'Failed',
-  on_hold: 'On Hold',
 };
 
 const STATUS_ICONS = {
-  pending_assignment: <Clock size={20} />,
+  order_placed: <Clock size={20} />,
+  order_confirmed: <CheckCircle2 size={20} />,
   assigned: <Package size={20} />,
   picked_up: <Truck size={20} />,
   in_transit: <MapPin size={20} />,
   out_for_delivery: <Activity size={20} />,
+  attempted: <AlertTriangle size={20} />,
   delivered: <CheckCircle2 size={20} />,
-  completed: <CheckCircle2 size={20} />,
   cancelled: <AlertTriangle size={20} />,
   returned: <RotateCcw size={20} />,
   failed: <XCircle size={20} />,
-  on_hold: <Pause size={20} />,
 };
 
 const logisticsTabs = [
@@ -107,9 +107,11 @@ function StatCard({ title, value, change, icon: Icon, color, trend = 'up' }) {
         <div className="logistics-dashboard__stat-icon" style={{ background: `${color}15`, color }}>
           <Icon size={24} />
         </div>
-        <div className="logistics-dashboard__stat-trend" style={{ color: trend === 'up' ? 'var(--color-success)' : 'var(--color-error)' }}>
-          {change >= 0 ? '↑' : '↓'} {Math.abs(change)}%
-        </div>
+        {Number.isFinite(change) && (
+          <div className="logistics-dashboard__stat-trend" style={{ color: trend === 'up' ? 'var(--color-success)' : 'var(--color-error)' }}>
+            {change >= 0 ? '↑' : '↓'} {Math.abs(change)}%
+          </div>
+        )}
       </div>
       <div className="logistics-dashboard__stat-value">{value}</div>
       <div className="logistics-dashboard__stat-title">{title}</div>
@@ -547,14 +549,14 @@ const generateLogisticsStockAlerts = () => [
 ];
 
 function LogisticsDashboard() {
-  const { shipments, deliveryPartners, getAnalytics } = useLogistics();
+  const { shipments, deliveryPartners, notifications, markNotificationRead, getAnalytics } = useLogistics();
   const stats = getAnalytics();
   const [activeTab, setActiveTab] = useState('overview');
 
-  const totalShipments = stats.total || shipments.length;
-  const activeShipments = stats.inTransit || shipments.filter(s => ['assigned', 'picked_up', 'in_transit', 'out_for_delivery'].includes(s.status)).length;
-  const completedShipments = stats.delivered || shipments.filter(s => ['delivered', 'completed'].includes(s.status)).length;
-  const pendingAssignments = stats.pending || shipments.filter(s => s.status === 'pending_assignment').length;
+  const totalShipments = stats.total;
+  const activeShipments = stats.inTransit;
+  const completedShipments = stats.delivered;
+  const pendingAssignments = stats.pending;
   const activePartners = deliveryPartners.filter(p => p.isActive).length;
 
   const logisticsAIInsights = useMemo(() => generateLogisticsAIInsights(), []);
@@ -615,44 +617,48 @@ function LogisticsDashboard() {
               <StatCard
                 title="Total Shipments"
                 value={totalShipments}
-                change={12}
                 icon={Package}
                 color="var(--color-primary)"
               />
               <StatCard
                 title="Active Deliveries"
                 value={activeShipments}
-                change={5}
                 icon={Truck}
                 color="var(--color-info)"
               />
               <StatCard
                 title="Completed"
                 value={completedShipments}
-                change={8}
                 icon={CheckCircle2}
                 color="var(--color-success)"
               />
               <StatCard
                 title="Pending Assignment"
                 value={pendingAssignments}
-                change={-3}
-                trend="down"
                 icon={Clock}
                 color="var(--color-warning)"
               />
               <StatCard
                 title="Active Partners"
                 value={activePartners}
-                change={2}
                 icon={Users}
                 color="var(--color-secondary)"
               />
               <StatCard
+                title="Delayed Shipments"
+                value={stats.delayed}
+                icon={AlertTriangle}
+                color="var(--color-warning)"
+              />
+              <StatCard
+                title="Estimated Shipping Revenue"
+                value={`₹${Number(stats.totalRevenue || 0).toLocaleString('en-IN')}`}
+                icon={DollarSign}
+                color="var(--color-success)"
+              />
+              <StatCard
                 title="Avg Delivery Time"
-                value={`${stats.avgDeliveryTime || 2.4} hrs`}
-                change={-10}
-                trend="down"
+                value={`${stats.avgDeliveryTime} hrs`}
                 icon={Clock}
                 color="var(--color-purple)"
               />
@@ -667,6 +673,50 @@ function LogisticsDashboard() {
                 <DeliveryPerformanceChart shipments={shipments} />
                 <PartnerPerformanceChart partners={deliveryPartners} />
               </div>
+            </div>
+
+            <section className="logistics-dashboard__delivery-alerts" aria-label="Delivery alerts">
+              <div className="logistics-dashboard__delivery-alerts-heading">
+                <div>
+                  <h3>Delivery alerts</h3>
+                  <p>Counts derived from the current demo shipment records.</p>
+                </div>
+                <Link to="/admin/logistics/notifications">View notifications</Link>
+              </div>
+              <div className="logistics-dashboard__delivery-alerts-grid">
+                <Link to="/admin/logistics/pending">
+                  <span>Pending dispatch</span>
+                  <strong>{stats.pending}</strong>
+                </Link>
+                <Link to="/admin/logistics/active">
+                  <span>Out for delivery</span>
+                  <strong>{shipments.filter((shipment) => shipment.status === 'out_for_delivery').length}</strong>
+                </Link>
+                <Link to="/admin/logistics/active">
+                  <span>Delayed shipments</span>
+                  <strong>{stats.delayed}</strong>
+                </Link>
+              </div>
+              {notifications.filter((notification) => !notification.archived).slice(0, 3).map((notification) => (
+                <div className="logistics-dashboard__delivery-alert" key={notification.id}>
+                  <span className={!notification.read ? 'is-unread' : ''} aria-hidden="true" />
+                  <p>{notification.message || notification.title}</p>
+                  {!notification.read && (
+                    <button type="button" onClick={() => markNotificationRead(notification.id)}>Mark read</button>
+                  )}
+                </div>
+              ))}
+            </section>
+
+            <div className="logistics-dashboard__quick-actions">
+              <div>
+                <h3>Quick actions</h3>
+                <p>Manage the current shipment queue and planning tools.</p>
+              </div>
+              <Link to="/admin/logistics/dispatch">Dispatch orders</Link>
+              <Link to="/admin/logistics/shipments">View shipments</Link>
+              <Link to="/admin/logistics/routes">Plan a route</Link>
+              <Link to="/admin/logistics/shipping-calculator">Estimate shipping cost</Link>
             </div>
 
             <div className="logistics-dashboard__bottom-section">
@@ -743,8 +793,8 @@ function LogisticsDashboard() {
                           lowerBound: f.lowerBound,
                           upperBound: f.upperBound,
                           confidence: f.confidence,
-                          trend: productTrend.trend,
-                          changePct: productTrend.priceChange / 3,
+                          trend: f.trend,
+                          changePct: f.changePct,
                         }))}
                         productName={productTrend.productName}
                         unit={productTrend.unit}
@@ -757,10 +807,7 @@ function LogisticsDashboard() {
                     ))}
                   </>
                 ) : (
-                  <div className="logistics-dashboard__loading">
-                    <RotateCcw className="logistics-dashboard__loading-spin" size={48} />
-                    <p>No price trend data available</p>
-                  </div>
+                  <p>No sample price trend data matches these filters.</p>
                 )}
 
                 {priceTrends && priceTrends.alerts && priceTrends.alerts.length > 0 && (
@@ -806,14 +853,16 @@ function LogisticsDashboard() {
             <div className="logistics-dashboard__page-header">
               <div>
                 <h2>Route Optimization</h2>
-                <p>AI-powered route consolidation and optimization</p>
+                <p>Plan and save illustrative routes between supported sample locations.</p>
               </div>
             </div>
             <div className="logistics-dashboard__tab-placeholder">
               <Route size={48} />
-              <h3>Route Optimization</h3>
-              <p>Route consolidation suggestions and efficiency improvements.</p>
-              <span className="logistics-dashboard__demo-badge">Simulated Demo Predictions</span>
+              <h3>Sample route planner</h3>
+              <p>Distance and travel time are estimates. No live GPS or road-routing service is connected.</p>
+              <Link className="logistics-dashboard__btn logistics-dashboard__btn--primary" to="/admin/logistics/routes">
+                Open route management
+              </Link>
             </div>
           </div>
         );
@@ -823,14 +872,16 @@ function LogisticsDashboard() {
             <div className="logistics-dashboard__page-header">
               <div>
                 <h2>Cost Analysis</h2>
-                <p>Comprehensive logistics cost breakdown</p>
+                <p>Transparent shipping-cost estimates calculated from local demo rates.</p>
               </div>
             </div>
             <div className="logistics-dashboard__tab-placeholder">
               <Fuel size={48} />
-              <h3>Cost Analysis</h3>
-              <p>Fuel costs, vehicle maintenance, and total cost of ownership analysis.</p>
-              <span className="logistics-dashboard__demo-badge">Simulated Demo Predictions</span>
+              <h3>Shipping cost calculator</h3>
+              <p>Enter route distance, package weight, and delivery type to see a sample cost breakdown.</p>
+              <Link className="logistics-dashboard__btn logistics-dashboard__btn--primary" to="/admin/logistics/shipping-calculator">
+                Open calculator
+              </Link>
             </div>
           </div>
         );
@@ -893,8 +944,10 @@ function LogisticsDashboard() {
   return (
     <div className="logistics-dashboard" role="main">
       <div className="logistics-dashboard__header">
-        <h1 className="logistics-dashboard__title">Logistics Dashboard</h1>
-        <p className="logistics-dashboard__subtitle">Overview of all shipments, deliveries, and partner performance</p>
+        <h1 className="logistics-dashboard__title">Smart Logistics &amp; Delivery Management</h1>
+        <p className="logistics-dashboard__subtitle">
+          Demo shipment records and locally calculated delivery insights. No live GPS or carrier data.
+        </p>
       </div>
 
       <div className="logistics-dashboard__tabs" role="tablist" aria-label="Logistics dashboard tabs">

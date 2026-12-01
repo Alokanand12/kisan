@@ -1,0 +1,673 @@
+.logistics-tools {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 2vw, 1.75rem);
+  color: var(--color-text);
+}
+
+.logistics-tools__page-header,
+.logistics-tools__panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.logistics-tools__page-header {
+  align-items: center;
+  padding: 0.25rem 0 0.5rem;
+}
+
+.logistics-tools__page-header h1 {
+  margin: 0.15rem 0 0.35rem;
+  color: var(--color-text);
+  font-size: clamp(1.55rem, 2.4vw, 2.15rem);
+  line-height: 1.2;
+}
+
+.logistics-tools__page-header p,
+.logistics-tools__panel-heading p,
+.logistics-tools__panel > p,
+.logistics-tools__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+
+.logistics-tools__eyebrow {
+  color: var(--color-primary) !important;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.logistics-tools__demo-label {
+  flex: 0 0 auto;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  padding: 0.55rem 0.8rem;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+}
+
+.logistics-tools__grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.logistics-tools__grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.logistics-tools__panel {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm, 0 4px 16px rgba(0, 0, 0, 0.05));
+  padding: clamp(1rem, 2vw, 1.4rem);
+}
+
+.logistics-tools__panel h2 {
+  margin: 0 0 0.55rem;
+  color: var(--color-text);
+  font-size: 1.08rem;
+}
+
+.logistics-tools__panel-heading {
+  margin-bottom: 1rem;
+}
+
+.logistics-tools__back,
+.logistics-tools__text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.logistics-tools__back {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+}
+
+.logistics-tools__button {
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 0.65rem;
+  background: var(--color-primary);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  padding: 0.6rem 0.95rem;
+  text-decoration: none;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.logistics-tools__button:hover:not(:disabled) {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+
+.logistics-tools__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.logistics-tools__button--secondary {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.logistics-tools__status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.4rem 0.7rem;
+  white-space: nowrap;
+}
+
+.logistics-tools__status--delivered {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+}
+
+.logistics-tools__status--cancelled,
+.logistics-tools__status--failed,
+.logistics-tools__status--returned {
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+  color: var(--color-error);
+}
+
+.logistics-tools__info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.logistics-tools__info-card {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-background, var(--color-surface));
+  padding: 0.8rem;
+}
+
+.logistics-tools__info-card span,
+.logistics-tools__info-card strong {
+  display: block;
+}
+
+.logistics-tools__info-card span {
+  margin-bottom: 0.35rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.logistics-tools__info-card strong {
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.logistics-tools__timeline {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0.2rem 0 0.4rem;
+}
+
+.logistics-tools__timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.7rem;
+  min-height: 4.2rem;
+  color: var(--color-text-muted);
+}
+
+.logistics-tools__timeline-item:not(:last-child)::before {
+  position: absolute;
+  top: 1.75rem;
+  bottom: -0.1rem;
+  left: 0.88rem;
+  width: 2px;
+  background: var(--color-border);
+  content: "";
+}
+
+.logistics-tools__timeline-marker {
+  z-index: 1;
+  display: flex;
+  width: 1.8rem;
+  height: 1.8rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.logistics-tools__timeline-item.is-complete,
+.logistics-tools__timeline-item.is-current {
+  color: var(--color-text);
+}
+
+.logistics-tools__timeline-item.is-complete .logistics-tools__timeline-marker,
+.logistics-tools__timeline-item.is-current .logistics-tools__timeline-marker {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.logistics-tools__timeline-item strong,
+.logistics-tools__timeline-item span,
+.logistics-tools__timeline-item small {
+  display: block;
+}
+
+.logistics-tools__timeline-item strong {
+  margin: 0.05rem 0 0.2rem;
+  font-size: 0.9rem;
+}
+
+.logistics-tools__timeline-item span,
+.logistics-tools__timeline-item small {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.logistics-tools__timeline-item small {
+  margin-top: 0.25rem;
+}
+
+.logistics-tools__status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.6rem;
+}
+
+.logistics-tools__notice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  padding: 0.75rem;
+  font-size: 0.88rem;
+}
+
+.logistics-tools__notice--warning,
+.logistics-tools__inline-warning {
+  border-color: color-mix(in srgb, var(--color-warning) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+  color: var(--color-warning);
+}
+
+.logistics-tools__form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.logistics-tools__form label {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--color-text);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.logistics-tools__form input,
+.logistics-tools__form select {
+  width: 100%;
+  min-height: 2.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+}
+
+.logistics-tools__form input:focus,
+.logistics-tools__form select:focus {
+  border-color: var(--color-primary);
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.logistics-tools__label-hint,
+.logistics-tools__footnote {
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.logistics-tools__estimate-box {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-background, var(--color-surface));
+  padding: 0.85rem;
+}
+
+.logistics-tools__estimate-box span,
+.logistics-tools__estimate-box strong {
+  display: block;
+}
+
+.logistics-tools__estimate-box span {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.logistics-tools__estimate-box strong {
+  margin-top: 0.2rem;
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.logistics-tools__form-message {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 0.84rem;
+}
+
+.logistics-tools__inline-warning {
+  margin: 0;
+  border-radius: 0.6rem;
+  padding: 0.65rem;
+  font-size: 0.8rem;
+}
+
+.logistics-tools__dispatch-list {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.logistics-tools__dispatch-row {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  padding: 0.75rem;
+  text-align: left;
+}
+
+.logistics-tools__dispatch-row.is-selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 16%, transparent);
+}
+
+.logistics-tools__dispatch-icon,
+.logistics-tools__saved-route-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+
+.logistics-tools__dispatch-row strong,
+.logistics-tools__dispatch-row small {
+  display: block;
+}
+
+.logistics-tools__dispatch-row strong {
+  font-size: 0.85rem;
+}
+
+.logistics-tools__dispatch-row small {
+  overflow: hidden;
+  margin-top: 0.2rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logistics-tools__empty {
+  display: grid;
+  min-height: 15rem;
+  justify-items: center;
+  align-content: center;
+  gap: 0.7rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.logistics-tools__empty h1,
+.logistics-tools__empty p {
+  margin: 0;
+}
+
+.logistics-tools__empty--compact {
+  min-height: 8rem;
+}
+
+.logistics-tools__route-map {
+  position: relative;
+  overflow: hidden;
+  min-height: 18rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+}
+
+.logistics-tools__map-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-border) 55%, transparent) 1px, transparent 1px);
+  background-size: 26px 26px;
+  opacity: 0.45;
+}
+
+.logistics-tools__route-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.logistics-tools__route-map path {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-dasharray: 8 7;
+  stroke-width: 5;
+}
+
+.logistics-tools__route-map circle {
+  fill: var(--color-surface);
+  stroke: var(--color-primary);
+  stroke-width: 5;
+}
+
+.logistics-tools__route-map circle.is-start {
+  fill: var(--color-success);
+  stroke: var(--color-surface);
+}
+
+.logistics-tools__route-map circle.is-end {
+  fill: var(--color-error);
+  stroke: var(--color-surface);
+}
+
+.logistics-tools__map-label {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.74rem;
+  font-weight: 650;
+  padding: 0.35rem 0.55rem;
+}
+
+.logistics-tools__map-label--start {
+  bottom: 1.4rem;
+  left: 1rem;
+}
+
+.logistics-tools__map-label--end {
+  top: 1.25rem;
+  right: 1rem;
+}
+
+.logistics-tools__map-stop {
+  position: absolute;
+  top: 43%;
+  left: 44%;
+  border-radius: 999px;
+  background: var(--color-warning);
+  color: #1f2937;
+  font-size: 0.7rem;
+  padding: 0.25rem 0.45rem;
+}
+
+.logistics-tools__route-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.logistics-tools__route-summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.logistics-tools__route-summary strong {
+  color: var(--color-text);
+}
+
+.logistics-tools__routes-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.logistics-tools__saved-route {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto auto;
+  gap: 0.8rem;
+  align-items: center;
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.8rem;
+}
+
+.logistics-tools__saved-route strong,
+.logistics-tools__saved-route span,
+.logistics-tools__saved-route small {
+  display: block;
+}
+
+.logistics-tools__saved-route span,
+.logistics-tools__saved-route small {
+  margin-top: 0.18rem;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.logistics-tools__saved-route > span {
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.logistics-tools__text-button {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.logistics-tools__cost-total {
+  display: grid;
+  gap: 0.35rem;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  padding: 1.1rem;
+}
+
+.logistics-tools__cost-total span,
+.logistics-tools__cost-total small {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+.logistics-tools__cost-total strong {
+  color: var(--color-primary);
+  font-size: 2rem;
+}
+
+.logistics-tools__cost-breakdown {
+  display: grid;
+  gap: 0;
+  margin: 1rem 0;
+}
+
+.logistics-tools__cost-breakdown > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--color-border);
+  padding: 0.65rem 0;
+  font-size: 0.84rem;
+}
+
+.logistics-tools__cost-breakdown span {
+  color: var(--color-text-muted);
+}
+
+.logistics-tools__cost-breakdown strong {
+  color: var(--color-text);
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .logistics-tools__grid--two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .logistics-tools__page-header,
+  .logistics-tools__panel-heading {
+    align-items: flex-start;
+  }
+
+  .logistics-tools__page-header {
+    flex-wrap: wrap;
+  }
+
+  .logistics-tools__info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .logistics-tools__dispatch-row {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+  }
+
+  .logistics-tools__dispatch-row .logistics-tools__status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .logistics-tools__saved-route {
+    grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+  }
+
+  .logistics-tools__saved-route > span {
+    grid-column: 2;
+    white-space: normal;
+  }
+
+  .logistics-tools__saved-route .logistics-tools__text-button {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .logistics-tools__estimate-box {
+    grid-template-columns: 1fr;
+  }
+}

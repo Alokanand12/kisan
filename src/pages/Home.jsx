@@ -21,8 +21,10 @@ import Button from '../components/ui/Button';
 import { useCart } from '../context/CartContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useProducts } from '../context/ProductContext';
-import marketHero from '../assets/organic-market-hero.svg';
+import { useNotifications } from '../context/NotificationContext';
 import { applyProductImageFallback } from '../utils/productImageFallback';
+import { isMarketplaceProductVisible } from '../utils/productVisibility';
+import { getMinimumOrderQuantity } from '../utils/bulkPricing';
 import './Home.css';
 
 const DEMO_MANDI_PRICES = [
@@ -117,18 +119,23 @@ function Home() {
   const [addedId, setAddedId] = useState(null);
   const addFeedbackTimeout = useRef(null);
   const { products, loading } = useProducts();
+  const marketplaceProducts = useMemo(
+    () => products.filter(isMarketplaceProductVisible),
+    [products]
+  );
   const { addToCart } = useCart();
+  const { addNotification } = useNotifications();
   const { t } = useLanguage();
   const location = useLocation();
 
   const categories = useMemo(
-    () => ['All', ...new Set(products.map((product) => product.category).filter(Boolean))],
-    [products]
+    () => ['All', ...new Set(marketplaceProducts.map((product) => product.category).filter(Boolean))],
+    [marketplaceProducts]
   );
 
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase();
-    return products.filter((product) => {
+    return marketplaceProducts.filter((product) => {
       const matchesCategory =
         selectedCategory === 'All' || product.category === selectedCategory;
       const searchableFields = [
@@ -145,24 +152,24 @@ function Home() {
         );
       return matchesCategory && matchesSearch;
     });
-  }, [products, searchQuery, selectedCategory]);
+  }, [marketplaceProducts, searchQuery, selectedCategory]);
 
   const featuredProducts = filteredProducts.slice(0, 4);
 
   const demoStats = useMemo(() => {
     const farmerCount = new Set(
-      products.map((product) => product.farmerName).filter(Boolean)
+      marketplaceProducts.map((product) => product.farmerName).filter(Boolean)
     ).size;
     const categoryCount = new Set(
-      products.map((product) => product.category).filter(Boolean)
+      marketplaceProducts.map((product) => product.category).filter(Boolean)
     ).size;
 
     return [
-      { value: products.length, label: t('home.statProducts') },
+      { value: marketplaceProducts.length, label: t('home.statProducts') },
       { value: farmerCount, label: t('home.statFarmers') },
       { value: categoryCount, label: t('home.statCategories') },
     ];
-  }, [products, t]);
+  }, [marketplaceProducts, t]);
 
   useEffect(() => {
     if (!location.hash) return undefined;
@@ -197,7 +204,14 @@ function Home() {
   };
 
   const handleAddToCart = (product) => {
-    addToCart(product, 1);
+    if (!addToCart(product, getMinimumOrderQuantity(product))) {
+      addNotification({
+        type: 'warning',
+        title: 'Unable to add item',
+        message: `${product.name} is unavailable in the requested quantity.`,
+      });
+      return;
+    }
     setAddedId(product.id);
     window.clearTimeout(addFeedbackTimeout.current);
     addFeedbackTimeout.current = window.setTimeout(() => setAddedId(null), 1400);
@@ -252,32 +266,6 @@ function Home() {
           </div>
         </div>
 
-        <div className="ks-home__hero-visual">
-          <img
-            className="ks-home__hero-image"
-            src={marketHero}
-            alt={t('home.heroImageAlt')}
-            width="960"
-            height="720"
-            fetchPriority="high"
-          />
-          <div className="ks-home__visual-chip ks-home__visual-chip--top">
-            <span className="ks-home__visual-icon">
-              <Leaf size={17} aria-hidden="true" />
-            </span>
-            {t('home.grownWithCare')}
-          </div>
-          <div className="ks-home__visual-chip ks-home__visual-chip--bottom">
-            <span className="ks-home__visual-icon">
-              <MapPin size={17} aria-hidden="true" />
-            </span>
-            {t('home.directFarmDiscovery')}
-          </div>
-          <div className="ks-home__visual-caption">
-            <span>{t('home.farmToFamily')}</span>
-            <span>{t('home.demoPreview')}</span>
-          </div>
-        </div>
       </section>
 
       <section className="ks-home__trust-strip" aria-label={t('home.benefitsAria')}>

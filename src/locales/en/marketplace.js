@@ -52,7 +52,7 @@ export default {
   availability: 'Availability',
   savePercent: 'save {percent}%',
   bulkTiersIllustrative: 'Illustrative bulk price tiers',
-  bulkEstimateNotApplied: 'Illustrative estimate {price}/{unit}; not applied at checkout',
+  bulkEstimateNotApplied: 'Estimated demo bulk unit price: {price}/{unit} when this quantity is added',
   decreaseQuantity: 'Decrease quantity',
   increaseQuantity: 'Increase quantity',
   viewProduct: 'View product',

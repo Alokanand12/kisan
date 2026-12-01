@@ -2364,6 +2364,21 @@
   vertical-align: middle;
 }
 
+.ks-cd-payment-cell {
+  display: grid;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ks-cd-payment-cell strong {
+  font-size: 11px;
+}
+
+.ks-cd-payment-cell small {
+  color: var(--color-text-secondary);
+  font-size: 9px;
+}
+
 .ks-cd-table tr:hover td {
   background: var(--color-surface-hover);
 }

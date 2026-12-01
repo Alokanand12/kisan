@@ -4,16 +4,18 @@ import enAuth from '../locales/en/auth';
 import enMarketplace from '../locales/en/marketplace';
 import enMajor from '../locales/en/major';
 import enReview from '../locales/en/review';
+import enSpecial from '../locales/en/special';
 import hiCommon from '../locales/hi/common';
 import hiHome from '../locales/hi/home';
 import hiAuth from '../locales/hi/auth';
 import hiMarketplace from '../locales/hi/marketplace';
 import hiMajor from '../locales/hi/major';
 import hiReview from '../locales/hi/review';
+import hiSpecial from '../locales/hi/special';
 
 export const translations = {
-  en: { common: enCommon, home: enHome, auth: enAuth, marketplace: enMarketplace, major: enMajor, review: enReview },
-  hi: { common: hiCommon, home: hiHome, auth: hiAuth, marketplace: hiMarketplace, major: hiMajor, review: hiReview },
+  en: { common: enCommon, home: enHome, auth: enAuth, register: enAuth, marketplace: enMarketplace, major: enMajor, review: enReview, special: enSpecial },
+  hi: { common: hiCommon, home: hiHome, auth: hiAuth, register: hiAuth, marketplace: hiMarketplace, major: hiMajor, review: hiReview, special: hiSpecial },
 };
 
 export function getTranslationBundle(code) {

@@ -1,8 +1,10 @@
 import { useState, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Star, MessageSquare, ChevronDown, ChevronUp } from 'lucide-react';
+import { Star, MessageSquare } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { ReviewContext } from '../../context/ReviewContext';
+import { useLanguage } from '../../context/LanguageContext';
 import RatingStars from './RatingStars';
 import ReviewForm from './ReviewForm';
 import ReviewList from './ReviewList';
@@ -11,6 +13,8 @@ import './ReviewSection.css';
 
 const ReviewSection = ({ product, farmerName, farmerLocation, productCount }) => {
   const { user } = useContext(AuthContext);
+  const { t } = useLanguage();
+  const navigate = useNavigate();
   const { getAverageRating, getRatingDistribution, getProductReviews } = useContext(ReviewContext);
 
   const { average, count } = getAverageRating(product.id);
@@ -19,7 +23,6 @@ const ReviewSection = ({ product, farmerName, farmerLocation, productCount }) =>
 
   const [activeTab, setActiveTab] = useState('reviews'); // 'reviews' | 'write' | 'farmer'
   const [showWriteForm, setShowWriteForm] = useState(false);
-  const [expandedDistribution, setExpandedDistribution] = useState(false);
 
   const stars = [5, 4, 3, 2, 1];
   const totalRatings = Object.values(ratingDistribution).reduce((a, b) => a + b, 0);
@@ -46,7 +49,7 @@ const ReviewSection = ({ product, farmerName, farmerLocation, productCount }) =>
               <div className="average-stars">
                 <RatingStars rating={average} size={28} showValue />
               </div>
-              <span className="total-count">{count} review{count !== 1 ? 's' : ''}</span>
+              <span className="total-count">{t('review.reviewCount').replace('{count}', String(count))}</span>
             </div>
 
             <div className="rating-breakdown">
@@ -54,7 +57,7 @@ const ReviewSection = ({ product, farmerName, farmerLocation, productCount }) =>
                 const percentage = totalRatings > 0 ? (ratingDistribution[star] / totalRatings) * 100 : 0;
                 return (
                   <div key={star} className="breakdown-row">
-                    <span className="breakdown-label">{star} star{star !== 1 ? 's' : ''}</span>
+                    <span className="breakdown-label">{star} {t(star === 1 ? 'review.star' : 'review.stars')}</span>
                     <div className="breakdown-bar-container">
                       <div
                         className="breakdown-bar"
@@ -81,17 +84,16 @@ const ReviewSection = ({ product, farmerName, farmerLocation, productCount }) =>
                 aria-expanded={showWriteForm}
                 aria-controls="review-form-container"
               >
-                <Star size={18} /> Write a Review
+                <Star size={18} /> {t('review.writeReview')}
               </button>
             ) : (
               <button
                 className="btn btn-outline btn-write-review"
                 onClick={() => {
-                  // Navigate to login or show login modal
-                  window.location.href = '/login?redirect=/product/' + product.id;
+                  navigate(`/login?redirect=${encodeURIComponent(`/product/${product.id}`)}`);
                 }}
               >
-                <Star size={18} /> Login to Write a Review
+                <Star size={18} /> {t('review.loginToWriteReview')}
               </button>
             )}
           </div>
@@ -108,7 +110,7 @@ const ReviewSection = ({ product, farmerName, farmerLocation, productCount }) =>
             onClick={() => { setActiveTab('reviews'); setShowWriteForm(false); }}
           >
             <MessageSquare size={18} />
-            <span>Reviews</span>
+            <span>{t('review.reviewsTab')}</span>
             <span className="tab-count">{count}</span>
           </button>
           <button
@@ -120,7 +122,7 @@ const ReviewSection = ({ product, farmerName, farmerLocation, productCount }) =>
             onClick={() => { setActiveTab('farmer'); setShowWriteForm(false); }}
           >
             <Star size={18} />
-            <span>Farmer Rating</span>
+            <span>{t('review.farmerRating')}</span>
           </button>
         </div>
 
@@ -169,7 +171,6 @@ const ReviewSection = ({ product, farmerName, farmerLocation, productCount }) =>
                   {/* Reviews List */}
                   <ReviewList
                     productId={product.id}
-                    farmerName={farmerName}
                     initialReviews={reviews}
                   />
                 </motion.div>

@@ -19,8 +19,10 @@ import SmartRecommendationCard from '../components/ai/SmartRecommendationCard';
 import AIInsightCard from '../components/ai/AIInsightCard';
 import ForecastFilters from '../components/ai/ForecastFilters';
 import AIExplanation from '../components/ai/AIExplanation';
+import AIIntelligenceCenter from '../components/ai/AIIntelligenceCenter';
 import { generateFarmerDemandForecast, generatePriceTrendAnalysis, generateStockInsights, generateFarmerRecommendations, generateFarmerInsights } from '../utils/demandForecast';
 import { generateSeasonalData } from '../utils/recommendationEngine';
+import { downloadAiCsvReport } from '../utils/aiReportExport';
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductContext';
 import { getFarmerAccountKey, getFarmerProducts } from '../utils/farmerDashboardData';
@@ -61,9 +63,18 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
   const [showExplanation, setShowExplanation] = useState({ demand: false, price: false, stock: false });
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(() => {
+    const savedTab = window.sessionStorage.getItem('kisansetu-farmer-ai-tab');
+    return ['intelligence', 'overview', 'demand', 'price', 'stock', 'seasonal', 'recommendations', 'insights'].includes(savedTab)
+      ? savedTab
+      : 'intelligence';
+  });
+  const [stockFilter, setStockFilter] = useState('all');
+  const [recommendationType, setRecommendationType] = useState('all');
+  const [insightPriority, setInsightPriority] = useState('all');
 
   const tabs = [
+    { id: 'intelligence', label: 'AI Intelligence Center', icon: Brain },
     { id: 'overview', label: 'Overview', icon: Brain },
     { id: 'demand', label: 'Demand Forecast', icon: TrendingUp },
     { id: 'price', label: 'Price Trends', icon: DollarSign },
@@ -101,6 +112,10 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
     loadAIData();
   }, [loadAIData]);
 
+  useEffect(() => {
+    window.sessionStorage.setItem('kisansetu-farmer-ai-tab', activeTab);
+  }, [activeTab]);
+
   const filteredProducts = useMemo(() => {
     let products = normalizedProducts;
     if (category !== 'all') {
@@ -108,6 +123,10 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
     }
     return products;
   }, [category, normalizedProducts]);
+  const filteredStockAlerts = useMemo(
+    () => stockAlerts.filter((alert) => category === 'all' || alert.product.category === category),
+    [category, stockAlerts],
+  );
 
   const handleRestock = (alert) => {
     window.alert(`SIMULATED AI DEMO: No inventory change was made. Suggested restock: ${alert.suggestedQuantity} ${alert.product.unit} of ${alert.product.name}.`);
@@ -129,8 +148,39 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
     window.alert(`SIMULATED AI DEMO: Product navigation is not available from this recommendation (${product.name}).`);
   };
 
+  const exportDemandReport = () => downloadAiCsvReport(
+    `kisansetu-farmer-demand-sample-${timeRange}.csv`,
+    (demandForecast || []).map((product) => ({
+      demo_notice: 'SIMULATED AI DEMO — Sample data, not live forecasts.',
+      crop: product.productName,
+      variety: product.variety,
+      category: product.category,
+      average_monthly_demand: product.avgMonthlyDemand,
+      projected_sample_demand: product.totalPredictedDemand,
+      next_month_sample_demand: product.forecastSummary?.nextMonth,
+      trend: product.trend,
+    })),
+  );
+
+  const exportPriceReport = () => downloadAiCsvReport(
+    `kisansetu-farmer-price-sample-${timeRange}.csv`,
+    (priceTrends?.products || []).map((product) => ({
+      demo_notice: 'SIMULATED AI DEMO — Sample data, not live forecasts.',
+      crop: product.productName,
+      variety: product.variety,
+      category: product.category,
+      current_sample_price: product.currentPrice,
+      historical_sample_change_pct: product.priceChange,
+      next_month_illustrative_price: product.forecast?.[0]?.predictedPrice,
+      next_month_change_pct: product.forecast?.[0]?.changePct,
+      trend: product.forecast?.[0]?.trend,
+    })),
+  );
+
   const renderTabContent = () => {
     switch (activeTab) {
+      case 'intelligence':
+        return <AIIntelligenceCenter />;
       case 'overview':
         return renderOverviewTab();
       case 'demand':
@@ -226,7 +276,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
                   .slice(0, 3)
                   .map((alert, index) => (
                     <StockAlertCard
-                      key={alert.id}
+                      key={alert.id || `stock-${alert.productId}`}
                       alert={alert}
                       variant="compact"
                       index={index}
@@ -310,13 +360,13 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
         <div className="farmer-ai-insights__page-header">
           <div>
             <h2>Demand Forecast Analysis</h2>
-            <p>AI-powered demand predictions for your products</p>
+            <p>Sample demand estimates for your products; not verified forecasts.</p>
           </div>
           <div className="farmer-ai-insights__page-actions">
             <button className="farmer-ai-insights__btn farmer-ai-insights__btn--secondary" onClick={loadAIData}>
               <RefreshCw size={16} /> Refresh
             </button>
-            <button className="farmer-ai-insights__btn farmer-ai-insights__btn--primary">
+            <button className="farmer-ai-insights__btn farmer-ai-insights__btn--primary" onClick={exportDemandReport}>
               <Download size={16} /> Export Report
             </button>
           </div>
@@ -335,7 +385,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
         />
 
         <div className="farmer-ai-insights__charts-container">
-          {demandForecast ? (
+          {Array.isArray(demandForecast) ? (
             <>
               <DemandForecastChart
                 data={demandForecast}
@@ -353,10 +403,14 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
                 />
               )}
             </>
-          ) : (
+          ) : isLoading ? (
             <div className="farmer-ai-insights__loading">
               <RefreshCw className="farmer-ai-insights__loading-spin" size={48} />
               <p>Generating demand forecast...</p>
+            </div>
+          ) : (
+            <div className="farmer-ai-insights__empty">
+              <p>{loadError || 'No sample demand data matches the selected filters.'}</p>
             </div>
           )}
 
@@ -365,14 +419,14 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
               <h3>Product Comparison</h3>
               <div className="farmer-ai-insights__comparison-grid">
                 {filteredProducts.map((product) => {
-                  const productForecast = demandForecast.products?.find(p => p.productId === product.id);
+                  const productForecast = demandForecast.find(p => p.productId === product.id);
                   return productForecast ? (
                     <div key={product.id} className="farmer-ai-insights__comparison-card">
                       <h4>{product.name} ({product.variety})</h4>
                       <p className="farmer-ai-insights__forecast-value">
-                        {productForecast.forecastSummary?.nextMonth} {product.unit}/month
+                        {productForecast.forecastSummary?.nextMonth ?? '—'} {product.unit}/month
                       </p>
-                      <p className="farmer-ai-insights__trend {productForecast.trend}">
+                      <p className={`farmer-ai-insights__trend ${productForecast.trend}`}>
                         {productForecast.trend === 'rising' ? '📈' : productForecast.trend === 'falling' ? '📉' : '➡️'} {productForecast.trend}
                       </p>
                     </div>
@@ -396,13 +450,13 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
         <div className="farmer-ai-insights__page-header">
           <div>
             <h2>Price Trend Analysis</h2>
-            <p>Market price forecasts and selling recommendations</p>
+            <p>Illustrative sample prices and selling comparisons; not live market data.</p>
           </div>
           <div className="farmer-ai-insights__page-actions">
             <button className="farmer-ai-insights__btn farmer-ai-insights__btn--secondary" onClick={loadAIData}>
               <RefreshCw size={16} /> Refresh
             </button>
-            <button className="farmer-ai-insights__btn farmer-ai-insights__btn--primary">
+            <button className="farmer-ai-insights__btn farmer-ai-insights__btn--primary" onClick={exportPriceReport}>
               <Download size={16} /> Export Report
             </button>
           </div>
@@ -421,7 +475,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
         />
 
         <div className="farmer-ai-insights__charts-container">
-          {priceTrends && priceTrends.products && priceTrends.products.length > 0 ? (
+          {priceTrends?.products?.length > 0 ? (
             <>
               {priceTrends.products.map((productTrend) => (
                 <PriceTrendChart
@@ -438,8 +492,8 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
                     lowerBound: f.lowerBound,
                     upperBound: f.upperBound,
                     confidence: f.confidence,
-                    trend: productTrend.trend,
-                    changePct: productTrend.priceChange / 3,
+                    trend: f.trend,
+                    changePct: f.changePct,
                   }))}
                   productName={productTrend.productName}
                   unit={productTrend.unit}
@@ -458,10 +512,14 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
                 />
               )}
             </>
-          ) : (
+          ) : isLoading ? (
             <div className="farmer-ai-insights__loading">
               <RefreshCw className="farmer-ai-insights__loading-spin" size={48} />
               <p>Generating price trends...</p>
+            </div>
+          ) : (
+            <div className="farmer-ai-insights__empty">
+              {loadError || 'No sample price data matches the selected filters.'}
             </div>
           )}
 
@@ -469,8 +527,8 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
             <div className="farmer-ai-insights__price-alerts">
               <h3>Price Alerts</h3>
               <div className="farmer-ai-insights__alerts-list">
-                {priceTrends.alerts.map((alert) => (
-                  <div key={alert.id} className={`farmer-ai-insights__alert-item farmer-ai-insights__alert-item--${alert.severity}`}>
+                {priceTrends.alerts.map((alert, index) => (
+                  <div key={alert.id || `${alert.productId}-${index}`} className={`farmer-ai-insights__alert-item farmer-ai-insights__alert-item--${({ critical: 'high', warning: 'medium', info: 'low' })[alert.severity] || 'low'}`}>
                     <span className="farmer-ai-insights__alert-icon">{alert.icon}</span>
                     <div>
                       <strong>{alert.message}</strong>
@@ -496,7 +554,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
         <div className="farmer-ai-insights__page-header">
           <div>
             <h2>Stock Alerts & Inventory Management</h2>
-            <p>Real-time inventory monitoring with AI-powered restock recommendations</p>
+            <p>Illustrative inventory monitoring with sample restock recommendations</p>
           </div>
           <button className="farmer-ai-insights__btn farmer-ai-insights__btn--secondary" onClick={loadAIData}>
             <RefreshCw size={16} /> Refresh Alerts
@@ -524,7 +582,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
             <AlertTriangle size={24} />
             <div>
               <span className="farmer-ai-insights__summary-count">
-                {stockAlerts.filter(a => a.status === 'critical' || a.status === 'expiring').length}
+                {filteredStockAlerts.filter(a => ['out_of_stock', 'critical_low'].includes(a.status)).length}
               </span>
               <span className="farmer-ai-insights__summary-label">Critical</span>
             </div>
@@ -533,7 +591,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
             <AlertTriangle size={24} />
             <div>
               <span className="farmer-ai-insights__summary-count">
-                {stockAlerts.filter(a => a.status === 'low' || a.status === 'expiry-warning').length}
+                {filteredStockAlerts.filter(a => a.status === 'low_stock').length}
               </span>
               <span className="farmer-ai-insights__summary-label">Warning</span>
             </div>
@@ -542,7 +600,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
             <Package size={24} />
             <div>
               <span className="farmer-ai-insights__summary-count">
-                {stockAlerts.filter(a => a.status === 'reorder' || a.status === 'seasonal-low').length}
+                {filteredStockAlerts.filter(a => a.status === 'low_stock').length}
               </span>
               <span className="farmer-ai-insights__summary-label">Reorder Needed</span>
             </div>
@@ -551,7 +609,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
             <Package size={24} />
             <div>
               <span className="farmer-ai-insights__summary-count">
-                {stockAlerts.filter(a => a.status === 'healthy').length}
+                {Math.max(0, filteredProducts.length - filteredStockAlerts.length)}
               </span>
               <span className="farmer-ai-insights__summary-label">Healthy</span>
             </div>
@@ -560,32 +618,32 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
 
         <div className="farmer-ai-insights__stock-tabs">
           <button
-            className={`farmer-ai-insights__stock-tab ${activeTab === 'stock-all' ? 'active' : ''}`}
-            onClick={() => setActiveTab('stock-all')}
+            className={`farmer-ai-insights__stock-tab ${stockFilter === 'all' ? 'active' : ''}`}
+            onClick={() => setStockFilter('all')}
           >
             All Alerts
           </button>
           <button
-            className={`farmer-ai-insights__stock-tab ${activeTab === 'stock-critical' ? 'active' : ''}`}
-            onClick={() => setActiveTab('stock-critical')}
+            className={`farmer-ai-insights__stock-tab ${stockFilter === 'critical' ? 'active' : ''}`}
+            onClick={() => setStockFilter('critical')}
           >
             Critical
           </button>
           <button
-            className={`farmer-ai-insights__stock-tab ${activeTab === 'stock-expiring' ? 'active' : ''}`}
-            onClick={() => setActiveTab('stock-expiring')}
+            className={`farmer-ai-insights__stock-tab ${stockFilter === 'expiring' ? 'active' : ''}`}
+            onClick={() => setStockFilter('expiring')}
           >
-            Expiring
+            Low Stock
           </button>
           <button
-            className={`farmer-ai-insights__stock-tab ${activeTab === 'stock-overstock' ? 'active' : ''}`}
-            onClick={() => setActiveTab('stock-overstock')}
+            className={`farmer-ai-insights__stock-tab ${stockFilter === 'overstock' ? 'active' : ''}`}
+            onClick={() => setStockFilter('overstock')}
           >
             Overstock
           </button>
         </div>
 
-        {stockAlerts.length === 0 ? (
+        {filteredStockAlerts.length === 0 ? (
           <div className="farmer-ai-insights__empty-state">
             <Package size={64} />
             <h3>No Stock Alerts</h3>
@@ -593,18 +651,18 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
           </div>
         ) : (
           <div className="farmer-ai-insights__stock-grid">
-            {stockAlerts
+            {filteredStockAlerts
               .filter(alert => {
-                switch (activeTab) {
-                  case 'stock-critical': return ['critical', 'expiring'].includes(alert.status);
-                  case 'stock-expiring': return ['expiring', 'expiry-warning'].includes(alert.status);
-                  case 'stock-overstock': return ['overstock', 'slow-moving'].includes(alert.status);
+                switch (stockFilter) {
+                  case 'critical': return ['out_of_stock', 'critical_low'].includes(alert.status);
+                  case 'expiring': return alert.status === 'low_stock';
+                  case 'overstock': return ['overstocked', 'excess'].includes(alert.status);
                   default: return true;
                 }
               })
               .map((alert, index) => (
                 <StockAlertCard
-                  key={alert.id}
+                  key={alert.id || `stock-${alert.productId}`}
                   alert={alert}
                   variant="default"
                   index={index}
@@ -630,7 +688,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
         <div className="farmer-ai-insights__page-header">
           <div>
             <h2>Seasonal Planting & Harvesting Guide</h2>
-            <p>AI-powered seasonal insights for optimal crop planning</p>
+            <p>Seasonal planning guidance based on sample data; confirm locally before acting.</p>
           </div>
         </div>
 
@@ -690,26 +748,26 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
         <div className="farmer-ai-insights__page-header">
           <div>
             <h2>Smart Recommendations</h2>
-            <p>AI-powered personalized suggestions for your farm business</p>
+            <p>Illustrative suggestions based on your sample product data.</p>
           </div>
         </div>
 
         <div className="farmer-ai-insights__rec-filters">
           <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            value={recommendationType}
+            onChange={(e) => setRecommendationType(e.target.value)}
             className="farmer-ai-insights__filter-select"
           >
             <option value="all">All Types</option>
             <option value="expansion">Expand Production</option>
             <option value="diversification">Diversify Crops</option>
             <option value="seasonal">Seasonal Opportunities</option>
-            <option value="festival">Festival Preparation</option>
+            <option value="production">Production planning</option>
           </select>
         </div>
 
         <div className="farmer-ai-insights__rec-carousel">
-          {recommendations.map((rec, index) => (
+          {recommendations.filter((rec) => recommendationType === 'all' || rec.type === recommendationType).map((rec, index) => (
             <SmartRecommendationCard
               key={`carousel-${rec.product.id}`}
               recommendation={rec}
@@ -744,8 +802,8 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
 
         <div className="farmer-ai-insights__insights-filters">
           <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            value={insightPriority}
+            onChange={(e) => setInsightPriority(e.target.value)}
             className="farmer-ai-insights__filter-select"
           >
             <option value="all">All Priorities</option>
@@ -757,7 +815,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
         </div>
 
         <div className="farmer-ai-insights__insights-grid">
-          {insights.map((insight, index) => (
+          {insights.filter((insight) => insightPriority === 'all' || insight.priority === insightPriority).map((insight, index) => (
             <AIInsightCard
               key={insight.id}
               insight={insight}
@@ -834,25 +892,9 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
     return activities[category]?.[month] || ['Consult local officer'];
   };
 
-  if (!isLoading && normalizedProducts.length === 0) {
-    return (
-      <div className="farmer-ai-insights">
-        <section className="ks-fd-panel ks-fd-ai-empty">
-          <span className="ks-fd-ai-demo-label">SIMULATED AI DEMO</span>
-          <h1>AI selling assistant</h1>
-          <p>Illustrative local insights are generated only for products listed by this farmer account.</p>
-          <div className="ks-fd-empty">
-            <Package size={28} aria-hidden="true" />
-            <h3>No farmer products to analyze</h3>
-            <p>Add a product listing first. No unrelated sample farmer products are shown here.</p>
-          </div>
-        </section>
-      </div>
-    );
-  }
-
   return (
     <div className="farmer-ai-insights">
+      {activeTab !== 'intelligence' && (
       <div className="farmer-ai-insights__header">
         <div className="farmer-ai-insights__header-left">
           <h1 className="farmer-ai-insights__title">
@@ -867,6 +909,7 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
           </button>
         </div>
       </div>
+      )}
 
       <div className="farmer-ai-insights__tabs" role="tablist">
         {tabs.map((tab) => (
@@ -882,6 +925,12 @@ const FarmerAIInsights = ({ farmerId, farmerProducts }) => {
           </button>
         ))}
       </div>
+
+      {normalizedProducts.length === 0 && activeTab !== 'intelligence' && (
+        <div className="ks-fd-feedback" role="status">
+          No farmer listings are available for the legacy product-specific insights. The AI Intelligence Center uses a separate, clearly labeled sample dataset.
+        </div>
+      )}
 
       {loadError && (
         <div className="ks-fd-feedback ks-fd-feedback--error" role="alert">

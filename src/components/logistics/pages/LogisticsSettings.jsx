@@ -260,18 +260,22 @@ function LogisticsSettings() {
   const handleDeletePartner = async (partnerId) => {
     if (window.confirm('Are you sure you want to delete this partner? This action cannot be undone.')) {
       try {
-        await deletePartner(partnerId);
+        const deleted = await deletePartner(partnerId);
+        setSaveStatus(deleted ? 'success' : 'error');
       } catch (error) {
         console.error('Delete failed:', error);
+        setSaveStatus('error');
       }
     }
   };
 
   const handleTogglePartner = async (partner) => {
     try {
-      await togglePartnerStatus(partner.id, !partner.isActive);
+      const toggled = await togglePartnerStatus(partner.id, !partner.isActive);
+      if (!toggled) setSaveStatus('error');
     } catch (error) {
       console.error('Toggle failed:', error);
+      setSaveStatus('error');
     }
   };
 

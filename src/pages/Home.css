@@ -25,7 +25,7 @@
 .ks-home__hero {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: clamp(2rem, 5vw, 4rem);
   min-height: 560px;
@@ -37,6 +37,24 @@
     linear-gradient(135deg, #f8fcf8 0%, #eff8f1 56%, #f8fcf8 100%);
   box-shadow: 0 20px 55px rgba(27, 73, 47, 0.08);
   isolation: isolate;
+}
+
+.ks-home__hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(248, 252, 248, 0.8) 0%,
+      rgba(248, 252, 248, 0.68) 48%,
+      rgba(248, 252, 248, 0.14) 100%
+    ),
+    url('../assets/farmer-field-background.png') center / cover no-repeat;
+  content: '';
+  opacity: 0.82;
+  pointer-events: none;
 }
 
 .ks-home__hero::after {
@@ -53,6 +71,7 @@
 
 .ks-home__hero-copy {
   min-width: 0;
+  max-width: 700px;
   animation: ks-home-rise 560ms ease-out both;
 }
 
@@ -204,69 +223,6 @@
   color: var(--home-muted);
   font-size: 0.72rem;
   line-height: 1.4;
-}
-
-.ks-home__hero-visual {
-  position: relative;
-  min-width: 0;
-  animation: ks-home-fade 700ms ease-out both;
-}
-
-.ks-home__hero-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 0;
-  border-radius: 1.65rem;
-  background: #e9f8ef;
-  box-shadow: 0 24px 55px rgba(23, 77, 50, 0.16);
-  object-fit: cover;
-}
-
-.ks-home__visual-chip {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid rgba(23, 77, 50, 0.08);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.93);
-  box-shadow: var(--shadow-lg);
-  color: var(--color-primary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  backdrop-filter: blur(12px);
-}
-
-.ks-home__visual-chip--top {
-  top: 9%;
-  left: -1rem;
-}
-
-.ks-home__visual-chip--bottom {
-  right: -0.85rem;
-  bottom: 17%;
-}
-
-.ks-home__visual-icon {
-  display: inline-flex;
-  width: 2rem;
-  height: 2rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-  background: var(--color-mint-100);
-  color: var(--color-primary);
-}
-
-.ks-home__visual-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0.85rem 0.25rem 0;
-  color: var(--home-muted);
-  font-size: var(--font-size-xs);
 }
 
 .ks-home__trust-strip {
@@ -1018,18 +974,12 @@
   }
 }
 
-@keyframes ks-home-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @keyframes ks-home-spin {
   to { transform: rotate(360deg); }
 }
 
 @media (max-width: 1100px) {
   .ks-home__hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
     gap: 2rem;
   }
 
@@ -1059,19 +1009,6 @@
   .ks-home__hero-title {
     max-width: 16ch;
     font-size: clamp(2.45rem, 9vw, 3.8rem);
-  }
-
-  .ks-home__hero-visual {
-    max-width: 640px;
-    margin: 0 auto;
-  }
-
-  .ks-home__visual-chip--top {
-    left: 0.5rem;
-  }
-
-  .ks-home__visual-chip--bottom {
-    right: 0.5rem;
   }
 
   .ks-home__trust-strip {
@@ -1196,15 +1133,7 @@
     display: none;
   }
 
-  .ks-home__visual-chip {
-    padding: 0.5rem 0.65rem;
-    font-size: 0.65rem;
-  }
 
-  .ks-home__visual-icon {
-    width: 1.7rem;
-    height: 1.7rem;
-  }
 
   .ks-home__product-title-row {
     flex-wrap: wrap;

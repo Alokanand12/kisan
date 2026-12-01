@@ -9,7 +9,59 @@
  */
 
 import products from '../data/products';
-import { getSeasonalMultiplier, getCurrentSeason, getFestivalBoost } from './demandForecast';
+import {
+  FESTIVAL_BOOSTS,
+  getSeasonalMultiplier,
+  getCurrentSeason,
+  getFestivalBoost,
+} from './demandForecast';
+
+function sampleValue(seed) {
+  let hash = 2166136261;
+  for (const character of String(seed)) {
+    hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  }
+  return (hash >>> 0) / 4294967296;
+}
+
+export const AI_DEMO_REGIONS = ['Maharashtra', 'Punjab', 'Karnataka', 'Uttar Pradesh', 'Gujarat', 'Haryana'];
+
+export const AI_DEMO_CROPS = [
+  { name: 'Tomato', category: 'Vegetable', unit: 'kg', demand: 82, price: 34, movement: 8.2, cost: 42000, returnMin: 76000, returnMax: 108000, seasons: ['Kharif', 'Rabi'], soils: ['Loamy', 'Sandy loam'], water: 'High', regions: ['Maharashtra', 'Karnataka', 'Punjab'] },
+  { name: 'Onion', category: 'Vegetable', unit: 'kg', demand: 76, price: 29, movement: 4.6, cost: 36000, returnMin: 68000, returnMax: 96000, seasons: ['Rabi', 'Kharif'], soils: ['Loamy', 'Black soil'], water: 'Medium', regions: ['Maharashtra', 'Karnataka', 'Gujarat'] },
+  { name: 'Wheat', category: 'Grain', unit: 'kg', demand: 69, price: 28, movement: 2.4, cost: 31000, returnMin: 56000, returnMax: 78000, seasons: ['Rabi'], soils: ['Loamy', 'Clay'], water: 'Medium', regions: ['Punjab', 'Haryana', 'Uttar Pradesh'] },
+  { name: 'Rice', category: 'Grain', unit: 'kg', demand: 91, price: 38, movement: 5.1, cost: 39000, returnMin: 70000, returnMax: 99000, seasons: ['Kharif'], soils: ['Clay', 'Loamy'], water: 'High', regions: ['Punjab', 'Karnataka', 'Uttar Pradesh'] },
+  { name: 'Maize', category: 'Grain', unit: 'kg', demand: 64, price: 24, movement: 3.2, cost: 28000, returnMin: 49000, returnMax: 72000, seasons: ['Kharif', 'Rabi'], soils: ['Sandy loam', 'Loamy'], water: 'Low', regions: ['Karnataka', 'Maharashtra', 'Uttar Pradesh'] },
+  { name: 'Potato', category: 'Vegetable', unit: 'kg', demand: 73, price: 26, movement: -1.8, cost: 40000, returnMin: 67000, returnMax: 91000, seasons: ['Rabi'], soils: ['Sandy loam', 'Loamy'], water: 'Medium', regions: ['Uttar Pradesh', 'Punjab', 'Karnataka'] },
+  { name: 'Soybean', category: 'Pulse', unit: 'kg', demand: 58, price: 46, movement: 6.7, cost: 33000, returnMin: 59000, returnMax: 86000, seasons: ['Kharif'], soils: ['Black soil', 'Loamy'], water: 'Low', regions: ['Maharashtra', 'Madhya Pradesh', 'Karnataka'] },
+  { name: 'Cotton', category: 'Cash crop', unit: 'kg', demand: 61, price: 72, movement: 3.8, cost: 47000, returnMin: 82000, returnMax: 118000, seasons: ['Kharif'], soils: ['Black soil', 'Loamy'], water: 'Medium', regions: ['Maharashtra', 'Gujarat', 'Punjab'] },
+];
+
+export function getCropRecommendations({ region, season, soil, water } = {}) {
+  if (!AI_DEMO_REGIONS.includes(region)
+    || !['Kharif', 'Rabi', 'Zaid'].includes(season)
+    || !['Loamy', 'Clay', 'Sandy loam', 'Black soil'].includes(soil)
+    || !['Low', 'Medium', 'High'].includes(water)) {
+    return [];
+  }
+
+  return AI_DEMO_CROPS
+    .filter((crop) => crop.seasons.includes(season)
+      && crop.soils.includes(soil)
+      && crop.water === water)
+    .map((crop) => {
+      const regionMatch = crop.regions.includes(region);
+      return {
+        ...crop,
+        matchScore: regionMatch ? 100 : 80,
+        reason: regionMatch
+          ? `Listed for ${region}; suitable for ${season} in ${soil.toLowerCase()} soil and needs ${water.toLowerCase()} water, matching your selection.`
+          : `Suitable for ${season} in ${soil.toLowerCase()} soil and needs ${water.toLowerCase()} water; local suitability in ${region} needs confirmation.`,
+      };
+    })
+    .sort((a, b) => b.matchScore - a.matchScore || b.demand - a.demand)
+    .slice(0, 4);
+}
 
 /**
  * Simulated user behavior data (in real app, this comes from analytics)
@@ -32,7 +84,7 @@ const SIMULATED_USER_BEHAVIOR = {
  */
 function getUserProfile(userId) {
   // In demo, generate consistent pseudo-random profile based on userId
-  let seed = userId ? userId.split('').reduce((a, b) => a + b.charCodeAt(0), 0) : Date.now();
+  let seed = (userId || 'demo-user').split('').reduce((a, b) => a + b.charCodeAt(0), 0);
   const rand = (max = 1) => {
     const x = Math.sin(seed++) * 10000;
     return (x - Math.floor(x)) * max;
@@ -66,8 +118,11 @@ function calculateContentSimilarity(productA, productB) {
   if (productA.unit === productB.unit) score += 0.1;
 
   // Similar price range (±30%)
-  const priceRatio = Math.min(productA.basePrice, productB.basePrice) /
-                     Math.max(productA.basePrice, productB.basePrice);
+  const priceA = Number(productA.basePrice);
+  const priceB = Number(productB.basePrice);
+  const priceRatio = priceA > 0 && priceB > 0
+    ? Math.min(priceA, priceB) / Math.max(priceA, priceB)
+    : 0;
   if (priceRatio > 0.7) score += 0.2;
 
   // Seasonal overlap (same peak season)
@@ -108,7 +163,7 @@ function getCollaborativeRecommendations(userId, targetProductId, limit = 5) {
     .filter(p => p.id !== targetProductId && relatedCategories.includes(p.category))
     .map(p => ({
       product: p,
-      score: 0.6 + Math.random() * 0.3, // Simulated collaborative score
+      score: 0.6 + sampleValue(`${userId}:${targetProductId}:${p.id}:collaborative`) * 0.3,
       reason: `Customers who bought ${targetProduct.name} also buy ${p.name}`,
       type: 'collaborative',
     }))
@@ -122,6 +177,8 @@ function getCollaborativeRecommendations(userId, targetProductId, limit = 5) {
 function getContentBasedRecommendations(userId, targetProductId, limit = 5) {
   const targetProduct = products.find(p => p.id === targetProductId);
   if (!targetProduct) return [];
+  const targetPrice = Number(targetProduct.basePrice);
+  if (!Number.isFinite(targetPrice) || targetPrice <= 0) return [];
 
   return products
     .filter(p => p.id !== targetProductId)
@@ -207,11 +264,11 @@ function getBudgetRecommendations(userId, targetProductId, limit = 3) {
   if (userProfile.priceSensitivity < 0.5) return [];
 
   return products
-    .filter(p => p.id !== targetProductId && p.category === targetProduct.category && p.basePrice < targetProduct.basePrice * 0.8)
+    .filter(p => p.id !== targetProductId && p.category === targetProduct.category && Number(p.basePrice) > 0 && p.basePrice < targetPrice * 0.8)
     .map(p => ({
       product: p,
-      score: (1 - userProfile.priceSensitivity) * 0.5 + (1 - p.basePrice / targetProduct.basePrice) * 0.5,
-      reason: `Budget-friendly alternative to ${targetProduct.name} - save ${Math.round((1 - p.basePrice/targetProduct.basePrice)*100)}%`,
+      score: (1 - userProfile.priceSensitivity) * 0.5 + (1 - p.basePrice / targetPrice) * 0.5,
+      reason: `Budget-friendly alternative to ${targetProduct.name} - save ${Math.round((1 - p.basePrice/targetPrice)*100)}%`,
       type: 'budget',
       savings: Math.round((1 - p.basePrice/targetProduct.basePrice)*100),
     }))
@@ -313,7 +370,7 @@ function getCrossSellRecommendations(cartItems, limit = 4) {
       const matchingCategory = [...recommendedCategories].find(c => c === p.category);
       return {
         product: p,
-        score: 0.5 + Math.random() * 0.3,
+        score: 0.5 + sampleValue(`${p.id}:${cartCategories.join(',')}:cross-sell`) * 0.3,
         reason: `Pairs well with your ${cartCategories.join(', ')}`,
         type: 'cross-sell',
         matchingCategory,
@@ -409,7 +466,7 @@ export function getTrendingRecommendations(limit = 8) {
     .filter(p => getSeasonalMultiplier(p.category, season.key) > 1.0)
     .map(p => {
       const seasonalMult = getSeasonalMultiplier(p.category, season.key);
-      const trendingScore = (seasonalMult - 1) * 0.6 + Math.random() * 0.4;
+      const trendingScore = (seasonalMult - 1) * 0.6 + sampleValue(`${p.id}:trending`) * 0.4;
 
       return {
         product: p,
@@ -434,7 +491,7 @@ export function getNewArrivalsRecommendations(limit = 6) {
     .slice(-50) // Last 50 products as "new"
     .map(p => ({
       product: p,
-      score: 0.7 + Math.random() * 0.3,
+      score: 0.7 + sampleValue(`${p.id}:new-arrival`) * 0.3,
       reason: 'New arrival',
       type: 'new-arrival',
     }))
@@ -464,18 +521,6 @@ export function generateRecommendationExplanation(recommendation) {
 
 // Re-export demand forecast function for farmer recommendations
 import { generateDemandForecast } from './demandForecast';
-
-// Festival data (duplicate from demandForecast for standalone use)
-const FESTIVAL_BOOSTS = [
-  { name: 'Diwali', month: 10, dayRange: [15, 30], multiplier: 1.5, categories: ['Fruits', 'Spices', 'Dairy', 'Vegetables'] },
-  { name: 'Holi', month: 3, dayRange: [1, 15], multiplier: 1.3, categories: ['Fruits', 'Vegetables', 'Dairy'] },
-  { name: 'Eid', month: 4, dayRange: [1, 10], multiplier: 1.4, categories: ['Fruits', 'Spices', 'Grains'] },
-  { name: 'Christmas', month: 12, dayRange: [20, 31], multiplier: 1.2, categories: ['Fruits', 'Dairy', 'Vegetables'] },
-  { name: 'Navratri', month: 9, dayRange: [1, 15], multiplier: 1.3, categories: ['Fruits', 'Vegetables', 'Dairy'] },
-  { name: 'Pongal/Makar Sankranti', month: 1, dayRange: [10, 20], multiplier: 1.25, categories: ['Grains', 'Pulses', 'Dairy'] },
-  { name: 'Baisakhi', month: 4, dayRange: [10, 15], multiplier: 1.2, categories: ['Grains', 'Pulses'] },
-  { name: 'Onam', month: 8, dayRange: [15, 30], multiplier: 1.3, categories: ['Vegetables', 'Fruits', 'Spices'] },
-];
 
 /**
  * Generate seasonal data for admin/platform view
@@ -523,17 +568,6 @@ export function generateSeasonalData(category = undefined) {
     },
   ];
 
-  const festivals = [
-    { name: 'Diwali', month: 10, dayRange: [15, 30], multiplier: 1.5, categories: ['Fruits', 'Spices', 'Dairy', 'Vegetables'] },
-    { name: 'Holi', month: 3, dayRange: [1, 15], multiplier: 1.3, categories: ['Fruits', 'Vegetables', 'Dairy'] },
-    { name: 'Eid', month: 4, dayRange: [1, 10], multiplier: 1.4, categories: ['Fruits', 'Spices', 'Grains'] },
-    { name: 'Christmas', month: 12, dayRange: [20, 31], multiplier: 1.2, categories: ['Fruits', 'Dairy', 'Vegetables'] },
-    { name: 'Navratri', month: 9, dayRange: [1, 15], multiplier: 1.3, categories: ['Fruits', 'Vegetables', 'Dairy'] },
-    { name: 'Pongal/Makar Sankranti', month: 1, dayRange: [10, 20], multiplier: 1.25, categories: ['Grains', 'Pulses', 'Dairy'] },
-    { name: 'Baisakhi', month: 4, dayRange: [10, 15], multiplier: 1.2, categories: ['Grains', 'Pulses'] },
-    { name: 'Onam', month: 8, dayRange: [15, 30], multiplier: 1.3, categories: ['Vegetables', 'Fruits', 'Spices'] },
-  ];
-
   const currentMonth = new Date().getMonth() + 1;
   const currentSeason = seasons.find(s => s.months.includes(currentMonth)) || seasons[0];
 
@@ -552,8 +586,9 @@ export function generateSeasonalData(category = undefined) {
   return {
     currentSeason,
     seasons: filteredSeasons,
-    upcomingFestivals: festivals
-      .filter(f => f.month >= currentMonth && (!category || f.categories.includes(category)))
+    upcomingFestivals: FESTIVAL_BOOSTS
+      .filter((festival) => !category || festival.categories.includes(category))
+      .sort((a, b) => ((a.month - currentMonth + 12) % 12) - ((b.month - currentMonth + 12) % 12))
       .slice(0, 5),
     categoryFilter: category || 'all',
     multiplier,

@@ -27,7 +27,7 @@ function LogisticsLayout() {
 
   // Memoize the layout to prevent unnecessary re-renders
   const layout = useMemo(() => (
-    <>
+    <div className="logistics-layout">
       <LogisticsSidebar
         isOpen={sidebarOpen}
         onClose={handleCloseSidebar}
@@ -42,10 +42,13 @@ function LogisticsLayout() {
           sidebarOpen={sidebarOpen}
         />
         <main className="logistics-layout__content" role="main" tabIndex={-1}>
+          <div className="logistics-layout__demo-notice">
+            Demo logistics records and estimates · No live GPS or external carrier data
+          </div>
           <Outlet />
         </main>
       </div>
-    </>
+    </div>
   ), [sidebarOpen, isCollapsed, handleCloseSidebar, handleToggleCollapse, handleToggleSidebar]);
 
   if (loading) {

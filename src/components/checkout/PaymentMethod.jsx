@@ -4,10 +4,9 @@ import { Plus, X, Check, Home, MapPin, User, Building, Mail, Phone, CreditCard, 
 import { CartContext } from '../../context/CartContext';
 import { AddressContext } from '../../context/AddressContext';
 import { NotificationContext } from '../../context/NotificationContext';
-import { v4 as uuidv4 } from 'uuid';
 import '../../pages/Checkout.css';
 
-const PaymentMethod = ({ onPlaceOrder, hasItems }) => {
+const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
   const { items } = useContext(CartContext);
   const { addresses, getDefaultAddress } = useContext(AddressContext);
   const { addNotification } = useContext(NotificationContext);
@@ -20,8 +19,8 @@ const PaymentMethod = ({ onPlaceOrder, hasItems }) => {
 
   const handlePlaceOrder = () => {
     // Validate address
-    const defaultAddr = getDefaultAddress();
-    if (!defaultAddr) {
+    const deliveryAddress = selectedAddress || getDefaultAddress();
+    if (!deliveryAddress) {
       addNotification({
         title: 'No Address',
         message: 'Please select or add a delivery address first.',
@@ -44,21 +43,13 @@ const PaymentMethod = ({ onPlaceOrder, hasItems }) => {
 
     // Simulate order placement
     setTimeout(() => {
-      const orderId = `ORD-${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
-
-      addNotification({
-        title: 'Order Placed!',
-        message: `Your order ${orderId} has been placed successfully.`,
-        type: 'success',
-      });
-
       // Reset state
       setIsProcessing(false);
       setPaymentMethod('cod');
 
       // Call the parent's onPlaceOrder if available
       if (onPlaceOrder) {
-        onPlaceOrder();
+        onPlaceOrder(paymentMethod);
       }
     }, 1500);
   };
@@ -72,9 +63,9 @@ const PaymentMethod = ({ onPlaceOrder, hasItems }) => {
     >
       <h3>Payment Method</h3>
 
-      {addresses && addresses.length > 0 ? (
+      {selectedAddress || (addresses && addresses.length > 0) ? (
         <p className="payment-instruction">
-          Deliver to: {getDefaultAddress().name}
+          Deliver to: {(selectedAddress || getDefaultAddress()).name}
         </p>
       ) : (
         <p className="payment-instruction">

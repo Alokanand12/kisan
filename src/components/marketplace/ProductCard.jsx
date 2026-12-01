@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Heart, MapPin, Scale, ShoppingCart, Star } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { applyProductImageFallback } from '../../utils/productImageFallback';
+import { DEMO_BULK_PRICE_TIERS, getBulkTier, getBulkUnitPrice } from '../../utils/bulkPricing';
 
 const CATEGORY_KEYS = {
   Vegetables: 'vegetables',
@@ -13,11 +14,6 @@ const CATEGORY_KEYS = {
   'Dairy Products': 'dairy',
 };
 
-const PRICE_TIERS = [
-  { quantity: 10, discount: 5 },
-  { quantity: 25, discount: 10 },
-];
-
 export function ProductCard({
   product,
   inWishlist,
@@ -27,7 +23,8 @@ export function ProductCard({
   onToggleCompare,
 }) {
   const { t } = useTranslation('marketplace');
-  const [quantity, setQuantity] = useState(1);
+  const minimumQuantity = Math.max(1, Number(product.minimumOrderQuantity ?? product.minOrderQuantity) || 1);
+  const [quantity, setQuantity] = useState(minimumQuantity);
   const price = Number(product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0);
   const unit = product.unit || 'kg';
   const location = [product.farmerVillage, product.location].filter(Boolean).join(', ');
@@ -39,15 +36,14 @@ export function ProductCard({
     (stock > 0 || (product.quantity == null && product.stock == null));
   const wishlistActive = inWishlist?.(product.id) || false;
   const detailPath = `/product/${encodeURIComponent(product.id)}`;
-  const activeTier = [...PRICE_TIERS].reverse().find((tier) => quantity >= tier.quantity);
-  const estimatedBulkPrice = activeTier
-    ? (price * (1 - activeTier.discount / 100)).toFixed(2)
-    : null;
+  const priceTiers = Array.isArray(product.bulkPriceTiers) ? product.bulkPriceTiers : DEMO_BULK_PRICE_TIERS;
+  const activeTier = getBulkTier(quantity, priceTiers);
+  const estimatedBulkPrice = activeTier ? getBulkUnitPrice(price, quantity, priceTiers).toFixed(2) : null;
 
   const changeQuantity = (nextQuantity) => {
     const parsed = Number(nextQuantity);
     if (!Number.isFinite(parsed)) return;
-    setQuantity(Math.max(1, Math.min(stock || 9999, Math.floor(parsed))));
+    setQuantity(Math.max(minimumQuantity, Math.min(stock || 9999, Math.floor(parsed))));
   };
 
   const categoryLabel = CATEGORY_KEYS[product.category]
@@ -129,11 +125,11 @@ export function ProductCard({
             {t('quantity')}
           </label>
           <div className="ks-marketplace__quantity-control">
-            <button type="button" onClick={() => changeQuantity(quantity - 1)} aria-label={t('decreaseQuantity')} disabled={quantity <= 1}>−</button>
+            <button type="button" onClick={() => changeQuantity(quantity - 1)} aria-label={t('decreaseQuantity')} disabled={quantity <= minimumQuantity}>−</button>
             <input
               id={`quantity-${product.id}`}
               type="number"
-              min="1"
+              min={minimumQuantity}
               max={stock || undefined}
               value={quantity}
               onChange={(event) => changeQuantity(event.target.value)}
@@ -143,9 +139,9 @@ export function ProductCard({
           </div>
           <p>
             {t('bulkTiersIllustrative')}:{' '}
-            {PRICE_TIERS.map((tier, index) => (
-              <span className={quantity >= tier.quantity ? 'active' : ''} key={tier.quantity}>
-                {index > 0 ? ' · ' : ''}{tier.quantity}+ {t('savePercent').replace('{percent}', String(tier.discount))}
+            {priceTiers.map((tier, index) => (
+              <span className={quantity >= Number(tier.minQuantity ?? tier.quantity) ? 'active' : ''} key={tier.minQuantity ?? tier.quantity}>
+                {index > 0 ? ' · ' : ''}{tier.minQuantity ?? tier.quantity}+ {t('savePercent').replace('{percent}', String(tier.discountPercent ?? tier.discount))}
               </span>
             ))}
           </p>
@@ -162,8 +158,8 @@ export function ProductCard({
           <button
             type="button"
             className="ks-marketplace__add-button"
-            onClick={() => onAddToCart?.(product, quantity)}
-            disabled={!isAvailable}
+            onClick={() => onAddToCart?.(product, quantity, { applyBulkPricing: true })}
+            disabled={!isAvailable || stock < minimumQuantity || quantity < minimumQuantity}
           >
             <ShoppingCart size={16} aria-hidden="true" />
             {t('addToCart')}

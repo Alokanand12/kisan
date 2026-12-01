@@ -30,6 +30,8 @@ import { ProductDiscoverySection } from '../components/marketplace/ProductDiscov
 import { ProductCard } from '../components/marketplace/ProductCard';
 import RecentlyViewed from '../components/product/RecentlyViewed';
 import { searchProducts } from '../utils/searchProducts';
+import { isMarketplaceProductVisible } from '../utils/productVisibility';
+import { applyProductImageFallback } from '../utils/productImageFallback';
 import { filterProducts, getAvailableCategories } from '../utils/filterProducts';
 import { getPaginatedProducts, sortProducts } from '../utils/sortProducts';
 import { getLocationDisplayString, matchFarmerLocation } from '../utils/locationMatcher';
@@ -60,6 +62,10 @@ function MarketplaceContent() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { products, loading } = useProducts();
+  const marketplaceProducts = useMemo(
+    () => products.filter(isMarketplaceProductVisible),
+    [products]
+  );
   const { addToCart } = useCart();
   const { items: wishlistItems, isInWishlist, toggleWishlist } = useWishlist();
   const { addNotification } = useNotifications();
@@ -77,16 +83,16 @@ function MarketplaceContent() {
 
   const locationDisplay = location ? getLocationDisplayString(location) : null;
   const categories = useMemo(
-    () => getAvailableCategories(products).filter((category) => category !== 'All'),
-    [products]
+    () => getAvailableCategories(marketplaceProducts).filter((category) => category !== 'All'),
+    [marketplaceProducts]
   );
 
   const processedProducts = useMemo(() => {
-    let result = products;
+    let result = marketplaceProducts;
     if (searchQuery.trim()) result = searchProducts(result, searchQuery);
     result = filterProducts(result, activeFilters, location);
     return sortProducts(result, sortBy, location);
-  }, [products, searchQuery, activeFilters, sortBy, location]);
+  }, [marketplaceProducts, searchQuery, activeFilters, sortBy, location]);
 
   const {
     items: paginatedProducts,
@@ -110,21 +116,21 @@ function MarketplaceContent() {
   }, [searchParams]);
 
   const compareProducts = useMemo(
-    () => compareIds.map((id) => products.find((product) => product.id === id)).filter(Boolean),
-    [compareIds, products]
+    () => compareIds.map((id) => marketplaceProducts.find((product) => product.id === id)).filter(Boolean),
+    [compareIds, marketplaceProducts]
   );
 
   const nearbyFarmersProducts = useMemo(() => {
     if (!location) return [];
-    return products.filter((product) => {
+    return marketplaceProducts.filter((product) => {
       if (!product.farmerName || !product.location) return false;
       return matchFarmerLocation(product.location, location) ||
         (location.district && product.farmerVillage === location.district);
     });
-  }, [products, location]);
+  }, [marketplaceProducts, location]);
 
   const discoverySections = useMemo(() => {
-    if (!products.length) return [];
+    if (!marketplaceProducts.length) return [];
     const sections = [];
     if (location && nearbyFarmersProducts.length) {
       sections.push({
@@ -139,23 +145,23 @@ function MarketplaceContent() {
       {
         key: 'freshArrivals',
         title: t('marketplace.freshArrivals'),
-        products: [...products]
+        products: [...marketplaceProducts]
           .sort((a, b) => new Date(b.harvestDate || 0) - new Date(a.harvestDate || 0))
           .slice(0, 8),
       },
       {
         key: 'bestRated',
         title: t('marketplace.bestRated'),
-        products: [...products].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8),
+        products: [...marketplaceProducts].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8),
       },
       {
         key: 'recentlyAdded',
         title: t('marketplace.recentlyAdded'),
-        products: [...products].sort((a, b) => (b.id || '').localeCompare(a.id || '')).slice(0, 8),
+        products: [...marketplaceProducts].sort((a, b) => (b.id || '').localeCompare(a.id || '')).slice(0, 8),
       }
     );
     return sections;
-  }, [products, location, nearbyFarmersProducts, t]);
+  }, [marketplaceProducts, location, nearbyFarmersProducts, t]);
 
   useEffect(() => {
     if (!showFilters) return undefined;
@@ -170,7 +176,7 @@ function MarketplaceContent() {
     const productId = searchParams.get('product');
     if (!productId || loading || handledProductQuery.current === productId) return;
     handledProductQuery.current = productId;
-    const product = products.find((item) => item.id === productId);
+    const product = marketplaceProducts.find((item) => item.id === productId);
     if (product) {
       navigate(`/product/${encodeURIComponent(product.id)}`, { replace: true });
     } else if (products.length > 0) {
@@ -180,7 +186,7 @@ function MarketplaceContent() {
         type: 'warning',
       });
     }
-  }, [searchParams, products, loading, navigate, addNotification, t]);
+  }, [searchParams, marketplaceProducts, products.length, loading, navigate, addNotification, t]);
 
   const handleSearch = useCallback((query) => {
     setSearchQuery(query);
@@ -227,8 +233,16 @@ function MarketplaceContent() {
     handleFilterChange(next);
   };
 
-  const handleAddToCart = useCallback((product, quantity = 1) => {
-    addToCart(product, quantity);
+  const handleAddToCart = useCallback((product, quantity = 1, options = {}) => {
+    const added = addToCart(product, quantity, options);
+    if (!added) {
+      addNotification({
+        title: t('marketplace.outOfStock'),
+        message: product.name,
+        type: 'warning',
+      });
+      return;
+    }
     addNotification({
       title: t('marketplace.addedToCart'),
       message: `${product.name} × ${quantity}`,
@@ -289,14 +303,14 @@ function MarketplaceContent() {
           </div>
           <div className="ks-marketplace__header-stats" aria-label={t('marketplace.catalogSummary')}>
             <Sprout size={20} aria-hidden="true" />
-            <span><strong>{products.length}</strong> {t('marketplace.farmListings')}</span>
+            <span><strong>{marketplaceProducts.length}</strong> {t('marketplace.farmListings')}</span>
           </div>
         </header>
 
         <div className="ks-marketplace__search-row">
           <MarketplaceSearch
             key={searchResetKey}
-            products={products}
+            products={marketplaceProducts}
             onSearch={handleSearch}
             initialValue={searchParams.get('search') || ''}
             placeholder={t('marketplace.searchProducts')}
@@ -337,7 +351,7 @@ function MarketplaceContent() {
 
         <div className="ks-marketplace__browser">
           <MarketplaceFilterSidebar
-            products={products}
+            products={marketplaceProducts}
             activeFilters={activeFilters}
             onFilterChange={handleFilterChange}
           />
@@ -485,7 +499,7 @@ function MarketplaceContent() {
                 onClick={(event) => event.stopPropagation()}
               >
                 <MarketplaceFilterSidebar
-                  products={products}
+                  products={marketplaceProducts}
                   activeFilters={activeFilters}
                   onFilterChange={handleFilterChange}
                   onClose={() => setShowFilters(false)}
@@ -584,7 +598,16 @@ function CompareDialog({ products, onClose, onRemove, t }) {
                 <th scope="col">{t('marketplace.comparison')}</th>
                 {products.map((product) => (
                   <th scope="col" key={product.id}>
-                    <Link to={`/product/${encodeURIComponent(product.id)}`}>{product.name}</Link>
+                    <Link to={`/product/${encodeURIComponent(product.id)}`}>
+                      <img
+                        className="ks-marketplace__compare-image"
+                        src={product.image}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => applyProductImageFallback(event, product.category, product.name)}
+                      />
+                      <span>{product.name}</span>
+                    </Link>
                     <button type="button" onClick={() => onRemove(product.id)} aria-label={`${t('marketplace.removeCompare')} ${product.name}`}>
                       <X size={15} aria-hidden="true" />
                     </button>

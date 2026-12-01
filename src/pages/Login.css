@@ -84,6 +84,18 @@
   gap: var(--space-4);
 }
 
+.ks-login-role {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ks-login-role__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
 .ks-password-wrap {
   position: relative;
 }

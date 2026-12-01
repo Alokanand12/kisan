@@ -18,21 +18,27 @@ function Footer() {
               </span>
               <span>KisanSetu</span>
             </Link>
+            <p className="ks-footer__creator">
+              {t('common.createdBy')}{' '}
+              <strong className="ks-footer__creator-name">
+                {t('common.creatorName')}
+              </strong>
+            </p>
             <p className="ks-footer__desc">
               {t('common.footerDescription')}
             </p>
             <div className="ks-footer__contact">
-              <span className="ks-footer__contact-item">
+              <a className="ks-footer__contact-item" href="mailto:13vbhoomi@gmail.com">
                 <Mail size={14} aria-hidden="true" />
-                support@kisansetu.demo
-              </span>
+                <span>13vbhoomi@gmail.com</span>
+              </a>
               <span className="ks-footer__contact-item">
                 <Phone size={14} aria-hidden="true" />
                 +91 1800-000-0000 (Demo)
               </span>
               <span className="ks-footer__contact-item">
                 <MapPin size={14} aria-hidden="true" />
-                Pune, Maharashtra, India
+                Bhopal, Madhya Pradesh, India
               </span>
             </div>
           </div>
@@ -51,7 +57,7 @@ function Footer() {
             <h4 className="ks-footer__heading">{t('common.farmerResources')}</h4>
             <ul className="ks-footer__list">
               <li><Link to="/register?role=farmer" className="ks-footer__link">{t('common.joinAsFarmer')}</Link></li>
-              <li><Link to="/register?role=bulk" className="ks-footer__link">Bulk Buyers</Link></li>
+              <li><Link to="/register?role=bulk" className="ks-footer__link">{t('common.bulkBuyers')}</Link></li>
               <li><Link to="/#ai-insights" className="ks-footer__link">{t('common.aiInsights')}</Link></li>
             </ul>
           </div>
@@ -60,7 +66,7 @@ function Footer() {
             <h4 className="ks-footer__heading">{t('common.customerSupport')}</h4>
             <ul className="ks-footer__list">
               <li><Link to="/marketplace" className="ks-footer__link">{t('common.browseProduce')}</Link></li>
-              <li><Link to="/register" className="ks-footer__link">Create Account</Link></li>
+              <li><Link to="/register" className="ks-footer__link">{t('common.createAccount')}</Link></li>
               <li><Link to="/#how-it-works" className="ks-footer__link">{t('common.howItWorks')}</Link></li>
             </ul>
           </div>

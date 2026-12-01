@@ -11,12 +11,15 @@ import {
 } from 'lucide-react';
 import { CartContext } from '../../context/CartContext';
 import { WishlistContext } from '../../context/WishlistContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { applyProductImageFallback } from '../../utils/productImageFallback';
+import { getMinimumOrderQuantity } from '../../utils/bulkPricing';
 
 export default function CustomerCart() {
-  const { items, updateQuantity, removeItem, subtotal, itemCount } = useContext(CartContext);
+  const { items, updateQuantity, removeItem, subtotal, bulkSavings, itemCount } = useContext(CartContext);
   const { toggleWishlist, isInWishlist } = useContext(WishlistContext);
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const deliveryFee = 40;
@@ -29,7 +32,7 @@ export default function CustomerCart() {
     const item = items.find(i => i.id === productId);
     if (item) {
       const newQty = item.quantity + delta;
-      if (newQty > 0 && newQty <= item.stock) {
+      if (newQty >= getMinimumOrderQuantity(item) && newQty <= item.stock) {
         updateQuantity(productId, newQty);
       }
     }
@@ -129,11 +132,16 @@ export default function CustomerCart() {
                       )}
                     </span>
                   </div>
+                  {item.bulkDiscountPercent > 0 && (
+                    <small className="cart-item-bulk-discount">
+                      {t('special.bulkDiscountApplied').replace('{percent}', String(item.bulkDiscountPercent))}
+                    </small>
+                  )}
                   <div className="quantity-control">
                     <button
                       className="quantity-btn"
                       onClick={() => handleUpdateQty(item.id, -1)}
-                      disabled={item.quantity <= 1}
+                      disabled={item.quantity <= getMinimumOrderQuantity(item)}
                       aria-label="Decrease quantity"
                     >
                       <Minus size={16} />
@@ -181,6 +189,12 @@ export default function CustomerCart() {
             <span>Subtotal ({itemCount} items)</span>
             <span>₹{subtotal}</span>
           </div>
+          {bulkSavings > 0 && (
+            <div className="summary-row">
+              <span>{t('special.bulkSavings')}</span>
+              <span>₹{bulkSavings.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+            </div>
+          )}
           <div className="summary-row">
             <span>Delivery Fee</span>
             <span>{subtotal >= freeDeliveryThreshold ? 'FREE' : `₹${deliveryFee}`}</span>

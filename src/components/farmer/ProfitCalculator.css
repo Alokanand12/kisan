@@ -1,0 +1,199 @@
+.ks-profit {
+  display: grid;
+  gap: 18px;
+}
+
+.ks-profit__panel {
+  min-width: 0;
+  padding: clamp(16px, 2.2vw, 24px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ks-profit__heading,
+.ks-profit__chart-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ks-profit__heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.2rem;
+}
+
+.ks-profit__heading h2 svg {
+  color: var(--color-primary);
+}
+
+.ks-profit__reset,
+.ks-profit__calculate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text-primary);
+  background: var(--color-elevated);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+
+.ks-profit__calculate {
+  align-self: end;
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.ks-profit__disclaimer,
+.ks-profit__footnote {
+  margin: 10px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.ks-profit__form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.ks-profit__form label {
+  display: grid;
+  gap: 7px;
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.ks-profit__form input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text-primary);
+  background: var(--color-elevated);
+  font: inherit;
+}
+
+.ks-profit__form input:focus {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+  border-color: var(--color-primary);
+}
+
+.ks-profit__error {
+  margin: 14px 0 0;
+  color: var(--color-error);
+  font-size: 0.86rem;
+}
+
+.ks-profit__results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ks-profit__metric {
+  display: grid;
+  gap: 7px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ks-profit__metric span,
+.ks-profit__metric small {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.ks-profit__metric strong {
+  color: var(--color-primary);
+  font-size: clamp(1.05rem, 2vw, 1.45rem);
+  overflow-wrap: anywhere;
+}
+
+.ks-profit__metric.is-loss strong {
+  color: var(--color-error);
+}
+
+.ks-profit__charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ks-profit__chart-heading {
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.ks-profit__chart-heading h3 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+}
+
+.ks-profit__chart-heading span {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.ks-profit__chart {
+  width: 100%;
+  height: 250px;
+}
+
+.ks-profit__chart-empty {
+  display: grid;
+  height: 200px;
+  place-items: center;
+  border: 1px dashed var(--color-border);
+  border-radius: 12px;
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+}
+
+.ks-profit__footnote {
+  margin-top: -7px;
+}
+
+@media (max-width: 760px) {
+  .ks-profit__form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .ks-profit__form,
+  .ks-profit__results,
+  .ks-profit__charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ks-profit__heading {
+    flex-direction: column;
+  }
+
+  .ks-profit__chart {
+    height: 230px;
+  }
+}

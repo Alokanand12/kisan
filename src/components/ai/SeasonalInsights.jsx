@@ -12,6 +12,7 @@ import {
   Info,
   ArrowRight,
 } from 'lucide-react';
+import { FESTIVAL_BOOSTS } from '../../utils/demandForecast';
 import '../../styles/variables.css';
 
 /**
@@ -89,20 +90,10 @@ const SeasonalInsights = ({
 
   const guidance = getSeasonalGuidance(category, currentSeason?.key);
 
-  const upcomingFestivals = [
-    { name: 'Diwali', month: 10, boost: 1.5, categories: ['Fruits', 'Spices', 'Dairy', 'Vegetables'] },
-    { name: 'Holi', month: 3, boost: 1.3, categories: ['Fruits', 'Vegetables', 'Dairy'] },
-    { name: 'Eid', month: 4, boost: 1.4, categories: ['Fruits', 'Spices', 'Grains'] },
-    { name: 'Christmas', month: 12, boost: 1.2, categories: ['Fruits', 'Dairy', 'Vegetables'] },
-    { name: 'Navratri', month: 9, boost: 1.3, categories: ['Fruits', 'Vegetables', 'Dairy'] },
-    { name: 'Pongal/Makar Sankranti', month: 1, boost: 1.25, categories: ['Grains', 'Pulses', 'Dairy'] },
-    { name: 'Baisakhi', month: 4, boost: 1.2, categories: ['Grains', 'Pulses'] },
-    { name: 'Onam', month: 8, boost: 1.3, categories: ['Vegetables', 'Fruits', 'Spices'] },
-  ];
-
   const currentMonth = new Date().getMonth() + 1;
-  const relevantFestivals = upcomingFestivals
-    .filter(f => f.categories.includes(category) && f.month >= currentMonth)
+  const relevantFestivals = FESTIVAL_BOOSTS
+    .filter((festival) => festival.categories.includes(category))
+    .sort((a, b) => ((a.month - currentMonth + 12) % 12) - ((b.month - currentMonth + 12) % 12))
     .slice(0, 3);
 
   if (compact) {

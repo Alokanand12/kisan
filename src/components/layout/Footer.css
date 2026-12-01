@@ -23,6 +23,21 @@
   margin-bottom: var(--space-3);
 }
 
+.ks-footer__creator {
+  margin: 0 0 var(--space-3);
+  color: rgba(255, 255, 255, 0.84);
+  font-size: var(--font-size-sm);
+}
+
+.ks-footer__creator-name {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-light-green);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
 .ks-footer__brand-icon {
   display: inline-flex;
   align-items: center;
@@ -53,6 +68,14 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.ks-footer__contact-item[href] {
+  color: inherit;
+}
+
+.ks-footer__contact-item[href]:hover {
+  color: var(--color-accent);
 }
 
 .ks-footer__heading {

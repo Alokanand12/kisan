@@ -6,6 +6,12 @@ export const AuthContext = createContext(null);
 const USER_STORAGE_KEY = 'kisansetu_user';
 const USERS_LIST_KEY = 'kisansetu_demo_users';
 
+function notifyUsersUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('kisansetu:users-updated'));
+  }
+}
+
 // Demo admin account seeded on first load
 const DEMO_ADMIN = {
   id: 'admin-001',
@@ -53,6 +59,7 @@ export function AuthProvider({ children }) {
 
     const updatedUsers = [...existingUsers, newUser];
     setStorageItem(USERS_LIST_KEY, updatedUsers);
+    notifyUsersUpdated();
 
     const sessionUser = { ...newUser };
     delete sessionUser.password;
@@ -68,7 +75,7 @@ export function AuthProvider({ children }) {
     };
   };
 
-  const loginUser = (identifier, password) => {
+  const loginUser = (identifier, password, expectedRole) => {
     const existingUsers = getStorageItem(USERS_LIST_KEY, []);
     const normalized = identifier.trim().toLowerCase();
 
@@ -89,6 +96,20 @@ export function AuthProvider({ children }) {
       return {
         success: false,
         error: 'Incorrect password. Please try again.',
+      };
+    }
+
+    if (expectedRole && String(matched.role || '').toLowerCase() !== expectedRole) {
+      return {
+        success: false,
+        errorCode: 'roleMismatch',
+      };
+    }
+
+    if (matched.status && !['active', 'approved'].includes(String(matched.status).toLowerCase())) {
+      return {
+        success: false,
+        error: 'This demo account is not active. Contact an administrator for assistance.',
       };
     }
 
@@ -132,6 +153,7 @@ export function AuthProvider({ children }) {
     if (!setStorageItem(USERS_LIST_KEY, nextUsers) || !setStorageItem(USER_STORAGE_KEY, nextUser)) {
       throw new Error('Profile changes could not be saved in this browser.');
     }
+    notifyUsersUpdated();
 
     setUser(nextUser);
     return nextUser;
@@ -159,6 +181,7 @@ export function AuthProvider({ children }) {
     if (!setStorageItem(USERS_LIST_KEY, nextUsers)) {
       throw new Error('Password could not be saved in this browser.');
     }
+    notifyUsersUpdated();
     return true;
   };
 

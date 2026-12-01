@@ -1,6 +1,7 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { Outlet, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getStorageItem } from '../../utils/storage';
 import AdminSidebar from './AdminSidebar';
 import AdminHeader from './AdminHeader';
 import './AdminLayout.css';
@@ -9,6 +10,7 @@ function AdminLayout() {
   const { user, loading } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [compactTables, setCompactTables] = useState(() => Boolean(getStorageItem('kisansetu_admin_preferences', {}).compactTables));
 
   // Check if user is admin - redirect if not
   const isAdmin = user?.role === 'admin';
@@ -24,6 +26,20 @@ function AdminLayout() {
   const handleToggleCollapse = useCallback(() => {
     setIsCollapsed((prev) => !prev);
   }, []);
+
+  useEffect(() => {
+    const syncPreferences = () => {
+      setCompactTables(Boolean(getStorageItem('kisansetu_admin_preferences', {}).compactTables));
+    };
+    window.addEventListener('kisansetu:admin-preferences-updated', syncPreferences);
+    return () => window.removeEventListener('kisansetu:admin-preferences-updated', syncPreferences);
+  }, []);
+
+  useEffect(() => {
+    if (compactTables) document.documentElement.dataset.adminCompact = 'true';
+    else delete document.documentElement.dataset.adminCompact;
+    return () => delete document.documentElement.dataset.adminCompact;
+  }, [compactTables]);
 
   // Memoize the layout to prevent unnecessary re-renders
   const layout = useMemo(() => (

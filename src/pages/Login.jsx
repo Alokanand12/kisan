@@ -13,6 +13,7 @@ import './Login.css';
 function Login() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [selectedRole, setSelectedRole] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errors, setErrors] = useState({});
@@ -30,6 +31,9 @@ function Login() {
       nextErrors.identifier = t('auth.identifierRequired');
     } else if (!validateEmail(identifier) && !validateMobile(identifier)) {
       nextErrors.identifier = t('auth.invalidEmailOrMobile');
+    }
+    if (!validateRequired(selectedRole)) {
+      nextErrors.role = t('auth.roleRequired');
     }
     if (!validateRequired(password)) {
       nextErrors.password = t('auth.passwordRequired');
@@ -49,11 +53,13 @@ function Login() {
 
     setLoading(true);
     setTimeout(() => {
-      const result = loginUser(identifier, password);
+      const result = loginUser(identifier, password, selectedRole);
       setLoading(false);
 
       if (!result.success) {
-        setAuthError(result.error);
+        setAuthError(
+          result.errorCode === 'roleMismatch' ? t('auth.roleMismatch') : result.error
+        );
         return;
       }
 
@@ -100,6 +106,32 @@ function Login() {
             {successMsg && (
               <ErrorMessage message={successMsg} type="success" />
             )}
+
+            <div className="ks-login-role">
+              <label htmlFor="login-role" className="ks-input-label">
+                {t('auth.accountType')}
+              </label>
+              <select
+                id="login-role"
+                className={`ks-input-field${errors.role ? ' ks-input-field--error' : ''}`}
+                value={selectedRole}
+                onChange={(event) => {
+                  setSelectedRole(event.target.value);
+                  setErrors((previous) => ({ ...previous, role: '' }));
+                  setAuthError('');
+                }}
+                aria-invalid={Boolean(errors.role)}
+                required
+              >
+                <option value="">{t('auth.selectRole')}</option>
+                <option value="farmer">{t('auth.roleFarmer')}</option>
+                <option value="customer">{t('auth.roleCustomer')}</option>
+                <option value="bulk">{t('auth.roleBulk')}</option>
+                <option value="admin">{t('auth.roleAdmin')}</option>
+              </select>
+              {errors.role && <span className="ks-input-error">{errors.role}</span>}
+              <p className="ks-login-role__hint">{t('auth.loginRoleHint')}</p>
+            </div>
 
             <Input
               id="login-identifier"

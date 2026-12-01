@@ -11,9 +11,12 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { useProducts } from '../../context/ProductContext';
 import { useNotifications } from '../../context/NotificationContext';
+import { isMarketplaceProductVisible } from '../../utils/productVisibility';
 
 const priceOf = (product) => Number(product.price ?? product.pricePerUnit ?? product.pricePerKg ?? 0);
-const isAvailable = (product) => product.status !== 'Out of Stock' && Number(product.quantity ?? product.stock ?? 1) > 0;
+const isAvailable = (product) => isMarketplaceProductVisible(product)
+  && product.status !== 'Out of Stock'
+  && Number(product.quantity ?? product.stock ?? 1) > 0;
 
 function ProductImage({ product }) {
   return product.image && /^https?:\/\//i.test(product.image)
@@ -34,7 +37,15 @@ export default function Wishlist() {
 
   const handleAddToCart = (product) => {
     if (!isAvailable(product)) return;
-    addToCart(product, 1);
+    const quantity = Math.max(1, Number(product.minimumOrderQuantity ?? product.minOrderQuantity) || 1);
+    if (!addToCart(product, quantity)) {
+      addNotification({
+        type: 'warning',
+        title: 'Unable to add to cart',
+        message: `Check the minimum order quantity and available stock for ${product.name}.`,
+      });
+      return;
+    }
     addNotification({ type: 'success', title: 'Added to cart', message: product.name });
   };
 

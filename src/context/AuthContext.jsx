@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from 'react';
 import { getStorageItem, removeStorageItem, setStorageItem } from '../utils/storage';
+import { ensureDemoAdminAccount } from '../data/demoUsers';
 
 export const AuthContext = createContext(null);
 
@@ -11,18 +12,6 @@ function notifyUsersUpdated() {
     window.dispatchEvent(new CustomEvent('kisansetu:users-updated'));
   }
 }
-
-// Demo admin account seeded on first load
-const DEMO_ADMIN = {
-  id: 'admin-001',
-  name: 'Admin User',
-  email: 'admin@kisansetu.com',
-  mobile: '9999999999',
-  password: 'admin123',
-  role: 'admin',
-  avatar: null,
-  createdAt: '2024-01-01T00:00:00.000Z',
-};
 
 export function getDashboardPath(role) {
   switch (role) {
@@ -42,15 +31,17 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStorageItem(USER_STORAGE_KEY, null));
   const [isAuthenticated, setIsAuthenticated] = useState(Boolean(user));
 
-  // Seed demo admin account on first load
+  // Keep the demo admin available even when other admin accounts already exist.
   const existingUsersInit = getStorageItem(USERS_LIST_KEY, []);
-  const hasAdmin = existingUsersInit.some((u) => u.role === 'admin');
-  if (!hasAdmin) {
-    setStorageItem(USERS_LIST_KEY, [...existingUsersInit, DEMO_ADMIN]);
+  const usersWithDemoAdmin = ensureDemoAdminAccount(existingUsersInit);
+  if (usersWithDemoAdmin !== existingUsersInit
+    && !setStorageItem(USERS_LIST_KEY, usersWithDemoAdmin)) {
+    console.error('Could not save the demo admin account in localStorage.');
   }
 
   const registerUser = (userData) => {
-    const existingUsers = getStorageItem(USERS_LIST_KEY, []);
+    const storedUsers = getStorageItem(USERS_LIST_KEY, []);
+    const existingUsers = Array.isArray(storedUsers) ? storedUsers : [];
     const newUser = {
       id: `user-${Date.now()}`,
       ...userData,
@@ -76,7 +67,8 @@ export function AuthProvider({ children }) {
   };
 
   const loginUser = (identifier, password, expectedRole) => {
-    const existingUsers = getStorageItem(USERS_LIST_KEY, []);
+    const storedUsers = getStorageItem(USERS_LIST_KEY, []);
+    const existingUsers = Array.isArray(storedUsers) ? storedUsers : [];
     const normalized = identifier.trim().toLowerCase();
 
     const matched = existingUsers.find(

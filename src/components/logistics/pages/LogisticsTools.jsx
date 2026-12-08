@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  ArrowDown,
+  ArrowUp,
   ArrowLeft,
   CheckCircle2,
   Clock3,
-  MapPin,
   Package,
+  Plus,
   Route,
   Truck,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useLogistics } from '../../../context/LogisticsContext';
@@ -15,7 +18,13 @@ import {
   estimateRouteDistanceKm,
   formatLogisticsLocation,
   LOGISTICS_SAMPLE_LOCATIONS,
+  normalizeLogisticsAddress,
 } from '../../../utils/logisticsCalculations';
+import {
+  calculateSmartRouteEstimate,
+  DEMO_ROUTE_VEHICLES,
+  suggestEfficientStopOrder,
+} from '../../../utils/smartRoutePlanning';
 import './LogisticsTools.css';
 
 const TIMELINE_STAGES = [
@@ -416,28 +425,278 @@ export function DispatchManagement() {
   );
 }
 
+function hasCoordinates(point) {
+  return point?.lat !== null
+    && point?.lat !== undefined
+    && point?.lat !== ''
+    && point?.lng !== null
+    && point?.lng !== undefined
+    && point?.lng !== ''
+    && Number.isFinite(Number(point.lat))
+    && Number(point.lat) >= -90
+    && Number(point.lat) <= 90
+    && Number.isFinite(Number(point?.lng))
+    && Number(point.lng) >= -180
+    && Number(point.lng) <= 180;
+}
+
+function getShipmentMapStop(shipment) {
+  const address = normalizeLogisticsAddress(shipment.deliveryAddress);
+  const matchingCity = LOGISTICS_SAMPLE_LOCATIONS.find((location) => (
+    location.city.toLowerCase() === String(address.city || '').toLowerCase()
+  ));
+  const suppliedCoordinates = shipment.deliveryCoordinates || shipment.destinationCoordinates;
+  const coordinates = hasCoordinates(suppliedCoordinates)
+    ? { lat: Number(suppliedCoordinates.lat), lng: Number(suppliedCoordinates.lng) }
+    : matchingCity;
+
+  if (!coordinates) return null;
+  return {
+    id: `shipment:${shipment.id}`,
+    shipmentId: shipment.id,
+    sourceType: 'shipment',
+    label: shipment.orderId || shipment.trackingNumber || `Shipment ${shipment.id}`,
+    city: address.city || matchingCity?.city || 'Delivery location',
+    state: address.state || matchingCity?.state || '',
+    address: shipment.deliveryAddress,
+    lat: coordinates.lat,
+    lng: coordinates.lng,
+    weightKg: Math.max(0, Number(shipment.weight) || 0),
+    trackingNumber: shipment.trackingNumber || '',
+  };
+}
+
+function RouteMap({ origin, candidateStops, selectedStopIds, routeStops, pickupCity, onToggleStop }) {
+  const mapLocations = [
+    ...LOGISTICS_SAMPLE_LOCATIONS,
+    ...candidateStops,
+  ];
+  const minLatitude = Math.min(...mapLocations.map((location) => Number(location.lat)));
+  const maxLatitude = Math.max(...mapLocations.map((location) => Number(location.lat)));
+  const minLongitude = Math.min(...mapLocations.map((location) => Number(location.lng)));
+  const maxLongitude = Math.max(...mapLocations.map((location) => Number(location.lng)));
+  const project = (location) => ({
+    x: 54 + ((Number(location.lng) - minLongitude) / Math.max(maxLongitude - minLongitude, 0.1)) * 652,
+    y: 30 + ((maxLatitude - Number(location.lat)) / Math.max(maxLatitude - minLatitude, 0.1)) * 300,
+  });
+  const routeLocations = [origin, ...routeStops];
+  const routePath = routeLocations.map((location, index) => {
+    const point = project(location);
+    return `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`;
+  }).join(' ');
+  const routeMarkers = routeStops.map((stop, index) => ({
+    stop,
+    index,
+    point: project(stop),
+  }));
+  const originPoint = project(origin);
+
+  return (
+    <div className="logistics-tools__route-map" aria-label="Interactive schematic map of sample delivery locations">
+      <svg viewBox="0 0 760 370" role="img" aria-label="Coordinate-based sample route map">
+        <g className="logistics-tools__map-grid-lines" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((line) => (
+            <line key={`horizontal-${line}`} x1="30" x2="730" y1={38 + line * 72} y2={38 + line * 72} />
+          ))}
+          {[0, 1, 2, 3, 4, 5].map((line) => (
+            <line key={`vertical-${line}`} y1="20" y2="350" x1={54 + line * 130} x2={54 + line * 130} />
+          ))}
+        </g>
+        {LOGISTICS_SAMPLE_LOCATIONS.map((location) => {
+          const point = project(location);
+          return (
+            <g key={location.city} className="logistics-tools__map-city">
+              <circle cx={point.x} cy={point.y} r="3" />
+              <text x={point.x + 7} y={point.y - 7}>{location.city}</text>
+            </g>
+          );
+        })}
+        {routeStops.length > 0 && <path className="logistics-tools__map-route-line" d={routePath} />}
+        {candidateStops.map((stop) => {
+          const point = project(stop);
+          const selected = selectedStopIds.includes(stop.id);
+          return (
+            <g
+              key={stop.id}
+              className={`logistics-tools__map-pickup${selected ? ' is-selected' : ''}`}
+              role="button"
+              tabIndex="0"
+              aria-pressed={selected}
+              aria-label={`${selected ? 'Remove' : 'Add'} ${stop.label}, ${stop.city}, ${stop.weightKg} kilograms`}
+              onClick={() => onToggleStop(stop.id)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onToggleStop(stop.id);
+                }
+              }}
+            >
+              <circle cx={point.x} cy={point.y} r="9" />
+              <text x={point.x} y={point.y + 3}>{stop.sourceType === 'shipment' ? 'S' : '+'}</text>
+            </g>
+          );
+        })}
+        <g className="logistics-tools__map-origin">
+          <circle cx={originPoint.x} cy={originPoint.y} r="10" />
+          <text x={originPoint.x + 12} y={originPoint.y - 12}>{pickupCity} · pickup</text>
+        </g>
+        {routeMarkers.map(({ stop, index, point }) => (
+          <g className="logistics-tools__map-route-stop" key={`route-${stop.id}`}>
+            <circle cx={point.x} cy={point.y} r="12" />
+            <text x={point.x} y={point.y + 4}>{index + 1}</text>
+          </g>
+        ))}
+      </svg>
+      <div className="logistics-tools__map-legend" aria-label="Map legend">
+        <span><i className="is-pickup" /> Pickup</span>
+        <span><i className="is-delivery" /> Delivery stop</span>
+        <span><i className="is-available" /> Click a marker to add or remove a stop</span>
+      </div>
+    </div>
+  );
+}
+
+function getSavedStopLabels(stops = []) {
+  return stops.map((stop) => (typeof stop === 'string' ? stop : stop?.city || stop?.label || 'Stop')).join(', ');
+}
+
 export function RouteManagement() {
-  const { routePlans, createRoutePlan, deleteRoutePlan, shipments } = useLogistics();
+  const {
+    routePlans,
+    createRoutePlan,
+    deleteRoutePlan,
+    shipments,
+    deliveryCharges,
+  } = useLogistics();
   const [pickupCity, setPickupCity] = useState(LOGISTICS_SAMPLE_LOCATIONS[0].city);
-  const [destinationCity, setDestinationCity] = useState(LOGISTICS_SAMPLE_LOCATIONS[2].city);
-  const [stopsText, setStopsText] = useState('');
+  const [vehicleId, setVehicleId] = useState('van');
+  const [selectedStopIds, setSelectedStopIds] = useState([]);
+  const [stopOrder, setStopOrder] = useState([]);
+  const [sampleCity, setSampleCity] = useState('');
   const [dispatchDate, setDispatchDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [shipmentId, setShipmentId] = useState('');
   const [message, setMessage] = useState('');
-  const distance = estimateRouteDistanceKm(pickupCity, destinationCity);
-  const stops = stopsText.split(',').map((stop) => stop.trim()).filter(Boolean);
+  const candidateShipments = useMemo(() => shipments
+    .filter((shipment) => !['delivered', 'cancelled', 'failed', 'returned'].includes(shipment.status))
+    .map(getShipmentMapStop)
+    .filter((stop) => stop && stop.weightKg > 0), [shipments]);
+  const selectedSampleStops = useMemo(() => LOGISTICS_SAMPLE_LOCATIONS
+    .filter((location) => selectedStopIds.includes(`sample:${location.city}`))
+    .map((location) => ({
+      ...location,
+      id: `sample:${location.city}`,
+      label: `Sample drop · ${location.city}`,
+      sourceType: 'sample',
+      weightKg: 20,
+    })), [selectedStopIds]);
+  const allStops = useMemo(() => [...candidateShipments, ...selectedSampleStops], [
+    candidateShipments,
+    selectedSampleStops,
+  ]);
+  const selectedStops = useMemo(() => allStops.filter((stop) => selectedStopIds.includes(stop.id)), [
+    allStops,
+    selectedStopIds,
+  ]);
+  const origin = LOGISTICS_SAMPLE_LOCATIONS.find((location) => location.city === pickupCity);
+  const suggestedStops = useMemo(() => suggestEfficientStopOrder(origin, selectedStops), [
+    origin,
+    selectedStops,
+  ]);
+  const orderedStops = useMemo(() => {
+    if (stopOrder.length !== selectedStops.length
+      || !stopOrder.every((id) => selectedStopIds.includes(id))) return suggestedStops;
+    return stopOrder.map((id) => selectedStops.find((stop) => stop.id === id)).filter(Boolean);
+  }, [selectedStops, selectedStopIds, stopOrder, suggestedStops]);
+  const selectedVehicle = DEMO_ROUTE_VEHICLES.find((vehicle) => vehicle.id === vehicleId);
+  const estimate = calculateSmartRouteEstimate({
+    origin,
+    stops: orderedStops,
+    vehicle: selectedVehicle,
+    deliveryCharges,
+  });
+  const costBreakdown = estimate.transportEstimate?.breakdown;
+  const adjustedSampleCost = costBreakdown
+    ? (costBreakdown.baseCharge + costBreakdown.distanceCost + costBreakdown.weightCost)
+      * costBreakdown.distanceMultiplier
+      * costBreakdown.weightMultiplier
+      * costBreakdown.serviceMultiplier
+    : null;
+  const estimatedArrival = estimate.valid
+    ? new Date(new Date(`${dispatchDate}T09:00:00`).getTime() + estimate.estimatedTravelTimeHours * 60 * 60 * 1000)
+    : null;
+  const availableSampleCities = LOGISTICS_SAMPLE_LOCATIONS
+    .filter((location) => !selectedStopIds.includes(`sample:${location.city}`));
+  const selectedShipmentIds = orderedStops
+    .filter((stop) => stop.sourceType === 'shipment')
+    .map((stop) => stop.shipmentId);
+
+  const toggleStop = (stopId) => {
+    setSelectedStopIds((previous) => previous.includes(stopId)
+      ? previous.filter((id) => id !== stopId)
+      : [...previous, stopId]);
+    setStopOrder([]);
+    setMessage('');
+  };
+
+  const addSampleStop = () => {
+    if (!sampleCity) return;
+    toggleStop(`sample:${sampleCity}`);
+    setSampleCity('');
+  };
+
+  const moveStop = (index, direction) => {
+    const nextStops = [...orderedStops];
+    const nextIndex = index + direction;
+    if (nextIndex < 0 || nextIndex >= nextStops.length) return;
+    [nextStops[index], nextStops[nextIndex]] = [nextStops[nextIndex], nextStops[index]];
+    setStopOrder(nextStops.map((stop) => stop.id));
+    setMessage('');
+  };
 
   const saveRoute = (event) => {
     event.preventDefault();
+    const plannedDispatchDate = new Date(`${dispatchDate}T09:00:00`);
+    if (!dispatchDate || Number.isNaN(plannedDispatchDate.getTime())) {
+      setMessage('Choose a valid dispatch date.');
+      return;
+    }
+    if (!estimate.valid || estimate.capacityExceeded || !estimate.transportEstimate?.valid) {
+      setMessage(estimate.capacityExceeded
+        ? 'Selected cargo exceeds this vehicle’s sample capacity. Choose a larger vehicle or remove stops.'
+        : estimate.error || estimate.transportEstimate?.error || 'Add at least one valid delivery stop.');
+      return;
+    }
+
+    const destinationStop = orderedStops[orderedStops.length - 1];
     const route = createRoutePlan({
-      pickupAddress: { city: pickupCity, state: LOGISTICS_SAMPLE_LOCATIONS.find((place) => place.city === pickupCity)?.state || '' },
-      destinationAddress: { city: destinationCity, state: LOGISTICS_SAMPLE_LOCATIONS.find((place) => place.city === destinationCity)?.state || '' },
-      stops,
-      distance,
-      estimatedDispatchDate: new Date(`${dispatchDate}T09:00:00`).toISOString(),
-      shipmentId: shipmentId || null,
+      name: `${pickupCity} · ${orderedStops.length} delivery stop${orderedStops.length === 1 ? '' : 's'}`,
+      pickupAddress: { city: pickupCity, state: origin.state },
+      destinationAddress: destinationStop.address || { city: destinationStop.city, state: destinationStop.state },
+      stops: orderedStops.map((stop) => stop.label),
+      stopSequence: orderedStops.map((stop, index) => ({
+        sequence: index + 1,
+        id: stop.id,
+        label: stop.label,
+        city: stop.city,
+        state: stop.state,
+        lat: stop.lat,
+        lng: stop.lng,
+        weightKg: stop.weightKg,
+        sourceType: stop.sourceType,
+        shipmentId: stop.shipmentId || null,
+      })),
+      shipmentIds: selectedShipmentIds,
+      vehicleType: selectedVehicle.label,
+      vehicleCapacityKg: estimate.capacityKg,
+      cargoWeightKg: estimate.cargoWeightKg,
+      estimatedTransportCost: estimate.transportEstimate.total,
+      costBreakdown: estimate.transportEstimate.breakdown,
+      routeAlgorithm: 'nearest-neighbour with 2-opt (sample coordinates)',
+      distance: estimate.distanceKm,
+      estimatedTravelTimeHours: estimate.estimatedTravelTimeHours,
+      estimatedDispatchDate: plannedDispatchDate.toISOString(),
+      shipmentId: selectedShipmentIds[0] || null,
     });
-    setMessage(route ? 'Illustrative route saved.' : 'Enter a valid pickup and destination.');
+    setMessage(route ? 'Illustrative route saved locally.' : 'The route could not be saved.');
   };
 
   return (
@@ -446,78 +705,224 @@ export function RouteManagement() {
         <div>
           <p className="logistics-tools__eyebrow">Route planning</p>
           <h1>Route management</h1>
-          <p>Plan sample shipment routes between supported demo locations.</p>
+          <p>Build a multi-stop delivery route from sample shipment locations.</p>
         </div>
-        <span className="logistics-tools__demo-label">ILLUSTRATIVE ROUTE · NO LIVE GPS</span>
+        <span className="logistics-tools__demo-label">SAMPLE ROUTE · NO LIVE TRAFFIC</span>
       </div>
-      <div className="logistics-tools__grid logistics-tools__grid--two">
+      <div className="logistics-tools__route-planner">
+        <article className="logistics-tools__panel logistics-tools__route-map-panel">
+          <div className="logistics-tools__panel-heading">
+            <div>
+              <h2>Interactive sample location map</h2>
+              <p>Click a shipment pin to add or remove its delivery stop.</p>
+            </div>
+            <span className="logistics-tools__map-badge">Coordinates only</span>
+          </div>
+          <RouteMap
+            origin={origin}
+            candidateStops={candidateShipments}
+            selectedStopIds={selectedStopIds}
+            routeStops={orderedStops}
+            pickupCity={pickupCity}
+            onToggleStop={toggleStop}
+          />
+          <p className="logistics-tools__footnote">
+            Schematic geographic plot of sample coordinates—not a road map, live GPS feed, or live-traffic optimizer.
+            Distance estimates use straight-line coordinates with a 1.22 illustrative road-distance factor.
+            Totals end at the last delivery stop and do not include a return leg.
+          </p>
+        </article>
+
         <form className="logistics-tools__panel logistics-tools__form" onSubmit={saveRoute}>
-          <h2>Plan a route</h2>
+          <h2>Route settings</h2>
           <label>
             Pickup location
-            <select value={pickupCity} onChange={(event) => setPickupCity(event.target.value)}>
+            <select value={pickupCity} onChange={(event) => {
+              setPickupCity(event.target.value);
+              setStopOrder([]);
+              setMessage('');
+            }}>
               {LOGISTICS_SAMPLE_LOCATIONS.map((location) => <option key={location.city}>{location.city}</option>)}
             </select>
           </label>
           <label>
-            Destination
-            <select value={destinationCity} onChange={(event) => setDestinationCity(event.target.value)}>
-              {LOGISTICS_SAMPLE_LOCATIONS.map((location) => <option key={location.city}>{location.city}</option>)}
-            </select>
-          </label>
-          <label>
-            Intermediate stops <span className="logistics-tools__label-hint">(comma separated)</span>
-            <input value={stopsText} onChange={(event) => setStopsText(event.target.value)} placeholder="Anand, Nadiad" />
-          </label>
-          <label>
-            Attach to shipment
-            <select value={shipmentId} onChange={(event) => setShipmentId(event.target.value)}>
-              <option value="">No shipment selected</option>
-              {shipments.map((shipment) => (
-                <option key={shipment.id} value={shipment.id}>{shipment.orderId} · {shipment.trackingNumber}</option>
+            Vehicle and sample capacity
+            <select value={vehicleId} onChange={(event) => {
+              setVehicleId(event.target.value);
+              setMessage('');
+            }}>
+              {DEMO_ROUTE_VEHICLES.map((vehicle) => (
+                <option key={vehicle.id} value={vehicle.id}>{vehicle.label} · {vehicle.capacityKg} kg</option>
               ))}
             </select>
           </label>
-          <label>
-            Estimated dispatch date
-            <input type="date" value={dispatchDate} onChange={(event) => setDispatchDate(event.target.value)} />
-          </label>
-          <div className="logistics-tools__estimate-box">
-            <div><span>Sample road-distance estimate</span><strong>{distance ? `${distance} km` : 'Choose supported cities'}</strong></div>
-            <div><span>Estimated travel time</span><strong>{distance ? `${Math.max(1, Math.ceil(distance / 35))} hours` : '—'}</strong></div>
+          <div className="logistics-tools__route-capacity" role="status">
+            <div>
+              <span>Selected cargo</span>
+              <strong>{estimate.cargoWeightKg} / {estimate.capacityKg} kg</strong>
+            </div>
+            <div className="logistics-tools__capacity-track" aria-hidden="true">
+              <span style={{ width: `${Math.min(100, estimate.capacityKg ? (estimate.cargoWeightKg / estimate.capacityKg) * 100 : 0)}%` }} />
+            </div>
+            {estimate.capacityExceeded && (
+              <p className="logistics-tools__inline-warning">Over capacity. Choose a larger vehicle or remove delivery stops.</p>
+            )}
           </div>
-          <button className="logistics-tools__button" type="submit"><Route size={17} /> Save route plan</button>
+          <div className="logistics-tools__stop-picker">
+            <div className="logistics-tools__subheading">
+              <h3>Available shipments</h3>
+              <span>{candidateShipments.length} with sample coordinates</span>
+            </div>
+            {candidateShipments.length ? (
+              <div className="logistics-tools__shipment-stop-list">
+                {candidateShipments.map((stop) => (
+                  <label className="logistics-tools__shipment-stop" key={stop.id}>
+                    <input
+                      type="checkbox"
+                      checked={selectedStopIds.includes(stop.id)}
+                      onChange={() => toggleStop(stop.id)}
+                    />
+                    <span>
+                      <strong>{stop.label}</strong>
+                      <small>{stop.city}{stop.state ? `, ${stop.state}` : ''} · {stop.weightKg} kg</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="logistics-tools__footnote">No active shipments with usable sample coordinates.</p>
+            )}
+            <div className="logistics-tools__add-sample-stop">
+              <label>
+                Add a sample delivery location
+                <select value={sampleCity} onChange={(event) => setSampleCity(event.target.value)}>
+                  <option value="">Choose a sample city</option>
+                  {availableSampleCities.map((location) => (
+                    <option key={location.city} value={location.city}>{location.city}, {location.state}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="logistics-tools__button logistics-tools__button--secondary"
+                type="button"
+                disabled={!sampleCity}
+                onClick={addSampleStop}
+              >
+                <Plus size={16} /> Add 20 kg sample stop
+              </button>
+            </div>
+          </div>
+
+          <div className="logistics-tools__route-sequence">
+            <div className="logistics-tools__subheading">
+              <div>
+                <h3>Delivery sequence</h3>
+                <span>Suggested nearest-neighbour sequence, improved with 2-opt.</span>
+              </div>
+              <button
+                className="logistics-tools__text-button"
+                type="button"
+                disabled={!selectedStops.length}
+                onClick={() => {
+                  setStopOrder(suggestEfficientStopOrder(origin, selectedStops).map((stop) => stop.id));
+                  setMessage('');
+                }}
+              >
+                Suggest sequence
+              </button>
+            </div>
+            {orderedStops.length ? (
+              <ol className="logistics-tools__sequence-list">
+                {orderedStops.map((stop, index) => (
+                  <li key={stop.id}>
+                    <span className="logistics-tools__sequence-number">{index + 1}</span>
+                    <span className="logistics-tools__sequence-copy">
+                      <strong>{stop.label}</strong>
+                      <small>{stop.city} · {stop.weightKg} kg · {estimate.legs[index]?.distanceKm.toFixed(1)} km from previous</small>
+                    </span>
+                    <button
+                      type="button"
+                      className="logistics-tools__icon-button"
+                      aria-label={`Move ${stop.label} earlier`}
+                      disabled={index === 0}
+                      onClick={() => moveStop(index, -1)}
+                    >
+                      <ArrowUp size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="logistics-tools__icon-button"
+                      aria-label={`Move ${stop.label} later`}
+                      disabled={index === orderedStops.length - 1}
+                      onClick={() => moveStop(index, 1)}
+                    >
+                      <ArrowDown size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="logistics-tools__icon-button logistics-tools__icon-button--remove"
+                      aria-label={`Remove ${stop.label}`}
+                      onClick={() => toggleStop(stop.id)}
+                    >
+                      <X size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="logistics-tools__empty logistics-tools__empty--compact">
+                Select shipment pins or add a sample city to build the route.
+              </p>
+            )}
+          </div>
+
+          <label>
+            Planned dispatch date
+            <input type="date" value={dispatchDate} required onChange={(event) => setDispatchDate(event.target.value)} />
+          </label>
+          <div className="logistics-tools__route-metrics">
+            <div><span>Estimated distance</span><strong>{estimate.valid ? `${estimate.distanceKm.toFixed(1)} km` : '—'}</strong></div>
+            <div><span>Estimated duration</span><strong>{estimate.valid ? `${estimate.estimatedTravelTimeHours.toFixed(1)} hrs` : '—'}</strong></div>
+            <div><span>Estimated transport cost</span><strong>{estimate.transportEstimate?.valid ? `₹${estimate.transportEstimate.total}` : '—'}</strong></div>
+            <div><span>Estimated arrival (from 09:00)</span><strong>{estimatedArrival && !Number.isNaN(estimatedArrival.getTime())
+              ? estimatedArrival.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+              : '—'}</strong></div>
+          </div>
+          {estimate.transportEstimate?.valid && (
+            <div className="logistics-tools__route-cost-breakdown">
+              <h3>Cost calculation (sample bulk rates)</h3>
+              <div><span>Base charge</span><strong>₹{costBreakdown.baseCharge.toFixed(2)}</strong></div>
+              <div><span>Distance ({estimate.distanceKm.toFixed(1)} km × ₹{Number(deliveryCharges.perKmCharge ?? 10).toFixed(2)}/km)</span><strong>₹{costBreakdown.distanceCost.toFixed(2)}</strong></div>
+              <div><span>Cargo ({estimate.cargoWeightKg} kg × ₹{Number(deliveryCharges.perKgCharge ?? 5).toFixed(2)}/kg)</span><strong>₹{costBreakdown.weightCost.toFixed(2)}</strong></div>
+              <div><span>Subtotal before factors</span><strong>₹{(costBreakdown.baseCharge + costBreakdown.distanceCost + costBreakdown.weightCost).toFixed(2)}</strong></div>
+              <div><span>Distance × weight × bulk-service factors</span><strong>
+                {costBreakdown.distanceMultiplier}
+                × {costBreakdown.weightMultiplier}
+                × {costBreakdown.serviceMultiplier}
+              </strong></div>
+              <div><span>After factors</span><strong>₹{adjustedSampleCost.toFixed(2)}</strong></div>
+              <div><span>Final after configured min / max</span><strong>
+                ₹{estimate.transportEstimate.breakdown.minimum}–₹{estimate.transportEstimate.breakdown.maximum}
+                {' → '}₹{estimate.transportEstimate.total}
+              </strong></div>
+              <p>
+                Duration = distance ÷ {selectedVehicle.averageSpeedKph} km/h + 15 minutes per stop.
+                The estimated arrival starts at 09:00 on the selected dispatch date; no traffic adjustment is included.
+              </p>
+            </div>
+          )}
+          {estimate.valid && selectedStops.length > 0 && !estimate.transportEstimate?.valid && (
+            <p className="logistics-tools__inline-warning">{estimate.transportEstimate?.error || 'Cost estimate is unavailable for these route inputs.'}</p>
+          )}
+          <button
+            className="logistics-tools__button"
+            type="submit"
+            disabled={!estimate.valid || estimate.capacityExceeded || !estimate.transportEstimate?.valid}
+          >
+            <Route size={17} /> Save route plan
+          </button>
           {message && <p className="logistics-tools__form-message" role="status">{message}</p>}
         </form>
-
-        <article className="logistics-tools__panel">
-          <div className="logistics-tools__panel-heading">
-            <div>
-              <h2>Illustrative route map</h2>
-              <p>Diagram is schematic and does not show real roads or vehicle location.</p>
-            </div>
-          </div>
-          <div className="logistics-tools__route-map" aria-label={`Illustrative route from ${pickupCity} to ${destinationCity}`}>
-            <div className="logistics-tools__map-grid" />
-            <svg viewBox="0 0 640 260" role="img" aria-label="Illustrative route line">
-              <path d="M75 190 C165 145 185 70 290 112 S445 188 565 64" />
-              <circle cx="75" cy="190" r="13" className="is-start" />
-              <circle cx="290" cy="112" r="10" className="is-stop" />
-              <circle cx="565" cy="64" r="13" className="is-end" />
-            </svg>
-            <div className="logistics-tools__map-label logistics-tools__map-label--start">
-              <MapPin size={15} /> {pickupCity}
-            </div>
-            <div className="logistics-tools__map-label logistics-tools__map-label--end">
-              <MapPin size={15} /> {destinationCity}
-            </div>
-            {stops.map((stop) => <span className="logistics-tools__map-stop" key={stop}>{stop}</span>)}
-          </div>
-          <div className="logistics-tools__route-summary">
-            <span><MapPin size={16} /> {pickupCity} → {destinationCity}</span>
-            <strong>{distance || '—'} km</strong>
-          </div>
-        </article>
       </div>
 
       <article className="logistics-tools__panel logistics-tools__routes-list">
@@ -530,7 +935,12 @@ export function RouteManagement() {
             <div>
               <strong>{route.name}</strong>
               <span>{formatLogisticsLocation(route.pickupAddress)} → {formatLogisticsLocation(route.destinationAddress)}</span>
-              <small>{route.stops?.length ? `Stops: ${route.stops.join(', ')} · ` : ''}{formatDate(route.estimatedDispatchDate)}</small>
+              <small>
+                {route.stops?.length ? `Stops: ${getSavedStopLabels(route.stops)} · ` : ''}
+                {route.vehicleType ? `${route.vehicleType} · ${route.cargoWeightKg} / ${route.vehicleCapacityKg} kg · ` : ''}
+                {route.estimatedTransportCost != null ? `₹${route.estimatedTransportCost} · ` : ''}
+                {formatDate(route.estimatedDispatchDate)}
+              </small>
             </div>
             <span>{route.distance} km · {route.estimatedTravelTimeHours}h</span>
             <button type="button" className="logistics-tools__text-button" onClick={() => deleteRoutePlan(route.id)}>Remove</button>

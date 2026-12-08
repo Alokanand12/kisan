@@ -27,6 +27,8 @@ const routeLabels = {
   wishlist: 'My Wishlist',
   addresses: 'Saved Addresses',
   recommendations: 'For You',
+  'smart-matching': 'Smart Buyer Matching',
+  'fpo-procurement': 'FPO & Bulk Procurement',
   spending: 'Spending Analytics',
   'recently-viewed': 'Recently Viewed',
   reviews: 'My Reviews',

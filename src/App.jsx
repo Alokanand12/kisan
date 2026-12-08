@@ -11,6 +11,7 @@ import { NotificationProvider } from './context/NotificationContext';
 import { AdminProvider } from './context/AdminContext';
 import { LogisticsProvider } from './context/LogisticsContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { DemandForecastProvider } from './context/DemandForecastContext';
 import MainLayout from './components/layout/MainLayout';
 import AdminLayout from './components/admin/AdminLayout';
 import LogisticsLayout from './components/logistics/LogisticsLayout';
@@ -44,6 +45,7 @@ const LogisticsNotifications = lazy(() => import('./components/logistics/pages/L
 const LogisticsSettings = lazy(() => import('./components/logistics/pages/LogisticsSettings.jsx'));
 const LogisticsAIInsights = lazy(() => import('./pages/LogisticsAIInsights.jsx'));
 const FarmerAIInsights = lazy(() => import('./pages/FarmerAIInsights.jsx'));
+const DemandIntelligenceDashboard = lazy(() => import('./pages/AI/DemandForecast.jsx'));
 const DispatchManagement = lazyNamed(() => import('./components/logistics/pages/LogisticsTools.jsx'), 'DispatchManagement');
 const RouteManagement = lazyNamed(() => import('./components/logistics/pages/LogisticsTools.jsx'), 'RouteManagement');
 const ShipmentDetailsPage = lazyNamed(() => import('./components/logistics/pages/LogisticsTools.jsx'), 'ShipmentDetailsPage');
@@ -88,13 +90,15 @@ function App() {
                   <NotificationProvider>
                     <AdminProvider>
                       <LogisticsProvider>
-                        <ErrorBoundary>
-                          <BrowserRouter>
+                        <DemandForecastProvider>
+                          <ErrorBoundary>
+                            <BrowserRouter>
                           <Routes>
                           <Route element={<MainLayout />}>
                             <Route path="/" element={<Home />} />
                             <Route path="/marketplace" element={lazyPage(Marketplace)} />
                             <Route path="/tools" element={lazyPage(SpecialFeatures)} />
+                            <Route path="/demand-intelligence" element={lazyPage(DemandIntelligenceDashboard)} />
                             <Route path="/traceability/:traceabilityId" element={lazyPage(ProductTraceability)} />
                             <Route path="/product/:id" element={lazyPage(ProductDetails)} />
                             <Route element={<PublicRoute />}>
@@ -153,8 +157,9 @@ function App() {
                           </Route>
                           <Route path="*" element={<PageNotFound />} />
                           </Routes>
-                          </BrowserRouter>
-                        </ErrorBoundary>
+                            </BrowserRouter>
+                          </ErrorBoundary>
+                        </DemandForecastProvider>
                       </LogisticsProvider>
                     </AdminProvider>
                   </NotificationProvider>

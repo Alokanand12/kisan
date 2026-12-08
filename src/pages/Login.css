@@ -74,6 +74,82 @@
   margin-bottom: var(--space-6);
 }
 
+.ks-login-demo-admin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: calc(var(--space-6) * -1) 0 var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-bg);
+}
+
+.ks-login-demo-admin__copy {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.ks-login-demo-admin__copy > strong {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.ks-login-demo-admin__copy p {
+  margin: 3px 0 8px;
+}
+
+.ks-login-demo-admin__copy dl {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 7px;
+}
+
+.ks-login-demo-admin__copy dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.ks-login-demo-admin__copy dt {
+  font-weight: var(--font-weight-semibold);
+}
+
+.ks-login-demo-admin__copy dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.ks-login-demo-admin__copy small {
+  display: block;
+  line-height: 1.4;
+}
+
+.ks-login-demo-admin > button {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.ks-login-demo-admin > button:hover {
+  background: var(--color-light-green);
+}
+
+.ks-login-demo-admin > button:focus-visible {
+  outline: 3px solid rgba(var(--color-primary-rgb), 0.25);
+  outline-offset: 2px;
+}
+
 .ks-login-form__header h2 {
   margin-bottom: var(--space-1);
 }
@@ -186,5 +262,10 @@
   .ks-login-form-wrap,
   .ks-login-visual {
     padding: var(--space-5);
+  }
+
+  .ks-login-demo-admin {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

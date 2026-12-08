@@ -1,0 +1,51 @@
+export const DEMAND_FORECAST_CROPS = [
+  {
+    id: 'crop-tomato',
+    name: 'Tomato',
+    category: 'Vegetables',
+    unit: 'kg',
+    defaultLocation: 'Azadpur Mandi, Delhi',
+  },
+  {
+    id: 'crop-potato',
+    name: 'Potato',
+    category: 'Vegetables',
+    unit: 'kg',
+    defaultLocation: 'Agra Mandi, Uttar Pradesh',
+  },
+  {
+    id: 'crop-onion',
+    name: 'Onion',
+    category: 'Vegetables',
+    unit: 'kg',
+    defaultLocation: 'Lasalgaon Mandi, Maharashtra',
+  },
+  {
+    id: 'crop-wheat',
+    name: 'Wheat',
+    category: 'Grains',
+    unit: 'quintal',
+    defaultLocation: 'Khanna Mandi, Punjab',
+  },
+  {
+    id: 'crop-rice',
+    name: 'Rice',
+    category: 'Grains',
+    unit: 'quintal',
+    defaultLocation: 'Karnal Mandi, Haryana',
+  },
+  {
+    id: 'crop-soybean',
+    name: 'Soybean',
+    category: 'Pulses',
+    unit: 'quintal',
+    defaultLocation: 'Indore Mandi, Madhya Pradesh',
+  },
+  {
+    id: 'crop-maize',
+    name: 'Maize',
+    category: 'Grains',
+    unit: 'quintal',
+    defaultLocation: 'Nizamabad Mandi, Telangana',
+  },
+];

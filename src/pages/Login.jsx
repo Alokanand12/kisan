@@ -8,6 +8,7 @@ import { ErrorMessage, FormError } from '../components/common/ErrorMessage';
 import { validateEmail, validateMobile, validateRequired } from '../utils/validation';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { DEMO_ADMIN_ACCOUNT } from '../data/demoUsers';
 import './Login.css';
 
 function Login() {
@@ -42,6 +43,15 @@ function Login() {
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
+  };
+
+  const fillDemoAdmin = () => {
+    setIdentifier(DEMO_ADMIN_ACCOUNT.email);
+    setPassword(DEMO_ADMIN_ACCOUNT.password);
+    setSelectedRole(DEMO_ADMIN_ACCOUNT.role);
+    setErrors({});
+    setAuthError('');
+    setSuccessMsg('');
   };
 
   const handleSubmit = (e) => {
@@ -98,6 +108,27 @@ function Login() {
               Demo login using your registered email or mobile number.
             </p>
           </div>
+
+          <aside className="ks-login-demo-admin" aria-label={t('auth.demoAdminTitle')}>
+            <div className="ks-login-demo-admin__copy">
+              <strong>{t('auth.demoAdminTitle')}</strong>
+              <p>{t('auth.demoAdminHint')}</p>
+              <dl>
+                <div>
+                  <dt>{t('auth.emailAddress')}</dt>
+                  <dd>{DEMO_ADMIN_ACCOUNT.email}</dd>
+                </div>
+                <div>
+                  <dt>{t('auth.password')}</dt>
+                  <dd>{DEMO_ADMIN_ACCOUNT.password}</dd>
+                </div>
+              </dl>
+              <small>{t('auth.demoAdminSecurityNotice')}</small>
+            </div>
+            <button type="button" onClick={fillDemoAdmin}>
+              {t('auth.useDemoAdmin')}
+            </button>
+          </aside>
 
           <form className="ks-login-form" onSubmit={handleSubmit} noValidate>
             {authError && (

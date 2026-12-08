@@ -27,6 +27,9 @@ import InventoryPanel from '../components/farmer/InventoryPanel';
 import ProfitCalculator from '../components/farmer/ProfitCalculator';
 import NotificationPanel from '../components/farmer/NotificationPanel';
 import FarmerProfile from '../components/farmer/FarmerProfile';
+import FarmerDemandInsights from '../components/farmer/FarmerDemandInsights';
+import FarmerMarketIntelligence from '../components/farmer/FarmerMarketIntelligence';
+import SmartBuyerMatching from '../components/marketplace/SmartBuyerMatching';
 import FarmerAIInsights from './FarmerAIInsights';
 import './FarmerDashboard.css';
 
@@ -39,6 +42,8 @@ const TAB_LABELS = {
   analytics: 'Sales Analytics',
   earnings: 'Earnings',
   'ai-insights': 'AI Selling Assistant',
+  'market-intelligence': 'Market Intelligence & Profit Analyzer',
+  'smart-matching': 'Smart Buyer Matching',
   'profit-calculator': 'Profit Calculator',
   notifications: 'Notifications',
   profile: 'My Profile',
@@ -474,6 +479,12 @@ function FarmerDashboard() {
             farmerName={user?.fullName || user?.name || 'farmer'}
           />
 
+          <FarmerDemandInsights
+            products={farmerProducts}
+            orders={farmerOrders}
+            onOpenForecast={() => navigate('/demand-intelligence')}
+          />
+
           <div className="ks-fd-overview-grid">
             <RecentActivity orders={farmerOrders} products={farmerProducts} />
             <BestSellingProducts orders={farmerOrders} />
@@ -518,6 +529,21 @@ function FarmerDashboard() {
 
     if (activeTab === 'ai-insights') {
       return <FarmerAIInsights farmerId={accountKey} farmerProducts={farmerProducts} />;
+    }
+
+    if (activeTab === 'market-intelligence') {
+      return (
+        <FarmerMarketIntelligence
+          key={accountKey}
+          farmerId={accountKey}
+          catalogProducts={products}
+          farmerProducts={farmerProducts}
+        />
+      );
+    }
+
+    if (activeTab === 'smart-matching') {
+      return <SmartBuyerMatching onAddProduct={() => openProductForm()} />;
     }
 
     if (activeTab === 'profit-calculator') return <ProfitCalculator />;

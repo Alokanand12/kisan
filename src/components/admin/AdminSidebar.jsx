@@ -144,10 +144,8 @@ function AdminSidebar({ isOpen, onClose, onToggleCollapse, isCollapsed }) {
       </AnimatePresence>
 
       {/* Sidebar */}
-      <motion.aside
+      <aside
         className={`admin-sidebar ${isCollapsed ? 'collapsed' : ''} ${isOpen ? 'mobile-open' : ''}`}
-        animate={{ x: isOpen ? 0 : -280 }}
-        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
         role="navigation"
         aria-label="Admin navigation"
       >
@@ -213,7 +211,7 @@ function AdminSidebar({ isOpen, onClose, onToggleCollapse, isCollapsed }) {
             </button>
           </div>
         )}
-      </motion.aside>
+      </aside>
     </>
   );
 }

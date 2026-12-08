@@ -15,6 +15,7 @@ const NAV_LINKS = [
   { labelKey: 'common.home', to: '/' },
   { labelKey: 'common.marketplace', to: '/marketplace' },
   { labelKey: 'common.tools', to: '/tools' },
+  { labelKey: 'common.demandIntelligence', to: '/demand-intelligence' },
   { labelKey: 'common.aboutUs', to: '/#why-kisansetu' },
   { labelKey: 'common.aiInsights', to: '/#ai-insights' },
   { labelKey: 'common.forFarmers', to: '/register?role=farmer' },

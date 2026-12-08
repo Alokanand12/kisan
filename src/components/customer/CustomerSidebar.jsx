@@ -2,9 +2,11 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Bell,
+  Building2,
   CircleHelp,
   Clock3,
   Heart,
+  Handshake,
   Home,
   LogOut,
   MapPin,
@@ -22,6 +24,8 @@ import { useAuth } from '../../context/AuthContext';
 const primaryLinks = [
   { name: 'Overview', path: '/customer-dashboard/overview', icon: Home, end: true },
   { name: 'Browse Marketplace', path: '/marketplace', icon: ShoppingBasket },
+  { name: 'Smart Buyer Matching', path: '/customer-dashboard/smart-matching', icon: Handshake },
+  { name: 'FPO & Bulk Procurement', path: '/customer-dashboard/fpo-procurement', icon: Building2, bulkOnly: true },
 ];
 
 const accountLinks = [
@@ -85,7 +89,7 @@ export default function CustomerSidebar({ onToggle, isOpen = false }) {
 
       <div className="ks-cd-sidebar__section-label">Workspace</div>
       <nav className="ks-cd-sidebar-nav" aria-label="Main">
-        {primaryLinks.map(renderLink)}
+        {primaryLinks.filter((item) => !item.bulkOnly || user?.role === 'bulk').map(renderLink)}
       </nav>
 
       <div className="ks-cd-sidebar__section-label">Your account</div>

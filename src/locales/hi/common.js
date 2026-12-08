@@ -1,7 +1,7 @@
 export default {
   appName: 'किसानसेतु',
   home: 'मुखपृष्ठ', marketplace: 'बाज़ार', forFarmers: 'किसानों के लिए', bulkBuyers: 'थोक खरीदार', aboutUs: 'हमारे बारे में',
-  tools: 'कृषि उपकरण', traceability: 'उत्पाद की जानकारी',
+  tools: 'कृषि उपकरण', traceability: 'उत्पाद की जानकारी', demandIntelligence: 'मांग विश्लेषण',
   admin: 'प्रशासन', login: 'लॉगिन', logout: 'लॉगआउट', getStarted: 'शुरू करें', search: 'खोजें', cart: 'कार्ट', wishlist: 'पसंदीदा',
   notifications: 'सूचनाएँ', userMenu: 'उपयोगकर्ता मेन्यू', user: 'उपयोगकर्ता', farmer: 'किसान', bulkBuyer: 'थोक खरीदार', customer: 'ग्राहक', administrator: 'प्रशासक',
   myProfile: 'मेरी प्रोफ़ाइल', myOrders: 'मेरे ऑर्डर', orderTracking: 'ऑर्डर ट्रैकिंग', addresses: 'पते', myReviews: 'मेरी समीक्षाएँ', settings: 'सेटिंग्स', helpSupport: 'मदद और सहायता',

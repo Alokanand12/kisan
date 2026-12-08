@@ -1515,14 +1515,28 @@ export const LogisticsProvider = ({ children }) => {
     const distance = Number(routeData.distance) || estimateRouteDistanceKm(pickupAddress, destinationAddress);
     if (!Number.isFinite(distance) || distance <= 0) return null;
     const now = new Date().toISOString();
+    const estimatedTravelTimeHours = Number(routeData.estimatedTravelTimeHours);
+    const estimatedTransportCost = Number(routeData.estimatedTransportCost);
     const route = {
       id: `ROUTE-${Date.now().toString(36).toUpperCase()}`,
       name: routeData.name || `${pickupAddress.city || pickupAddress.label} to ${destinationAddress.city || destinationAddress.label}`,
       pickupAddress,
       destinationAddress,
       stops: Array.isArray(routeData.stops) ? routeData.stops.filter(Boolean) : [],
+      stopSequence: Array.isArray(routeData.stopSequence) ? routeData.stopSequence : [],
+      shipmentIds: Array.isArray(routeData.shipmentIds) ? [...new Set(routeData.shipmentIds)] : [],
       distance,
-      estimatedTravelTimeHours: Math.max(1, Math.ceil(distance / 35)),
+      estimatedTravelTimeHours: Number.isFinite(estimatedTravelTimeHours) && estimatedTravelTimeHours > 0
+        ? Math.round(estimatedTravelTimeHours * 10) / 10
+        : Math.max(1, Math.ceil(distance / 35)),
+      vehicleType: routeData.vehicleType || null,
+      vehicleCapacityKg: Number(routeData.vehicleCapacityKg) || 0,
+      cargoWeightKg: Number(routeData.cargoWeightKg) || 0,
+      estimatedTransportCost: Number.isFinite(estimatedTransportCost) && estimatedTransportCost >= 0
+        ? estimatedTransportCost
+        : null,
+      costBreakdown: routeData.costBreakdown || null,
+      routeAlgorithm: routeData.routeAlgorithm || null,
       estimatedDispatchDate: routeData.estimatedDispatchDate || now,
       shipmentId: routeData.shipmentId || null,
       status: 'planned',

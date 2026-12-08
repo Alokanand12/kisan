@@ -1,7 +1,7 @@
 export default {
   appName: 'KisanSetu',
   home: 'Home', marketplace: 'Marketplace', forFarmers: 'For Farmers', bulkBuyers: 'Bulk Buyers', aboutUs: 'About Us',
-  tools: 'Farm tools', traceability: 'Product traceability',
+  tools: 'Farm tools', traceability: 'Product traceability', demandIntelligence: 'Demand Intelligence',
   admin: 'Admin', login: 'Login', logout: 'Logout', getStarted: 'Get Started', search: 'Search', cart: 'Cart', wishlist: 'Wishlist',
   notifications: 'Notifications', userMenu: 'User menu', user: 'User', farmer: 'Farmer', bulkBuyer: 'Bulk Buyer', customer: 'Customer', administrator: 'Administrator',
   myProfile: 'My Profile', myOrders: 'My Orders', orderTracking: 'Order Tracking', addresses: 'Addresses', myReviews: 'My Reviews', settings: 'Settings', helpSupport: 'Help & Support',

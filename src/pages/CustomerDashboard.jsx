@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import CustomerSidebar from '../components/customer/CustomerSidebar';
 import CustomerHeader from '../components/customer/CustomerHeader';
 import CustomerOverview from '../pages/customer/CustomerOverview';
@@ -17,7 +18,16 @@ import CustomerSpendingAnalytics from '../pages/customer/CustomerSpendingAnalyti
 import CustomerRecentlyViewed from '../pages/customer/CustomerRecentlyViewed';
 import CustomerReviews from '../pages/customer/CustomerReviews';
 import CustomerHelp from '../pages/customer/CustomerHelp';
+import SmartBuyerMatching from '../components/marketplace/SmartBuyerMatching';
+import FpoProcurementDashboard from '../components/customer/FpoProcurementDashboard';
 import './CustomerDashboard.css';
+
+function BulkProcurementRoute() {
+  const { user } = useAuth();
+  return user?.role === 'bulk'
+    ? <FpoProcurementDashboard />
+    : <Navigate to="/customer-dashboard/overview" replace />;
+}
 
 function CustomerDashboardRoutes() {
   return (
@@ -31,6 +41,8 @@ function CustomerDashboardRoutes() {
       <Route path="wishlist" element={<Wishlist />} />
       <Route path="addresses" element={<SavedAddresses />} />
       <Route path="recommendations" element={<Recommendations />} />
+      <Route path="smart-matching" element={<SmartBuyerMatching />} />
+      <Route path="fpo-procurement" element={<BulkProcurementRoute />} />
       <Route path="spending" element={<CustomerSpendingAnalytics />} />
       <Route path="recently-viewed" element={<CustomerRecentlyViewed />} />
       <Route path="reviews" element={<CustomerReviews />} />

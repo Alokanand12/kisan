@@ -20,12 +20,20 @@ import CustomerReviews from '../pages/customer/CustomerReviews';
 import CustomerHelp from '../pages/customer/CustomerHelp';
 import SmartBuyerMatching from '../components/marketplace/SmartBuyerMatching';
 import FpoProcurementDashboard from '../components/customer/FpoProcurementDashboard';
+import BulkRFQWorkspace from '../components/customer/BulkRFQWorkspace';
 import './CustomerDashboard.css';
 
 function BulkProcurementRoute() {
   const { user } = useAuth();
   return user?.role === 'bulk'
     ? <FpoProcurementDashboard />
+    : <Navigate to="/customer-dashboard/overview" replace />;
+}
+
+function BulkRequirementRoute() {
+  const { user } = useAuth();
+  return user?.role === 'bulk'
+    ? <BulkRFQWorkspace />
     : <Navigate to="/customer-dashboard/overview" replace />;
 }
 
@@ -43,6 +51,7 @@ function CustomerDashboardRoutes() {
       <Route path="recommendations" element={<Recommendations />} />
       <Route path="smart-matching" element={<SmartBuyerMatching />} />
       <Route path="fpo-procurement" element={<BulkProcurementRoute />} />
+      <Route path="post-requirement" element={<BulkRequirementRoute />} />
       <Route path="spending" element={<CustomerSpendingAnalytics />} />
       <Route path="recently-viewed" element={<CustomerRecentlyViewed />} />
       <Route path="reviews" element={<CustomerReviews />} />

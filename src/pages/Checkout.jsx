@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useContext, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { CartContext } from '../context/CartContext';
 import { AddressContext } from '../context/AddressContext';
@@ -10,13 +10,14 @@ import { useProducts } from '../context/ProductContext';
 import { validateRequired, validateMobile } from '../utils/validation';
 import { getMinimumOrderQuantity } from '../utils/bulkPricing';
 import { isMarketplaceProductVisible } from '../utils/productVisibility';
+import { getDeliveryCharges } from '../utils/deliveryFee';
 import AddressSelector from '../components/checkout/AddressSelector';
 import OrderSummary from '../components/checkout/OrderSummary';
 import PaymentMethod from '../components/checkout/PaymentMethod';
 import OrderConfirmation from './OrderConfirmation';
 import Input from '../components/ui/Input';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { AlertCircle, User, Building, MapPin } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import './Checkout.css';
 
 const Checkout = () => {
@@ -40,14 +41,15 @@ const Checkout = () => {
 
   // Calculate totals from actual cart data
   const calculateTotals = () => {
+    const { totalDeliveryFee } = getDeliveryCharges(0);
     if (!items || items.length === 0) return {
       subtotal: 0,
       bulkSavings: 0,
-      delivery: 50,
+      delivery: totalDeliveryFee,
       discount: 0,
-      total: 50,
+      total: totalDeliveryFee,
       formattedSubtotal: '₹0',
-      formattedTotal: '₹50',
+      formattedTotal: `₹${totalDeliveryFee}`,
     };
 
     const subtotal = items.reduce(
@@ -60,7 +62,7 @@ const Checkout = () => {
       0,
     );
     const bulkSavings = Math.max(0, regularSubtotal - subtotal);
-    const delivery = 50; // Fixed delivery charge
+    const { totalDeliveryFee: delivery } = getDeliveryCharges(subtotal);
     const discount = 0; // Demo - no discount applied
     const total = subtotal + delivery - discount;
 
@@ -75,7 +77,7 @@ const Checkout = () => {
     };
   };
 
-  const { subtotal, bulkSavings, total, formattedSubtotal, formattedTotal } = calculateTotals();
+  const { subtotal, bulkSavings, delivery, total, formattedSubtotal, formattedTotal } = calculateTotals();
 
   const handleInputChange = (field) => (e) => {
     setFormErrors(prev => ({ ...prev, [field]: '' }));
@@ -162,7 +164,7 @@ const Checkout = () => {
       bulkSavings,
       paymentMethod,
       paymentStatus: paymentMethod === 'online' ? 'simulated' : 'pending',
-      delivery: 50,
+      delivery,
       discount: 0,
       address: {
         name: formData.customerName || defaultAddr.name,
@@ -249,10 +251,10 @@ const Checkout = () => {
           <div className="error-icon">
             <AlertCircle size={64} />
           </div>
-          <h2>Checkout Error</h2>
+          <h2>{t('pages.checkout.error')}</h2>
           <p>{error}</p>
           <button className="btn btn-primary" onClick={() => setError(null)}>
-            OK
+            {t('pages.checkout.retry')}
           </button>
         </div>
       </motion.div>
@@ -283,51 +285,14 @@ const Checkout = () => {
 
           {/* Order Details Form */}
           <div className="order-details-card">
-            <h3>Order Details</h3>
-
-            {/* Address Selection */}
-            <div className="address-selector">
-              <h4>Delivery Address</h4>
-              {addresses.length === 0 ? (
-                <p className="no-address-text">
-                  No saved addresses.{' '}
-                  <Link to="/customer-dashboard/addresses" className="add-address-link">
-                    Add Address
-                  </Link>
-                </p>
-              ) : (
-                <div className="address-list">
-                  {addresses.map((address) => (
-                    <div
-                      key={address.id}
-                      className={`address-item ${address.isDefault ? 'default-address' : ''}`}
-                      onClick={() => setSelectedAddress(address)}
-                      aria-current={(selectedAddress || getDefaultAddress())?.id === address.id}
-                    >
-                      <span className="address-type-icon">
-                        {address.type === 'home'
-                          ? <User size={16} />
-                          : address.type === 'work'
-                          ? <Building size={16} />
-                          : <MapPin size={16} />
-                        }
-                      </span>
-                      <span className="address-name">{address.name}</span>
-                      <span className="address-details">
-                        {address.street}, {address.city} {address.pincode}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <h3>{t('pages.checkout.orderDetails')}</h3>
 
             {/* Customer Info */}
             <div className="customer-info">
               <div className="form-group">
                 <Input
                   id="customer-name"
-                  label={t('register.fullName')}
+                  label={t('auth.fullName')}
                   type="text"
                   value={formData.customerName}
                   onChange={handleInputChange('customerName')}
@@ -339,7 +304,7 @@ const Checkout = () => {
               <div className="form-group">
                 <Input
                   id="customer-phone"
-                  label="Phone Number"
+                  label={t('pages.checkout.phoneNumber')}
                   type="tel"
                   value={formData.customerPhone}
                   onChange={handleInputChange('customerPhone')}
@@ -356,7 +321,7 @@ const Checkout = () => {
 
           {/* Order Items Summary preview */}
           <div className="order-items-preview">
-            <h3>Items ({items.length})</h3>
+            <h3>{t('pages.checkout.items').replace('{count}', String(items.length))}</h3>
             {items.map((item) => (
               <div key={item.id} className="preview-item">
                 <img
@@ -383,7 +348,7 @@ const Checkout = () => {
           <OrderSummary
             subtotal={subtotal}
             bulkSavings={bulkSavings}
-            delivery={50}
+            delivery={delivery}
             discount={0}
             total={total}
             formattedSubtotal={formattedSubtotal}

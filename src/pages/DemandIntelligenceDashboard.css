@@ -6,6 +6,19 @@
   text-align: left;
 }
 
+.demand-intelligence > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.demand-intelligence__hero-copy,
+.demand-intelligence__summary-card,
+.demand-intelligence__filter,
+.demand-intelligence__panel,
+.demand-intelligence__model-panel {
+  min-width: 0;
+}
+
 .demand-intelligence__hero {
   position: relative;
   display: flex;
@@ -1007,5 +1020,66 @@
   .demand-intelligence__panel-heading {
     flex-direction: column;
     gap: 8px;
+  }
+}
+
+.demand-intelligence__model-panel {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.demand-intelligence__accuracy-badge {
+  padding: 7px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.demand-intelligence__model-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  margin-top: 14px;
+}
+
+.demand-intelligence__model-table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.demand-intelligence__model-table th,
+.demand-intelligence__model-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--color-border-light);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.demand-intelligence__model-table th {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.demand-intelligence__model-table td:first-child {
+  color: var(--color-text-primary);
+  font-weight: 650;
+}
+
+@media (max-width: 420px) {
+  .demand-intelligence__model-panel {
+    padding: 14px;
+  }
+
+  .demand-intelligence__accuracy-badge {
+    white-space: normal;
   }
 }

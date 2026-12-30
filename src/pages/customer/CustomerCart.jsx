@@ -12,9 +12,10 @@ import {
 import { CartContext } from '../../context/CartContext';
 import { WishlistContext } from '../../context/WishlistContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { applyProductImageFallback } from '../../utils/productImageFallback';
 import { getMinimumOrderQuantity } from '../../utils/bulkPricing';
+import { getDeliveryCharges } from '../../utils/deliveryFee';
 
 export default function CustomerCart() {
   const { items, updateQuantity, removeItem, subtotal, bulkSavings, itemCount } = useContext(CartContext);
@@ -22,11 +23,14 @@ export default function CustomerCart() {
   const { t } = useLanguage();
   const navigate = useNavigate();
 
-  const deliveryFee = 40;
-  const platformFee = 10;
-  const total = subtotal + deliveryFee + platformFee;
-  const freeDeliveryThreshold = 500;
-  const remainingForFreeDelivery = Math.max(0, freeDeliveryThreshold - subtotal);
+  const {
+    deliveryFee,
+    platformFee,
+    totalDeliveryFee,
+    freeDeliveryThreshold,
+    remainingForFreeDelivery,
+  } = getDeliveryCharges(subtotal);
+  const total = subtotal + totalDeliveryFee;
 
   const handleUpdateQty = (productId, delta) => {
     const item = items.find(i => i.id === productId);
@@ -52,7 +56,7 @@ export default function CustomerCart() {
     return (
       <div className="customer-cart">
         <div className="section-header">
-          <h2 className="section-title">My Cart</h2>
+          <h2 className="section-title">{t('pages.cart.title')}</h2>
           <p className="section-subtitle">Your selected items are waiting for you</p>
         </div>
         <motion.div
@@ -61,13 +65,13 @@ export default function CustomerCart() {
           animate={{ opacity: 1, y: 0 }}
         >
           <div className="empty-state-icon" style={{ fontSize: '64px' }}>🛒</div>
-          <h3 className="empty-state-title">Your cart is empty</h3>
+          <h3 className="empty-state-title">{t('pages.cart.empty')}</h3>
           <p className="empty-state-text">
-            Looks like you haven't added any products yet. Start shopping to fill your cart with fresh produce!
+            {t('pages.cart.emptyText')}
           </p>
-          <a href="/marketplace" className="btn-primary">
-            <ArrowLeft size={16} /> Continue Shopping
-          </a>
+          <Link to="/marketplace" className="btn-primary">
+            <ArrowLeft size={16} /> {t('pages.cart.continue')}
+          </Link>
         </motion.div>
       </div>
     );
@@ -77,9 +81,9 @@ export default function CustomerCart() {
     <div className="customer-cart">
       <div className="section-header">
         <div>
-          <h2 className="section-title">My Cart</h2>
+          <h2 className="section-title">{t('pages.cart.title')}</h2>
           <p className="section-subtitle">
-            {itemCount} item{itemCount !== 1 ? 's' : ''} in your cart
+            {t('pages.cart.itemsInCart').replace('{count}', String(itemCount))}
           </p>
         </div>
       </div>
@@ -184,9 +188,9 @@ export default function CustomerCart() {
 
         {/* Cart Summary */}
         <motion.div className="cart-summary">
-          <h3>Order Summary</h3>
+          <h3>{t('pages.cart.summary')}</h3>
           <div className="summary-row">
-            <span>Subtotal ({itemCount} items)</span>
+            <span>{t('pages.cart.subtotal').replace('{count}', String(itemCount))}</span>
             <span>₹{subtotal}</span>
           </div>
           {bulkSavings > 0 && (
@@ -196,22 +200,22 @@ export default function CustomerCart() {
             </div>
           )}
           <div className="summary-row">
-            <span>Delivery Fee</span>
+            <span>{t('pages.cart.deliveryFee')}</span>
             <span>{subtotal >= freeDeliveryThreshold ? 'FREE' : `₹${deliveryFee}`}</span>
           </div>
           <div className="summary-row">
-            <span>Platform Fee</span>
+            <span>{t('pages.cart.platformFee')}</span>
             <span>₹{platformFee}</span>
           </div>
           <div className="summary-row total">
-            <span>Total</span>
+            <span>{t('pages.cart.total')}</span>
             <span>₹{total}</span>
           </div>
 
           {subtotal < freeDeliveryThreshold && (
             <div className="free-delivery-progress">
               <div className="free-delivery-text">
-                Add ₹{remainingForFreeDelivery} more for FREE delivery
+                {t('pages.cart.addForFree').replace('{amount}', String(remainingForFreeDelivery))}
               </div>
               <div className="free-delivery-bar">
                 <motion.div
@@ -226,16 +230,16 @@ export default function CustomerCart() {
 
           <div className="cart-actions">
             <button className="btn-secondary" onClick={() => navigate('/marketplace')}>
-              <ArrowLeft size={16} /> Continue Shopping
+              <ArrowLeft size={16} /> {t('pages.cart.continue')}
             </button>
             <button className="btn-primary" onClick={handleCheckout} disabled={items.length === 0}>
-              <CheckCircle size={16} /> Checkout - ₹{total}
+              <CheckCircle size={16} /> {t('pages.cart.checkout').replace('{amount}', String(total))}
             </button>
           </div>
 
           <div className="cart-secure">
             <CheckCircle size={14} />
-            <span>Secure checkout with multiple payment options</span>
+            <span>{t('pages.cart.secure')}</span>
           </div>
         </motion.div>
       </motion.div>

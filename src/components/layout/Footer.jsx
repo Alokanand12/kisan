@@ -48,6 +48,7 @@ function Footer() {
             <ul className="ks-footer__list">
               <li><Link to="/" className="ks-footer__link">{t('common.home')}</Link></li>
               <li><Link to="/marketplace" className="ks-footer__link">{t('common.marketplace')}</Link></li>
+              <li><Link to="/why-kisansetu" className="ks-footer__link">Why KisanSetu</Link></li>
               <li><Link to="/#why-kisansetu" className="ks-footer__link">{t('common.aboutUs')}</Link></li>
               <li><Link to="/login" className="ks-footer__link">{t('common.login')}</Link></li>
             </ul>
@@ -58,6 +59,7 @@ function Footer() {
             <ul className="ks-footer__list">
               <li><Link to="/register?role=farmer" className="ks-footer__link">{t('common.joinAsFarmer')}</Link></li>
               <li><Link to="/register?role=bulk" className="ks-footer__link">{t('common.bulkBuyers')}</Link></li>
+              <li><Link to="/trust" className="ks-footer__link">Farmer Trust &amp; Promises</Link></li>
               <li><Link to="/#ai-insights" className="ks-footer__link">{t('common.aiInsights')}</Link></li>
             </ul>
           </div>

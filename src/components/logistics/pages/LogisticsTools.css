@@ -1096,3 +1096,120 @@
     height: 1.8rem;
   }
 }
+
+/* AI Route Optimization (Leaflet + Comparison) */
+.logistics-tools__algo-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-lg, 14px);
+  background: var(--color-light-green, #e8f2e9);
+  border: 1px solid rgba(23, 77, 50, 0.2);
+  color: var(--color-text, #26382b);
+  min-width: 0;
+}
+
+.logistics-tools__algo-banner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-primary, #174d32);
+}
+
+.logistics-tools__algo-banner p {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted, #6b756d);
+  line-height: 1.45;
+}
+
+.logistics-tools__saved-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: var(--color-light-green, #e8f2e9);
+  color: var(--color-primary, #174d32);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.logistics-tools__comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.logistics-tools__comparison-box {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-border, #e4e8e1);
+  background: var(--color-background, #f4f3e8);
+  min-width: 0;
+}
+
+.logistics-tools__comparison-box small {
+  color: var(--color-text-muted, #6b756d);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.logistics-tools__comparison-box strong {
+  font-size: 1.25rem;
+  color: var(--color-text, #26382b);
+}
+
+.logistics-tools__comparison-box span {
+  font-size: 0.8rem;
+  color: var(--color-text-muted, #6b756d);
+}
+
+.logistics-tools__comparison-box.is-optimized {
+  background: var(--color-light-green, #e8f2e9);
+  border-color: rgba(23, 77, 50, 0.25);
+}
+
+.logistics-tools__comparison-box.is-optimized strong {
+  color: var(--color-primary, #174d32);
+}
+
+.logistics-tools__comparison-box.is-savings {
+  background: rgba(233, 162, 59, 0.14);
+  border-color: rgba(233, 162, 59, 0.38);
+}
+
+.logistics-tools__comparison-box.is-savings strong {
+  color: #8a5508;
+}
+
+.logistics-tools__leaflet-wrap {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.logistics-tools__leaflet-map {
+  width: 100%;
+  height: 370px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border, #e4e8e1);
+  z-index: 1;
+}
+
+@media (max-width: 768px) {
+  .logistics-tools__comparison-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .logistics-tools__saved-badge {
+    white-space: normal;
+  }
+
+  .logistics-tools__leaflet-map {
+    height: 300px;
+  }
+}

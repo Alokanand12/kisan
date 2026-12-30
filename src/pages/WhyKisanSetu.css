@@ -1,0 +1,275 @@
+.ks-why-page {
+  padding: clamp(24px, 4vw, 48px) 0 64px;
+  background: var(--color-background, #f4f3e8);
+  min-height: 70vh;
+}
+
+.ks-why-hero {
+  max-width: 780px;
+  margin-bottom: 32px;
+}
+
+.ks-why-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--color-light-green, #e8f2e9);
+  color: var(--color-primary, #174d32);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+}
+
+.ks-why-hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.6rem, 3vw, 2.35rem);
+  color: var(--color-primary, #174d32);
+  line-height: 1.22;
+}
+
+.ks-why-hero p {
+  margin: 0;
+  color: var(--color-text-secondary, #6b756d);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.ks-why-section {
+  margin-bottom: 34px;
+}
+
+.ks-why-section h2 {
+  margin: 0 0 14px;
+  font-size: 1.25rem;
+  color: var(--color-text-primary, #26382b);
+}
+
+.ks-why-flows {
+  display: grid;
+  gap: 16px;
+}
+
+.ks-why-flow-card {
+  padding: 18px;
+  border-radius: var(--radius-xl, 16px);
+  border: 1px solid var(--color-border, #e4e8e1);
+  background: var(--color-surface, #ffffff);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.ks-why-flow-card.is-direct {
+  border-color: rgba(23, 77, 50, 0.28);
+  background: var(--color-light-green, #e8f2e9);
+}
+
+.ks-why-flow-label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-text-secondary, #6b756d);
+}
+
+.ks-why-flow-card.is-direct .ks-why-flow-label {
+  color: var(--color-primary, #174d32);
+}
+
+.ks-why-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ks-why-step-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ks-why-node {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border, #e4e8e1);
+  background: var(--color-background, #f4f3e8);
+  color: var(--color-text-primary, #26382b);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.ks-why-node.is-highlight {
+  background: var(--color-primary, #174d32);
+  border-color: var(--color-primary, #174d32);
+  color: #ffffff;
+}
+
+.ks-why-arrow {
+  color: var(--color-secondary, #2e7d50);
+  flex-shrink: 0;
+}
+
+.ks-why-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border-radius: var(--radius-xl, 16px);
+  border: 1px solid var(--color-border, #e4e8e1);
+  background: var(--color-surface, #ffffff);
+  box-shadow: var(--shadow-card);
+}
+
+.ks-why-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.ks-why-table th,
+.ks-why-table td {
+  padding: 12px 14px;
+  text-align: center;
+  border-bottom: 1px solid var(--color-border, #e4e8e1);
+}
+
+.ks-why-table th:first-child,
+.ks-why-table td:first-child {
+  text-align: left;
+}
+
+.ks-why-table th {
+  background: var(--color-background, #f4f3e8);
+  color: var(--color-text-primary, #26382b);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.ks-why-table tr.is-kisansetu td {
+  background: var(--color-light-green, #e8f2e9);
+  color: var(--color-primary, #174d32);
+}
+
+.ks-why-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.ks-why-icon.is-yes {
+  background: rgba(37, 131, 77, 0.14);
+  color: var(--color-success, #25834d);
+}
+
+.ks-why-icon.is-no {
+  background: rgba(220, 69, 69, 0.12);
+  color: var(--color-error, #dc4545);
+}
+
+.ks-why-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary, #6b756d);
+}
+
+.ks-why-pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.ks-why-pillar-card {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border-radius: var(--radius-xl, 16px);
+  border: 1px solid var(--color-border, #e4e8e1);
+  background: var(--color-surface, #ffffff);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.ks-why-pillar-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-light-green, #e8f2e9);
+  color: var(--color-primary, #174d32);
+}
+
+.ks-why-pillar-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--color-text-primary, #26382b);
+}
+
+.ks-why-pillar-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary, #6b756d);
+  line-height: 1.5;
+}
+
+.ks-why-pillar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-primary, #174d32);
+  text-decoration: none;
+}
+
+.ks-why-roadmap {
+  padding: clamp(18px, 2.5vw, 26px);
+  border-radius: var(--radius-xl, 16px);
+  border: 1px solid rgba(233, 162, 59, 0.42);
+  background: rgba(233, 162, 59, 0.12);
+}
+
+.ks-why-roadmap__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: #8a5508;
+}
+
+.ks-why-roadmap__header h2 {
+  margin: 0 0 4px;
+  font-size: 1.12rem;
+  color: var(--color-text-primary, #26382b);
+}
+
+.ks-why-roadmap__header p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-primary, #26382b);
+  line-height: 1.5;
+}
+
+.ks-why-roadmap ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--color-text-primary, #26382b);
+}
+
+@media (max-width: 480px) {
+  .ks-why-pillars {
+    grid-template-columns: 1fr;
+  }
+}

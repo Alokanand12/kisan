@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Truck, CheckCircle, Home, Package, Clock } from 'lucide-react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { Truck, CheckCircle, Home, Package, Clock, QrCode } from 'lucide-react';
 import { getStorageItem } from '../utils/storage';
+import { getTraceabilityId } from '../utils/traceability';
 import './OrderConfirmation.css';
 
 const OrderConfirmation = () => {
@@ -111,6 +112,15 @@ const OrderConfirmation = () => {
         </div>
 
         <div className="confirmation-actions">
+          {savedOrder.items?.[0]?.id && (
+            <Link
+              to={`/traceability/${getTraceabilityId(savedOrder.items[0].id)}`}
+              className="btn btn-outline"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <QrCode size={14} /> Scan to verify
+            </Link>
+          )}
           <button
             className="btn btn-primary"
             onClick={handleContinueShopping}

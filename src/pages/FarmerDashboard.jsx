@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Boxes, CalendarDays, CheckCircle2, IndianRupee, Package, ShoppingCart, Sprout, TrendingUp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -31,7 +31,9 @@ import FarmerDemandInsights from '../components/farmer/FarmerDemandInsights';
 import FarmerMarketIntelligence from '../components/farmer/FarmerMarketIntelligence';
 import SmartBuyerMatching from '../components/marketplace/SmartBuyerMatching';
 import FarmerAIInsights from './FarmerAIInsights';
+import FarmerRFQInbox from '../components/farmer/FarmerRFQInbox';
 import './FarmerDashboard.css';
+import { useLanguage } from '../context/LanguageContext';
 
 const TAB_LABELS = {
   overview: 'Overview',
@@ -44,6 +46,7 @@ const TAB_LABELS = {
   'ai-insights': 'AI Selling Assistant',
   'market-intelligence': 'Market Intelligence & Profit Analyzer',
   'smart-matching': 'Smart Buyer Matching',
+  'rfq-inbox': 'RFQ Inbox',
   'profit-calculator': 'Profit Calculator',
   notifications: 'Notifications',
   profile: 'My Profile',
@@ -165,13 +168,25 @@ function BestSellingProducts({ orders }) {
 }
 
 function FarmerDashboard() {
+  const { t } = useLanguage();
   const { user, setUser, logout } = useAuth();
   const { products, addProduct, updateProduct, deleteProduct, toggleAvailability, loading: productsLoading } = useProducts();
   const navigate = useNavigate();
+  const { '*': tabSplat } = useParams();
   const accountKey = getFarmerAccountKey(user);
   const notificationKey = getFarmerNotificationsKey(accountKey);
 
-  const [activeTab, setActiveTab] = useState('overview');
+  const requestedTab = tabSplat ? tabSplat.split('/')[0] : 'overview';
+  const activeTab = Object.prototype.hasOwnProperty.call(TAB_LABELS, requestedTab)
+    ? requestedTab
+    : 'overview';
+  const setActiveTab = useCallback(
+    (tab) => {
+      const targetTab = Object.prototype.hasOwnProperty.call(TAB_LABELS, tab) ? tab : 'overview';
+      navigate(targetTab === 'overview' ? '/farmer-dashboard' : `/farmer-dashboard/${targetTab}`);
+    },
+    [navigate],
+  );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [returnTab, setReturnTab] = useState('products');
@@ -425,48 +440,48 @@ function FarmerDashboard() {
         <>
           <section className="ks-fd-welcome">
             <div className="ks-fd-welcome__copy">
-              <span className="ks-fd-eyebrow"><Sprout size={15} aria-hidden="true" /> FARM BUSINESS OVERVIEW</span>
-              <h1>Welcome back, {user?.fullName || user?.name || 'Farmer'}</h1>
-              <p>Here’s what’s happening with {user?.farmName || 'your farm'} today.</p>
+              <span className="ks-fd-eyebrow"><Sprout size={15} aria-hidden="true" /> {t('pages.farmer.overview')}</span>
+              <h1>{t('pages.farmer.welcome').replace('{name}', user?.fullName || user?.name || t('common.farmer'))}</h1>
+              <p>{t('pages.farmer.happening').replace('{farm}', user?.farmName || 'your farm')}</p>
             </div>
             <div className="ks-fd-welcome__actions">
               <label className="ks-fd-period-select">
                 <CalendarDays size={16} aria-hidden="true" />
-                <span className="ks-fd-sr-only">Dashboard date filter</span>
+                <span className="ks-fd-sr-only">{t('pages.farmer.dateFilter')}</span>
                 <select value={overviewPeriod} onChange={(event) => setOverviewPeriod(event.target.value)}>
                   {PERIOD_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </label>
               <button type="button" className="ks-fd-button ks-fd-button--primary" onClick={() => openProductForm()}>
-                <Package size={16} aria-hidden="true" /> Add product
+                <Package size={16} aria-hidden="true" /> {t('pages.farmer.addProduct')}
               </button>
             </div>
           </section>
 
           <div className="ks-fd-stats-grid">
             <StatsCard
-              title="Total earnings"
+              title={t('pages.farmer.totalEarnings')}
               value={`₹${totalEarnings.toLocaleString('en-IN')}`}
-              subtitle="Delivered farmer order items"
+              subtitle={t('pages.farmer.deliveredItems')}
               icon={IndianRupee}
               accent
             />
             <StatsCard
-              title="Total orders"
+              title={t('pages.farmer.totalOrders')}
               value={orderCount.toLocaleString('en-IN')}
               subtitle={`${PERIOD_OPTIONS.find((option) => option.value === overviewPeriod)?.label || 'Selected period'}`}
               icon={ShoppingCart}
             />
             <StatsCard
-              title="Active products"
+              title={t('pages.farmer.activeProducts')}
               value={activeProductsCount.toLocaleString('en-IN')}
-              subtitle={`${farmerProducts.length} farmer-owned listings`}
+              subtitle={t('pages.farmer.ownedListings').replace('{count}', String(farmerProducts.length))}
               icon={CheckCircle2}
             />
             <StatsCard
-              title="Monthly sales"
+              title={t('pages.farmer.monthlySales')}
               value={`₹${monthlySales.toLocaleString('en-IN')}`}
-              subtitle="Non-cancelled orders this month"
+              subtitle={t('pages.farmer.nonCancelled')}
               icon={TrendingUp}
               change={monthlySalesChange}
             />
@@ -524,7 +539,7 @@ function FarmerDashboard() {
     }
 
     if (activeTab === 'earnings') {
-      return <EarningsPanel totalEarnings={totalEarnings} orders={farmerOrders} />;
+      return <EarningsPanel totalEarnings={totalEarnings} orders={farmerOrders} products={farmerProducts} />;
     }
 
     if (activeTab === 'ai-insights') {
@@ -545,6 +560,7 @@ function FarmerDashboard() {
     if (activeTab === 'smart-matching') {
       return <SmartBuyerMatching onAddProduct={() => openProductForm()} />;
     }
+    if (activeTab === 'rfq-inbox') return <FarmerRFQInbox />;
 
     if (activeTab === 'profit-calculator') return <ProfitCalculator />;
 

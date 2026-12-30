@@ -2,8 +2,21 @@
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
   bottom: max(20px, env(safe-area-inset-bottom));
-  z-index: calc(var(--z-toast) + 10);
+  z-index: 1200;
   color: var(--color-text-primary);
+}
+
+.ks-help__backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: rgba(8, 20, 13, 0.48);
+  z-index: 1190;
+  touch-action: none;
 }
 
 .ks-help__launcher {
@@ -28,11 +41,14 @@
 }
 
 .ks-help__panel {
+  position: relative;
+  z-index: 1200;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(100px, 1fr) auto auto;
   width: min(390px, calc(100vw - 28px));
   min-width: 0;
+  max-height: min(650px, calc(100vh - 100px));
   max-height: min(650px, calc(100dvh - 100px));
   margin-bottom: 12px;
   overflow: hidden;
@@ -97,8 +113,11 @@
   min-height: 115px;
   min-width: 0;
   padding: 14px;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   background: var(--color-bg);
 }
 
@@ -216,8 +235,50 @@
 
 @media (max-width: 480px) {
   .ks-help {
+    inset: 0;
+    right: 0;
+    bottom: 0;
+  }
+
+  .ks-help__panel {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    grid-template-rows: 64px minmax(0, 1fr) auto auto;
+  }
+
+  .ks-help__header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .ks-help__messages {
+    min-height: 0;
+  }
+
+  .ks-help__suggestions,
+  .ks-help__form {
+    position: relative;
+    z-index: 2;
+  }
+
+  .ks-help__launcher {
+    position: fixed;
     right: 12px;
-    bottom: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .ks-help__launcher.is-open {
+    display: none;
   }
 
   .ks-help__launcher {

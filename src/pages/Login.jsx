@@ -7,9 +7,17 @@ import Input from '../components/ui/Input';
 import { ErrorMessage, FormError } from '../components/common/ErrorMessage';
 import { validateEmail, validateMobile, validateRequired } from '../utils/validation';
 import { useAuth } from '../context/AuthContext';
+import { DEMO_CREDENTIALS } from '../utils/demoSeed';
 import { useLanguage } from '../context/LanguageContext';
-import { DEMO_ADMIN_ACCOUNT } from '../data/demoUsers';
 import './Login.css';
+
+const DEMO_ROLE_KEYS = {
+  Farmer: 'auth.roleFarmer',
+  Customer: 'auth.roleCustomer',
+  'Bulk Buyer': 'auth.roleBulk',
+  FPO: 'auth.roleFpo',
+  Admin: 'auth.roleAdmin',
+};
 
 function Login() {
   const [identifier, setIdentifier] = useState('');
@@ -21,6 +29,10 @@ function Login() {
   const [authError, setAuthError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotError, setForgotError] = useState('');
+  const [forgotSuccess, setForgotSuccess] = useState('');
 
   const { loginUser } = useAuth();
   const { t } = useLanguage();
@@ -45,15 +57,6 @@ function Login() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const fillDemoAdmin = () => {
-    setIdentifier(DEMO_ADMIN_ACCOUNT.email);
-    setPassword(DEMO_ADMIN_ACCOUNT.password);
-    setSelectedRole(DEMO_ADMIN_ACCOUNT.role);
-    setErrors({});
-    setAuthError('');
-    setSuccessMsg('');
-  };
-
   const handleSubmit = (e) => {
     e.preventDefault();
     setAuthError('');
@@ -73,7 +76,7 @@ function Login() {
         return;
       }
 
-      setSuccessMsg('Login successful! Redirecting to your dashboard...');
+      setSuccessMsg(t('auth.loginSuccess'));
       setTimeout(() => {
         navigate(result.redirectPath);
       }, 600);
@@ -95,9 +98,9 @@ function Login() {
             </span>
             <span>KisanSetu</span>
           </div>
-          <h1 className="ks-login-visual__title">{t('auth.welcomeBack')} to KisanSetu</h1>
+          <h1 className="ks-login-visual__title">{t('auth.welcomeBack')} {t('auth.welcomeTo')}</h1>
           <p className="ks-login-visual__subtitle">
-            Connecting India&apos;s farmers and consumers.
+            {t('pages.login.subtitle')}
           </p>
         </div>
 
@@ -105,31 +108,16 @@ function Login() {
           <div className="ks-login-form__header">
             <h2>{t('auth.signIn')}</h2>
             <p className="ks-section__subtitle">
-              Demo login using your registered email or mobile number.
+              {t('pages.login.demoSubtitle')}
             </p>
           </div>
 
-          <aside className="ks-login-demo-admin" aria-label={t('auth.demoAdminTitle')}>
+          <details className="ks-login-demo-admin" aria-label={t('auth.demoAccounts')}>
+            <summary>{t('auth.demoAccounts')}</summary>
             <div className="ks-login-demo-admin__copy">
-              <strong>{t('auth.demoAdminTitle')}</strong>
-              <p>{t('auth.demoAdminHint')}</p>
-              <dl>
-                <div>
-                  <dt>{t('auth.emailAddress')}</dt>
-                  <dd>{DEMO_ADMIN_ACCOUNT.email}</dd>
-                </div>
-                <div>
-                  <dt>{t('auth.password')}</dt>
-                  <dd>{DEMO_ADMIN_ACCOUNT.password}</dd>
-                </div>
-              </dl>
-              <small>{t('auth.demoAdminSecurityNotice')}</small>
+              {DEMO_CREDENTIALS.map((item) => <p key={item.role}><strong>{t(DEMO_ROLE_KEYS[item.role] || item.role)}</strong> · {item.email} · {t('auth.passwordLabel')}: {item.password}</p>)}
             </div>
-            <button type="button" onClick={fillDemoAdmin}>
-              {t('auth.useDemoAdmin')}
-            </button>
-          </aside>
-
+          </details>
           <form className="ks-login-form" onSubmit={handleSubmit} noValidate>
             {authError && (
               <ErrorMessage message={authError} type="error" />
@@ -156,7 +144,7 @@ function Login() {
               >
                 <option value="">{t('auth.selectRole')}</option>
                 <option value="farmer">{t('auth.roleFarmer')}</option>
-                <option value="customer">{t('auth.roleCustomer')}</option>
+                <option value="customer">{t('auth.roleCustomerLogin')}</option>
                 <option value="bulk">{t('auth.roleBulk')}</option>
                 <option value="admin">{t('auth.roleAdmin')}</option>
               </select>
@@ -168,7 +156,7 @@ function Login() {
               id="login-identifier"
               label={t('auth.emailOrMobile')}
               type="text"
-              placeholder="e.g. ramesh@example.com or 9876543210"
+              placeholder={t('pages.login.identifierPlaceholder')}
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               error={errors.identifier}
@@ -179,7 +167,7 @@ function Login() {
                 id="login-password"
                 label={t('auth.password')}
                 type={showPassword ? 'text' : 'password'}
-                placeholder="Enter your password"
+                placeholder={t('pages.login.passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 error={errors.password}
@@ -188,7 +176,7 @@ function Login() {
                 type="button"
                 className="ks-password-toggle"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('pages.login.hidePassword') : t('pages.login.showPassword')}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -201,29 +189,61 @@ function Login() {
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                 />
-                <span>Remember me</span>
+                <span>{t('pages.login.remember')}</span>
               </label>
 
               <button
                 type="button"
                 className="ks-forgot-link"
-                onClick={() =>
-                  setAuthError(
-                    'Demo mode: Please register a new account if you forgot your password.'
-                  )
-                }
+                onClick={() => {
+                  setShowForgot((prev) => !prev);
+                  setForgotError('');
+                  setForgotSuccess('');
+                }}
               >
-                Forgot password?
+                {t('auth.forgotPassword')}
               </button>
             </div>
 
+            {showForgot && (
+              <div className="ks-login-forgot-box" style={{ padding: '12px', border: '1px solid var(--color-border)', borderRadius: '8px', marginBottom: '12px', display: 'grid', gap: '8px' }}>
+                <Input
+                  id="forgot-email"
+                  label={t('auth.emailAddress')}
+                  type="email"
+                  placeholder="you@example.com"
+                  value={forgotEmail}
+                  onChange={(e) => {
+                    setForgotEmail(e.target.value);
+                    setForgotError('');
+                    setForgotSuccess('');
+                  }}
+                  error={forgotError}
+                />
+                {forgotSuccess && <ErrorMessage message={forgotSuccess} type="success" />}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (!validateRequired(forgotEmail) || !validateEmail(forgotEmail)) {
+                      setForgotError(t('auth.invalidEmail'));
+                      return;
+                    }
+                    setForgotSuccess(t('auth.demoResetMessage').replace('{email}', forgotEmail.trim()));
+                  }}
+                >
+                  {t('auth.sendDemoResetLink')}
+                </Button>
+              </div>
+            )}
+
             <Button type="submit" variant="primary" loading={loading}>
-              Login
+              {t('auth.signIn')}
             </Button>
           </form>
 
           <div className="ks-login-footer">
-            New to KisanSetu? <Link to="/register">Create an account</Link>
+            {t('auth.noAccount')} <Link to="/register">{t('auth.createAccountLink')}</Link>
           </div>
         </div>
       </div>

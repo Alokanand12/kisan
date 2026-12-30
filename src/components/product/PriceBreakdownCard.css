@@ -1,0 +1,142 @@
+.ks-price-breakdown {
+  margin-top: var(--space-5, 20px);
+  padding: clamp(16px, 2.5vw, 24px);
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e4e8e1);
+  border-radius: var(--radius-xl, 16px);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.ks-price-breakdown__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ks-price-breakdown__eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-secondary, #2e7d50);
+  margin-bottom: 4px;
+}
+
+.ks-price-breakdown__header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--color-text-primary, #26382b);
+}
+
+.ks-price-breakdown__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ks-pb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ks-pb-badge--farmer {
+  background: var(--color-light-green, #e8f2e9);
+  color: var(--color-primary, #174d32);
+}
+
+.ks-pb-badge--consumer {
+  background: rgba(233, 162, 59, 0.16);
+  color: #8a5508;
+}
+
+.ks-price-breakdown__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.ks-price-breakdown__stats {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ks-pb-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-background, #f4f3e8);
+  font-size: 0.88rem;
+}
+
+.ks-pb-stat span {
+  color: var(--color-text-secondary, #6b756d);
+}
+
+.ks-pb-stat strong {
+  color: var(--color-text-primary, #26382b);
+  text-align: right;
+}
+
+.ks-pb-stat strong.is-strike {
+  text-decoration: line-through;
+  color: var(--color-error, #dc4545);
+}
+
+.ks-pb-stat--highlight {
+  background: var(--color-light-green, #e8f2e9);
+  border: 1px solid rgba(23, 77, 50, 0.2);
+}
+
+.ks-pb-stat--highlight strong {
+  color: var(--color-primary, #174d32);
+  font-size: 1rem;
+}
+
+.ks-price-breakdown__chart {
+  min-width: 0;
+  width: 100%;
+  height: 220px;
+}
+
+.ks-price-breakdown__assumptions {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-background, #f4f3e8);
+  color: var(--color-text-secondary, #6b756d);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.ks-price-breakdown__assumptions svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-primary, #174d32);
+}
+
+@media (max-width: 768px) {
+  .ks-price-breakdown__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ks-pb-stat {
+    flex-wrap: wrap;
+  }
+}

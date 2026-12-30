@@ -4,10 +4,30 @@ import { getStorageItem, setStorageItem } from '../utils/storage';
 
 export const ProductContext = createContext(null);
 const PRODUCTS_STORAGE_KEY = 'kisansetu_products';
+const PRODUCTS_STORAGE_VERSION_KEY = 'kisansetu_products_version';
 const CATEGORIES_STORAGE_KEY = 'kisansetu_categories';
+const PRODUCTS_STORAGE_VERSION = 2;
+
+function getNumericPrice(product) {
+  const candidates = [
+    product?.price,
+    product?.pricePerUnit,
+    product?.pricePerKg,
+  ];
+  for (const candidate of candidates) {
+    if (candidate === '' || candidate === null || candidate === undefined) continue;
+    const numeric = Number(candidate);
+    if (Number.isFinite(numeric) && numeric > 0) return numeric;
+  }
+  return null;
+}
+
+function isOwnedProduct(product) {
+  return Boolean(product?.ownerId ?? product?.farmerId);
+}
 
 function normalizeProduct(product) {
-  const price = Number(product.price ?? product.pricePerUnit) || 0;
+  const price = getNumericPrice(product) ?? 0;
   const rawQuantity = product.quantity ?? product.stock;
   const quantity = rawQuantity === undefined || rawQuantity === null || rawQuantity === ''
     ? 120
@@ -19,7 +39,7 @@ function normalizeProduct(product) {
   return {
     ...product,
     price,
-    pricePerUnit: Number(product.pricePerUnit ?? price) || price,
+    pricePerUnit: getNumericPrice(product) ?? price,
     quantity,
     stock,
     unit: product.unit || 'kg',
@@ -28,6 +48,27 @@ function normalizeProduct(product) {
     approvalStatus: moderationStatus,
     description: product.description || 'Freshly harvested farm produce.',
   };
+}
+
+function getInitialProducts() {
+  const saved = getStorageItem(PRODUCTS_STORAGE_KEY, null);
+  const savedVersion = getStorageItem(PRODUCTS_STORAGE_VERSION_KEY, null);
+  const savedProducts = Array.isArray(saved) ? saved : [];
+  const ownedProducts = savedProducts.filter(isOwnedProduct);
+  const hasInvalidUnownedProduct = savedProducts.some(
+    (product) => !isOwnedProduct(product) && getNumericPrice(product) === null,
+  );
+  const canUseSaved = savedVersion === PRODUCTS_STORAGE_VERSION
+    && savedProducts.length > 0
+    && !hasInvalidUnownedProduct;
+
+  if (canUseSaved) return savedProducts.map(normalizeProduct);
+
+  const seedProducts = initialProducts.map((product) => ({
+    ...normalizeProduct(product),
+    harvestDate: product.harvestDate ?? '2026-11-20',
+  }));
+  return [...ownedProducts.map(normalizeProduct), ...seedProducts];
 }
 
 function getInitialCategories(products) {
@@ -45,16 +86,7 @@ function getInitialCategories(products) {
 }
 
 export function ProductProvider({ children }) {
-  const [products, setProducts] = useState(() => {
-    const saved = getStorageItem(PRODUCTS_STORAGE_KEY, null);
-    if (Array.isArray(saved) && saved.length > 0) {
-      return saved.map(normalizeProduct);
-    }
-    return initialProducts.map((product) => ({
-      ...normalizeProduct(product),
-      harvestDate: product.harvestDate ?? '2026-11-20',
-    }));
-  });
+  const [products, setProducts] = useState(getInitialProducts);
   const [categories, setCategories] = useState(() => getInitialCategories(initialProducts));
 
   const [loading, setLoading] = useState(false);
@@ -62,6 +94,10 @@ export function ProductProvider({ children }) {
   useEffect(() => {
     setStorageItem(PRODUCTS_STORAGE_KEY, products);
   }, [products]);
+
+  useEffect(() => {
+    setStorageItem(PRODUCTS_STORAGE_VERSION_KEY, PRODUCTS_STORAGE_VERSION);
+  }, []);
 
   useEffect(() => {
     setStorageItem(CATEGORIES_STORAGE_KEY, categories);

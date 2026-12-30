@@ -6,15 +6,25 @@ import { ProductContext } from '../../context/ProductContext';
 import { CartContext } from '../../context/CartContext';
 import { WishlistContext } from '../../context/WishlistContext';
 import { NotificationContext } from '../../context/NotificationContext';
-import { applyProductImageFallback } from '../../utils/productImageFallback';
+import { useLanguage } from '../../context/LanguageContext';
+import { applyProductImageFallback, getProductImageSource } from '../../utils/productImageFallback';
 import { isMarketplaceProductVisible } from '../../utils/productVisibility';
 import './SimilarProducts.css';
 
 const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
+  const { t } = useLanguage();
   const { products } = useContext(ProductContext);
   const { items: cartItems, setItems: setCartItems } = useContext(CartContext);
   const { isInWishlist, toggleWishlist } = useContext(WishlistContext);
   const { addNotification } = useContext(NotificationContext);
+  const categoryKeys = {
+    Vegetables: 'register.categories.vegetables',
+    Fruits: 'register.categories.fruits',
+    Grains: 'register.categories.grains',
+    Pulses: 'register.categories.pulses',
+    Spices: 'register.categories.spices',
+    'Dairy Products': 'register.categories.dairy',
+  };
 
   const similarProducts = products
     .filter(p =>
@@ -32,8 +42,8 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
 
     if (alreadyInCart) {
       addNotification({
-        title: 'Already in Cart',
-        message: `${product.name} is already in your cart`,
+        title: t('pages.product.alreadyInCart'),
+        message: t('pages.product.alreadyInCartMessage').replace('{product}', product.name),
         type: 'warning',
       });
       return;
@@ -52,8 +62,8 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
 
     setCartItems(prev => [...prev, cartItem]);
     addNotification({
-      title: 'Added to Cart',
-      message: `${product.name} added to cart`,
+      title: t('pages.product.addedCart'),
+      message: t('pages.product.addedCartProduct').replace('{product}', product.name),
       type: 'success',
     });
   };
@@ -63,14 +73,14 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
 
     if (alreadyInWishlist) {
       addNotification({
-        title: 'Removed from Wishlist',
-        message: `${product.name} removed from wishlist`,
+        title: t('pages.product.removedWishlist'),
+        message: t('pages.product.removedMessage').replace('{product}', product.name),
         type: 'info',
       });
     } else {
       addNotification({
-        title: 'Added to Wishlist',
-        message: `${product.name} added to wishlist`,
+        title: t('pages.product.addedWishlist'),
+        message: t('pages.product.addedMessage').replace('{product}', product.name),
         type: 'success',
       });
     }
@@ -87,7 +97,7 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
       transition={{ duration: 0.5 }}
     >
       <div className="similar-header">
-        <h2>Similar Products</h2>
+        <h2>{t('pages.product.similarProducts')}</h2>
       </div>
 
       <div className="similar-grid">
@@ -102,7 +112,7 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
             <Link to={`/product/${product.id}`} className="similar-link">
               <div className="similar-image-wrapper">
                 <img
-                  src={product.image}
+                  src={getProductImageSource(product.category, product.name, product.image)}
                   alt={product.name}
                   className="similar-image"
                   loading="lazy"
@@ -115,7 +125,7 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
                     e.stopPropagation();
                     handleToggleWishlist(product);
                   }}
-                  aria-label={isInWishlist(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
+                  aria-label={isInWishlist(product.id) ? t('pages.product.removeWishlist') : t('pages.product.addWishlist')}
                 >
                   {isInWishlist(product.id) ? (
                     <Heart size={18} className="filled" />
@@ -126,7 +136,7 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
               </div>
 
               <div className="similar-info">
-                <span className="similar-category">{product.category}</span>
+                <span className="similar-category">{t(categoryKeys[product.category] || '', product.category)}</span>
                 <h3 className="similar-name">{product.name}</h3>
                 <p className="similar-farmer">
                   <span className="farmer-icon" />
@@ -149,7 +159,7 @@ const SimilarProducts = ({ currentProduct, maxProducts = 4 }) => {
                 handleAddToCart(product);
               }}
             >
-              <ShoppingCartPlus size={16} /> Add to Cart
+              <ShoppingCartPlus size={16} /> {t('pages.product.addToCart')}
             </button>
           </motion.article>
         ))}

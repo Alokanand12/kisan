@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
+  BarChart3,
   CheckCircle2,
   ChevronDown,
   Handshake,
@@ -20,6 +21,8 @@ import { useWishlist } from '../../context/WishlistContext';
 import { SAMPLE_BUYER_REQUIREMENTS } from '../../data/ai/buyerRequirements';
 import { getFarmerProducts } from '../../utils/farmerDashboardData';
 import { isMarketplaceProductVisible } from '../../utils/productVisibility';
+import { getAllDemandRecords } from '../../services/demandForecastDataService';
+import { getBestModelForecastForCrop } from '../../utils/forecastModels';
 import { MarketplaceSearch } from './MarketplaceSearch';
 import { ProductCard } from './ProductCard';
 import {
@@ -35,6 +38,15 @@ import './SmartBuyerMatching.css';
 
 const INQUIRY_STATUSES = ['new', 'reviewing', 'accepted', 'declined'];
 const MINIMUM_SCORE_OPTIONS = [0, 50, 70];
+const CROP_ID_BY_NAME = {
+  tomato: 'crop-tomato',
+  onion: 'crop-onion',
+  potato: 'crop-potato',
+  wheat: 'crop-wheat',
+  rice: 'crop-rice',
+  soybean: 'crop-soybean',
+  maize: 'crop-maize',
+};
 
 function formatCurrency(value) {
   return `₹${Number(value || 0).toLocaleString('en-IN')}`;
@@ -128,7 +140,7 @@ function InquiryComposer({ product, requirement, recipientName, isFarmer, onClos
   );
 }
 
-function FarmerRequirementCard({ requirement, products, minimumScore, searchQuery, onContact }) {
+function FarmerRequirementCard({ requirement, products, minimumScore, searchQuery, onContact, forecastDemand }) {
   const query = searchQuery.trim().toLowerCase();
   const matches = getMatchingProducts(products, requirement, minimumScore)
     .filter(({ product }) => !query
@@ -147,6 +159,7 @@ function FarmerRequirementCard({ requirement, products, minimumScore, searchQuer
         <span><Package size={15} />{requirement.quantity} {requirement.unit} requested</span>
         <span><MapPin size={15} />{requirement.location}</span>
         <span><ArrowUpRight size={15} />Up to {formatCurrency(requirement.expectedPrice)}/{requirement.unit}</span>
+        {forecastDemand !== null && <span><BarChart3 size={15} />Best-model forecast: {forecastDemand.toLocaleString('en-IN')} {requirement.unit}/week</span>}
       </div>
       <p className="sbm-requirement-note">{requirement.notes}</p>
       {matches.length === 0 ? (
@@ -254,6 +267,17 @@ export default function SmartBuyerMatching({ onAddProduct }) {
   const [inquiries, setInquiries] = useState(readMatchingInquiries);
   const [activeInquiry, setActiveInquiry] = useState(null);
   const [notice, setNotice] = useState(null);
+  const forecastByCrop = useMemo(() => {
+    let records = [];
+    try {
+      records = getAllDemandRecords();
+    } catch (caughtError) {
+      console.error('Smart Buyer Matching forecast records could not be loaded:', caughtError);
+    }
+    return Object.fromEntries(Object.entries(CROP_ID_BY_NAME).map(([crop, cropId]) => (
+      [crop, getBestModelForecastForCrop(cropId, records, 7)]
+    )));
+  }, []);
 
   useEffect(() => {
     const refresh = () => setInquiries(readMatchingInquiries());
@@ -282,7 +306,10 @@ export default function SmartBuyerMatching({ onAddProduct }) {
     const matchesFarmerProduct = isFarmer && getMatchingProducts(farmerProducts, requirement, minimumScore)
       .some(({ product }) => `${product.name} ${product.farmerName} ${product.location} ${product.farmerVillage}`.toLowerCase().includes(query));
     return matchesRequest || matchesFarmerProduct;
-  }), [cropFilter, locationFilter, searchQuery, isFarmer, farmerProducts, minimumScore]);
+  }).sort((left, right) => (
+    (forecastByCrop[String(left.crop).toLowerCase()]?.weeklyDemand ?? 0)
+    - (forecastByCrop[String(right.crop).toLowerCase()]?.weeklyDemand ?? 0)
+  ) * -1), [cropFilter, locationFilter, searchQuery, isFarmer, farmerProducts, minimumScore, forecastByCrop]);
   const selectedRequirement = SAMPLE_BUYER_REQUIREMENTS.find((item) => item.id === selectedRequirementId);
   const matchingProducts = useMemo(() => {
     const eligibleRequirements = (selectedRequirement ? [selectedRequirement] : SAMPLE_BUYER_REQUIREMENTS).filter((requirement) => (
@@ -468,6 +495,7 @@ export default function SmartBuyerMatching({ onAddProduct }) {
                   minimumScore={minimumScore}
                   searchQuery={searchQuery}
                   onContact={(product, selectedRequirement) => setActiveInquiry({ product, requirement: selectedRequirement })}
+                  forecastDemand={forecastByCrop[String(requirement.crop).toLowerCase()]?.weeklyDemand ?? null}
                 />
               ))}
             </div>
@@ -498,6 +526,7 @@ export default function SmartBuyerMatching({ onAddProduct }) {
                   <strong>{requirement.crop}</strong>
                   <small>{requirement.quantity} {requirement.unit} · {requirement.location}</small>
                   <span>{requirement.buyerName} · up to {formatCurrency(requirement.expectedPrice)}/{requirement.unit}</span>
+                  <small>Best-model demand: {forecastByCrop[String(requirement.crop).toLowerCase()]?.weeklyDemand?.toLocaleString('en-IN') ?? '—'} {requirement.unit}/week</small>
                 </button>
               ))}
             </div>

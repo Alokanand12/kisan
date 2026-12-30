@@ -17,6 +17,11 @@ const INITIAL_STATE = {
   village: '',
   description: '',
   harvestDate: '',
+  farmingMethod: '',
+  fertilizerUsed: '',
+  certification: '',
+  batchNumber: '',
+  packingDate: '',
   image: '',
 };
 
@@ -38,6 +43,11 @@ function getProductFormState(editingProduct) {
     village: editingProduct.village || village,
     description: editingProduct.description || '',
     harvestDate: editingProduct.harvestDate || '',
+    farmingMethod: editingProduct.farmingMethod || '',
+    fertilizerUsed: editingProduct.fertilizerUsed || '',
+    certification: editingProduct.certification || '',
+    batchNumber: editingProduct.batchNumber || '',
+    packingDate: editingProduct.packingDate || '',
     image: editingProduct.image || '',
   };
 }
@@ -124,6 +134,12 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
       location: locationParts.join(', '),
       description: form.description.trim(),
       harvestDate: form.harvestDate,
+      farmingMethod: form.farmingMethod.trim(),
+      fertilizerUsed: form.fertilizerUsed.trim(),
+      certification: form.certification.trim(),
+      batchNumber: form.batchNumber.trim(),
+      packingDate: form.packingDate,
+      organic: form.farmingMethod.toLowerCase() === 'organic',
       farmerName: farmerName || '',
       image: form.image || '',
     };
@@ -291,6 +307,56 @@ function AddProductForm({ editingProduct, farmerName, onSave, onCancel }) {
             <img src={previewUrl} alt="Product preview" />
           </div>
         )}
+
+        <div className="ks-fd-form-grid ks-fd-form-grid--3">
+          <div className="ks-select-group">
+            <label htmlFor="prod-farming-method" className="ks-input-label">
+              Farming Method (optional)
+            </label>
+            <select
+              id="prod-farming-method"
+              className="ks-select-field"
+              value={form.farmingMethod}
+              onChange={handleChange('farmingMethod')}
+            >
+              <option value="">Select method</option>
+              <option value="Organic">Organic</option>
+              <option value="Natural">Natural</option>
+              <option value="Conventional">Conventional</option>
+            </select>
+          </div>
+          <Input
+            id="prod-fertilizer"
+            label="Fertilizer / Pesticide Used (optional)"
+            placeholder="e.g. Vermicompost, Neem oil"
+            value={form.fertilizerUsed}
+            onChange={handleChange('fertilizerUsed')}
+          />
+          <Input
+            id="prod-certification"
+            label="Certification (optional)"
+            placeholder="e.g. India Organic / NPOP"
+            value={form.certification}
+            onChange={handleChange('certification')}
+          />
+        </div>
+
+        <div className="ks-fd-form-grid">
+          <Input
+            id="prod-batch"
+            label="Batch / Lot Number (optional)"
+            placeholder="e.g. LOT-2026-041"
+            value={form.batchNumber}
+            onChange={handleChange('batchNumber')}
+          />
+          <Input
+            id="prod-packing-date"
+            label="Packing Date (optional)"
+            type="date"
+            value={form.packingDate}
+            onChange={handleChange('packingDate')}
+          />
+        </div>
 
         <div className="ks-select-group">
           <label htmlFor="prod-desc" className="ks-input-label">

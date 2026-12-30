@@ -262,3 +262,227 @@
     padding-top: 2px;
   }
 }
+
+/* Source badges, Farmer share card, 6-step journey & SHA-256 fingerprint */
+.ks-trace-page__farmer-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.ks-trace-farmer-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ks-trace-farmer-avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--color-light-green, #e8f2e9);
+  color: var(--color-primary, #174d32);
+  flex-shrink: 0;
+}
+
+.ks-trace-farmer-info strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-primary);
+}
+
+.ks-trace-farmer-info small {
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+}
+
+.ks-trace-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-light-green, #e8f2e9);
+  color: var(--color-primary, #174d32);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ks-trace-share-card {
+  display: grid;
+  justify-items: end;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--color-light-green, #e8f2e9);
+  color: var(--color-primary, #174d32);
+}
+
+.ks-trace-share-card small {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.ks-trace-share-card strong {
+  font-size: 1.4rem;
+  line-height: 1.1;
+}
+
+.ks-trace-share-card span {
+  font-size: 0.72rem;
+  color: var(--color-secondary, #2e7d50);
+}
+
+.ks-trace-fact-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.ks-trace-source {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ks-trace-source.is-farmer {
+  background: var(--color-light-green, #e8f2e9);
+  color: var(--color-primary, #174d32);
+}
+
+.ks-trace-source.is-demo {
+  background: rgba(233, 162, 59, 0.16);
+  color: #8a5508;
+}
+
+.ks-trace-page__journey ol.ks-trace-journey--six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.ks-trace-page__fingerprint {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: clamp(16px, 2.4vw, 24px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.ks-trace-fp__copy {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ks-trace-fp__title {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--color-primary);
+}
+
+.ks-trace-fp__title h2 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+  color: var(--color-text-primary);
+}
+
+.ks-trace-fp__title p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.ks-trace-fp__hash {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-bg, #f4f3e8);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.ks-trace-fp__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ks-trace-fp__btn {
+  background: var(--color-primary, #174d32);
+  color: #fff;
+  border-color: var(--color-primary, #174d32);
+  cursor: pointer;
+}
+
+.ks-trace-fp__status {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.ks-trace-fp__status.is-match {
+  color: var(--color-success, #25834d);
+}
+
+.ks-trace-fp__status.is-mismatch {
+  color: var(--color-error, #dc4545);
+}
+
+.ks-trace-fp__qr {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.ks-trace-fp__qr small {
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 720px) {
+  .ks-trace-page__journey ol.ks-trace-journey--six {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .ks-trace-page__fingerprint {
+    grid-template-columns: 1fr;
+  }
+
+  .ks-trace-fp__qr {
+    justify-self: start;
+  }
+
+  .ks-trace-share-card {
+    justify-items: start;
+  }
+}

@@ -1,6 +1,5 @@
 import { createContext, useContext, useState } from 'react';
 import { getStorageItem, removeStorageItem, setStorageItem } from '../utils/storage';
-import { ensureDemoAdminAccount } from '../data/demoUsers';
 
 export const AuthContext = createContext(null);
 
@@ -19,6 +18,8 @@ export function getDashboardPath(role) {
       return '/farmer-dashboard';
     case 'bulk':
       return '/customer-dashboard';
+    case 'fpo':
+      return '/fpo-dashboard';
     case 'admin':
       return '/admin';
     case 'customer':
@@ -31,13 +32,22 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStorageItem(USER_STORAGE_KEY, null));
   const [isAuthenticated, setIsAuthenticated] = useState(Boolean(user));
 
-  // Keep the demo admin available even when other admin accounts already exist.
-  const existingUsersInit = getStorageItem(USERS_LIST_KEY, []);
-  const usersWithDemoAdmin = ensureDemoAdminAccount(existingUsersInit);
-  if (usersWithDemoAdmin !== existingUsersInit
-    && !setStorageItem(USERS_LIST_KEY, usersWithDemoAdmin)) {
-    console.error('Could not save the demo admin account in localStorage.');
-  }
+  const hashPassword = (password) => {
+    const text = String(password || '');
+    let hash = 2166136261;
+    for (let index = 0; index < text.length; index += 1) {
+      hash ^= text.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return `hash:${(hash >>> 0).toString(16).padStart(8, '0')}`;
+  };
+
+  const storedPasswordMatches = (storedPassword, password) => {
+    if (String(storedPassword || '').startsWith('hash:')) {
+      return storedPassword === hashPassword(password);
+    }
+    return storedPassword === password;
+  };
 
   const registerUser = (userData) => {
     const storedUsers = getStorageItem(USERS_LIST_KEY, []);
@@ -45,6 +55,7 @@ export function AuthProvider({ children }) {
     const newUser = {
       id: `user-${Date.now()}`,
       ...userData,
+      password: hashPassword(userData.password),
       createdAt: new Date().toISOString(),
     };
 
@@ -84,7 +95,7 @@ export function AuthProvider({ children }) {
       };
     }
 
-    if (matched.password !== password) {
+    if (!storedPasswordMatches(matched.password, password)) {
       return {
         success: false,
         error: 'Incorrect password. Please try again.',
@@ -164,8 +175,8 @@ export function AuthProvider({ children }) {
         : String(account.email || '').trim().toLowerCase() === String(user.email || '').trim().toLowerCase();
       if (!matchesAccount) return account;
       foundUser = true;
-      passwordMatches = account.password === currentPassword;
-      return passwordMatches ? { ...account, password: newPassword } : account;
+      passwordMatches = storedPasswordMatches(account.password, currentPassword);
+      return passwordMatches ? { ...account, password: hashPassword(newPassword) } : account;
     });
 
     if (!foundUser) throw new Error('Demo account could not be found.');

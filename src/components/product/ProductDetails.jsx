@@ -13,6 +13,9 @@ import SimilarProducts from './SimilarProducts';
 import RecentlyViewed, { addToRecentlyViewed } from './RecentlyViewed';
 import ReviewSection from './ReviewSection';
 import TraceabilityCard from './TraceabilityCard';
+import PriceBreakdownCard from './PriceBreakdownCard';
+import { useLanguage } from '../../context/LanguageContext';
+import { getProductImageSource } from '../../utils/productImageFallback';
 import './ProductDetails.css';
 
 const ProductDetails = () => {
@@ -21,6 +24,7 @@ const ProductDetails = () => {
   const { products } = useContext(ProductContext);
   const { user } = useAuth();
   const { addNotification } = useContext(NotificationContext);
+  const { t } = useLanguage();
   const [quantity, setQuantity] = useState(1);
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -28,7 +32,7 @@ const ProductDetails = () => {
 
   useEffect(() => {
     if (!id) {
-      setError('No product ID provided');
+      setError(t('pages.product.noProductId'));
       setLoading(false);
       return;
     }
@@ -37,7 +41,7 @@ const ProductDetails = () => {
 
     if (!foundProduct) {
       setProduct(null);
-      setError('This product is not available in the marketplace.');
+      setError(t('pages.product.unavailable'));
       setLoading(false);
       return;
     }
@@ -48,14 +52,16 @@ const ProductDetails = () => {
 
     // Add to recently viewed
     addToRecentlyViewed(id, user);
-  }, [id, products, user]);
+  }, [id, products, user, t]);
 
   const handleQuantityChange = (newQuantity) => {
     const minimum = Math.max(1, Number(product?.minimumOrderQuantity ?? product?.minOrderQuantity) || 1);
     if (product && newQuantity > product.quantity) {
       addNotification({
-        title: 'Stock Limit Reached',
-        message: `Only ${product.quantity} ${product.unit || 'kg'} available in stock`,
+        title: t('pages.product.stockLimit'),
+        message: t('pages.product.stockLimitMessage')
+          .replace('{count}', String(product.quantity))
+          .replace('{unit}', product.unit || 'kg'),
         type: 'warning',
       });
       return;
@@ -107,17 +113,17 @@ const ProductDetails = () => {
           <div className="error-icon">
             <AlertCircle size={64} />
           </div>
-          <h1>Product Not Found</h1>
-          <p className="error-message">{error || 'The product you are looking for does not exist.'}</p>
+          <h1>{t('pages.product.productNotFound')}</h1>
+          <p className="error-message">{error || t('pages.product.notExist')}</p>
           <div className="error-actions">
             <button className="btn btn-primary" onClick={handleBack}>
-              <ChevronLeft size={18} /> Go Back
+              <ChevronLeft size={18} /> {t('pages.product.goBack')}
             </button>
             <Link to="/marketplace" className="btn btn-secondary">
-              <Package size={18} /> Browse Marketplace
+              <Package size={18} /> {t('pages.product.browseMarketplace')}
             </Link>
             <Link to="/" className="btn btn-outline">
-              <Home size={18} /> Go Home
+              <Home size={18} /> {t('pages.product.goHome')}
             </Link>
           </div>
         </div>
@@ -138,7 +144,7 @@ const ProductDetails = () => {
         <div className="product-main">
           <div className="product-gallery-column">
             <ProductGallery
-              images={[product.image]}
+              images={[getProductImageSource(product.category, product.name, product.image)]}
               category={product.category}
               name={product.name}
             />
@@ -153,6 +159,8 @@ const ProductDetails = () => {
             <TraceabilityCard product={product} />
           </div>
         </div>
+
+        <PriceBreakdownCard product={product} />
 
         <FarmerInfoCard
           farmerName={product.farmerName}
@@ -175,27 +183,37 @@ const ProductDetails = () => {
 };
 
 const Breadcrumb = ({ product, onBack }) => {
+  const { t } = useLanguage();
+  const categoryKeys = {
+    Vegetables: 'register.categories.vegetables',
+    Fruits: 'register.categories.fruits',
+    Grains: 'register.categories.grains',
+    Pulses: 'register.categories.pulses',
+    Spices: 'register.categories.spices',
+    'Dairy Products': 'register.categories.dairy',
+  };
+  const categoryLabel = t(categoryKeys[product.category] || '', product.category);
   return (
-    <nav className="breadcrumb" aria-label="Breadcrumb">
-      <button className="breadcrumb-back" onClick={onBack} aria-label="Go back">
+    <nav className="breadcrumb" aria-label={t('pages.product.breadcrumb')}>
+      <button className="breadcrumb-back" onClick={onBack} aria-label={t('pages.product.goBack')}>
         <ChevronLeft size={18} />
       </button>
       <ol className="breadcrumb-list">
         <li>
           <Link to="/" className="breadcrumb-item">
-            <Home size={16} /> Home
+            <Home size={16} /> {t('common.home')}
           </Link>
         </li>
         <li className="breadcrumb-separator">/</li>
         <li>
           <Link to="/marketplace" className="breadcrumb-item">
-            <Package size={16} /> Marketplace
+            <Package size={16} /> {t('common.marketplace')}
           </Link>
         </li>
         <li className="breadcrumb-separator">/</li>
         <li>
           <Link to={`/marketplace?category=${encodeURIComponent(product.category)}`} className="breadcrumb-item">
-            {product.category}
+            {categoryLabel}
           </Link>
         </li>
         <li className="breadcrumb-separator">/</li>

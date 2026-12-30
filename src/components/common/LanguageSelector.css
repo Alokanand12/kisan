@@ -21,3 +21,8 @@
 .ks-language-selector--mobile { width: 100%; }
 .ks-language-selector--mobile .ks-language-selector__trigger { width: 100%; justify-content: space-between; }
 .ks-language-selector--mobile .ks-language-selector__menu { right: 0; left: 0; width: 100%; }
+.ks-language-toggle { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); }
+.ks-language-toggle button { min-height: 32px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ks-language-toggle button.is-active { background: var(--color-primary); color: #fff; }
+.ks-language-selector--mobile.ks-language-toggle { width: 100%; }
+.ks-language-selector--mobile.ks-language-toggle button { flex: 1; }

@@ -108,7 +108,7 @@ const ReviewList = ({ productId, initialReviews = [] }) => {
       </div>
 
       {/* Reviews */}
-      <div className="reviews-container" role="list" aria-label="Customer reviews">
+      <div className="reviews-container" role="list" aria-label={t('pages.product.customerReviews')}>
         <AnimatePresence mode="popLayout">
           {sortedReviews.slice(0, visibleCount).map((review, index) => (
             <motion.article

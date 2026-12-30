@@ -12,6 +12,7 @@ import { getStorageItem, setStorageItem } from '../../../utils/storage';
 import { exportCsv, useAdminData } from '../../../hooks/useAdminData';
 import { getCustomerStorageKey } from '../../../utils/customerDashboardData';
 import './AdminWorkspacePages.css';
+import { loadDemoData, resetDemoData } from '../../../utils/demoSeed';
 
 const CURRENCY = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
@@ -301,6 +302,7 @@ export function AdminFarmers() {
     )));
     return { ...farmer, listingCount: listings.length, orderCount: farmerOrders.length, grossValue: farmerOrders.reduce((sum, order) => sum + orderAmount(order), 0) };
   }).filter((farmer) => `${farmer.name} ${farmer.email} ${farmer.phone}`.toLowerCase().includes(search.toLowerCase())), [users, products, orders, search]);
+  const fpos = useMemo(() => roleAccounts(users, 'fpo').filter((fpo) => `${fpo.name} ${fpo.email} ${fpo.phone} ${fpo.registrationNumber}`.toLowerCase().includes(search.toLowerCase())), [users, search]);
   return <section className="admin-workspace">
     <PageHeader title="Farmer Management" description="Review seller accounts and their catalog and order activity." />
     <MetricCards metrics={[
@@ -319,6 +321,17 @@ export function AdminFarmers() {
         { key: 'status', label: 'Status', render: (item) => <span className={`admin-workspace__status admin-workspace__status--${statusClass(item.status)}`}>{item.status}</span> },
         { key: 'createdAt', label: 'Joined', render: (item) => formatDate(item.createdAt) },
       ]} emptyTitle="No farmer accounts yet" />
+    </div>
+    <div className="admin-workspace__panel"><PageHeader title="FPO Accounts" description="Registered Farmer Producer Organisations." />
+      <DataTable rows={fpos} columns={[
+        { key: 'name', label: 'FPO', render: (item) => <strong>{item.name || item.fpoName || item.businessName}</strong> },
+        { key: 'registrationNumber', label: 'Registration number' },
+        { key: 'district', label: 'District' },
+        { key: 'state', label: 'State' },
+        { key: 'memberCount', label: 'Member farmers' },
+        { key: 'email', label: 'Email' },
+        { key: 'status', label: 'Status' },
+      ]} emptyTitle="No FPO accounts yet" />
     </div>
   </section>;
 }
@@ -850,6 +863,17 @@ export function AdminSettings() {
   const [profile, setProfile] = useState({ name: user?.name || '', email: user?.email || '', phone: user?.mobile || user?.phone || '' });
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const handleLoadDemo = () => {
+    loadDemoData();
+    setNotice('Demo data loaded. Reloading dashboards...');
+    window.setTimeout(() => window.location.reload(), 300);
+  };
+  const handleResetDemo = () => {
+    if (!window.confirm('Reset all KisanSetu demo localStorage data?')) return;
+    resetDemoData();
+    setNotice('Demo data reset. Reloading...');
+    window.setTimeout(() => window.location.reload(), 300);
+  };
   const saveProfile = async (event) => {
     event.preventDefault();
     setError('');
@@ -880,6 +904,13 @@ export function AdminSettings() {
     <Notice message={notice} />
     {error && <Notice message={error} type="error" />}
     <div className="admin-workspace__settings-grid">
+      <div className="admin-workspace__panel admin-workspace__settings-card">
+        <div className="admin-workspace__panel-heading"><div><h2>Demo data</h2><p>Load ready dashboards or clear all kisansetu_* localStorage demo state.</p></div></div>
+        <div className="admin-workspace__form-actions">
+          <button type="button" className="admin-workspace__button admin-workspace__button--primary" onClick={handleLoadDemo}>Load Demo Data</button>
+          <button type="button" className="admin-workspace__button" onClick={handleResetDemo}>Reset Demo Data</button>
+        </div>
+      </div>
       <form className="admin-workspace__panel admin-workspace__settings-card" onSubmit={saveProfile}>
         <div className="admin-workspace__panel-heading"><div><h2>Admin profile</h2><p>Only your display and contact details are editable here.</p></div><UserRound size={20} /></div>
         <div className="admin-workspace__form"><TextField label="Name" value={profile.name} onChange={(value) => setProfile((current) => ({ ...current, name: value }))} required /><TextField label="Email" type="email" value={profile.email} onChange={(value) => setProfile((current) => ({ ...current, email: value }))} required /><TextField label="Phone" type="tel" value={profile.phone} onChange={(value) => setProfile((current) => ({ ...current, phone: value }))} /><div className="admin-workspace__form-actions"><button className="admin-workspace__button admin-workspace__button--primary" type="submit">Save profile</button></div></div>
@@ -893,4 +924,43 @@ export function AdminSettings() {
     </div>
     <div className="admin-workspace__warning"><ShieldCheck size={17} /><span>Settings are local demo preferences. Payment integrations, secret keys, and external services are intentionally not configured in this workspace.</span></div>
   </section>;
+}
+
+export function AdminHelp() {
+  return (
+    <section className="admin-workspace">
+      <PageHeader
+        title="Admin Help & Support"
+        description="Quick guidance for managing demo users, products, orders, and logistics in this browser workspace."
+      />
+      <div className="admin-workspace__settings-grid">
+        <div className="admin-workspace__panel admin-workspace__settings-card">
+          <div className="admin-workspace__panel-heading">
+            <div>
+              <h2>Common Admin Tasks</h2>
+              <p>Everything in this admin portal operates on local browser demo storage.</p>
+            </div>
+            <ShieldCheck size={20} />
+          </div>
+          <ul style={{ margin: 0, paddingLeft: '1.2rem', display: 'grid', gap: '0.6rem' }}>
+            <li>Review and approve farmer listings under <strong>Manage Products</strong>.</li>
+            <li>Track fulfillment status and buyer orders under <strong>Manage Orders</strong>.</li>
+            <li>Assign delivery partners and routes from <strong>Smart Logistics</strong>.</li>
+            <li>Adjust theme or compact table layout under <strong>Settings</strong>.</li>
+          </ul>
+        </div>
+        <div className="admin-workspace__panel admin-workspace__settings-card">
+          <div className="admin-workspace__panel-heading">
+            <div>
+              <h2>Demo Support Contact</h2>
+              <p>Placeholder contact details for the frontend demonstration.</p>
+            </div>
+            <Bell size={20} />
+          </div>
+          <p style={{ margin: '0 0 0.5rem' }}><strong>Email:</strong> 13vbhoomi@gmail.com</p>
+          <p style={{ margin: 0 }}><strong>Demo Helpline:</strong> +91 1800-000-0000</p>
+        </div>
+      </div>
+    </section>
+  );
 }

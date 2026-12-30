@@ -375,12 +375,13 @@ const dairy = [
 
 function generateProductImage(category, name, index) {
   const unsplashIds = {
-    Vegetables: ['1540420773420-3366772f4999', '1566385101042-1a0aa0d01125', '1598170845058-bfd3f27b7b9c'],
-    Fruits: ['1619566636858-adf3ef46400b', '1610832957417-ae3b8f1b5b5c', '1568702846914-96b305d2aaeb'],
-    Grains: ['1509440159596-0249088772ff', '1574323347407-f5e1ad6d069b', '1586201373577-7ca8bb5b5b5b'],
+    Vegetables: ['1540420773420-3366772f4999'],
+    Fruits: ['1619566636858-adf3ef46400b', '1568702846914-96b305d2aaeb'],
+    Grains: ['1509440159596-0249088772ff'],
     Pulses: ['1515543904379-3d757afe72e4', '1589118949245-7d38baf380d6', '1596040033229-a9821ebd058d'],
-    Spices: ['1596040033229-a9821ebd058d', '1596040033243-a9821ebd058d', '1596040033230-a9821ebd058d'],
-    Dairy: ['1550583724-b2692b85b150', '1563636619-e9143da7923b', '1488477181946-64c6a6b2e4a8'],
+    Spices: ['1596040033229-a9821ebd058d'],
+    Dairy: ['1550583724-b2692b85b150'],
+    'Dairy Products': ['1550583724-b2692b85b150'],
   };
 
   const categoryImages = unsplashIds[category] || unsplashIds['Vegetables'];

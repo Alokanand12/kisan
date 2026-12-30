@@ -5,8 +5,10 @@ import { CartContext } from '../../context/CartContext';
 import { AddressContext } from '../../context/AddressContext';
 import { NotificationContext } from '../../context/NotificationContext';
 import '../../pages/Checkout.css';
+import { useLanguage } from '../../context/LanguageContext';
 
 const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
+  const { t } = useLanguage();
   const { items } = useContext(CartContext);
   const { addresses, getDefaultAddress } = useContext(AddressContext);
   const { addNotification } = useContext(NotificationContext);
@@ -22,8 +24,8 @@ const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
     const deliveryAddress = selectedAddress || getDefaultAddress();
     if (!deliveryAddress) {
       addNotification({
-        title: 'No Address',
-        message: 'Please select or add a delivery address first.',
+        title: t('pages.checkout.noAddress'),
+        message: t('pages.checkout.addAddressFirst'),
         type: 'error',
       });
       return;
@@ -32,8 +34,8 @@ const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
     // Validate cart
     if (!hasItems || !items || items.length === 0) {
       addNotification({
-        title: 'Empty Cart',
-        message: 'Your cart is empty. Add products before placing an order.',
+        title: t('pages.checkout.emptyCart'),
+        message: t('pages.checkout.emptyCartText'),
         type: 'error',
       });
       return;
@@ -61,15 +63,15 @@ const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      <h3>Payment Method</h3>
+      <h3>{t('pages.checkout.paymentMethod')}</h3>
 
       {selectedAddress || (addresses && addresses.length > 0) ? (
         <p className="payment-instruction">
-          Deliver to: {(selectedAddress || getDefaultAddress()).name}
+          {t('pages.checkout.deliverTo').replace('{name}', (selectedAddress || getDefaultAddress()).name)}
         </p>
       ) : (
         <p className="payment-instruction">
-          Please add a delivery address first.
+          {t('pages.checkout.addAddressFirst')}
         </p>
       )}
 
@@ -77,6 +79,12 @@ const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
       <div
         className="payment-option"
         onClick={() => setPaymentMethod('cod')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setPaymentMethod('cod');
+          }
+        }}
         role="radio"
         aria-checked={paymentMethod === 'cod'}
         tabIndex={0}
@@ -85,9 +93,9 @@ const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
           <CreditCard size={20} />
         </div>
         <div className="payment-option-text">
-          <h4>Cash on Delivery</h4>
+          <h4>{t('pages.checkout.cod')}</h4>
           <p>
-            Pay cash on delivery. No upfront payment required.
+            {t('pages.checkout.codText')}
           </p>
         </div>
       </div>
@@ -96,6 +104,12 @@ const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
       <div
         className="payment-option"
         onClick={() => setPaymentMethod('online')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setPaymentMethod('online');
+          }
+        }}
         role="radio"
         aria-checked={paymentMethod === 'online'}
         tabIndex={0}
@@ -104,16 +118,16 @@ const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
           <Wifi size={20} />
         </div>
         <div className="payment-option-text">
-          <h4>Online Payment (Demo)</h4>
+          <h4>{t('pages.checkout.online')}</h4>
           <p>
-            Simulated payment gateway. Card details are not collected.
+            {t('pages.checkout.onlineText')}
           </p>
         </div>
       </div>
 
       {paymentMethod === 'online' && !hasItems && (
         <p className="online-payment-warning">
-          Add items to your cart before proceeding with online payment.
+          {t('pages.checkout.addItemsOnline')}
         </p>
       )}
 
@@ -125,18 +139,18 @@ const PaymentMethod = ({ onPlaceOrder, hasItems, selectedAddress }) => {
       >
         {isProcessing ? (
           <>
-            <Clock size={16} /> Placing order...
+            <Clock size={16} /> {t('pages.checkout.placingOrder')}
           </>
         ) : (
           <>
-            <ShoppingCartPlus size={14} /> Place Order
+            <ShoppingCartPlus size={14} /> {t('pages.checkout.placeOrder')}
           </>
         )}
       </button>
 
       {/* Demo notice */}
       <p className="demo-notice">
-        <Shield size={12} /> This is a simulated demo order. No real money is transferred.
+        <Shield size={12} /> {t('pages.checkout.demoNotice')}
       </p>
     </motion.div>
   );

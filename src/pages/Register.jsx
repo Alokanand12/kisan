@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Building2, ShoppingBag, Sprout } from 'lucide-react';
+import { ArrowLeft, Building2, ShoppingBag, Sprout, ShieldCheck, Users } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -38,6 +38,22 @@ const ROLES = [
       'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=700&q=80',
     icon: Building2,
   },
+  {
+    id: 'fpo',
+    titleKey: 'roleFpo',
+    descriptionKey: 'roleFpoDescription',
+    image:
+      'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=700&q=80',
+    icon: Users,
+  },
+  {
+    id: 'admin',
+    titleKey: 'roleAdmin',
+    descriptionKey: 'roleAdminDescription',
+    image:
+      'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=700&q=80',
+    icon: ShieldCheck,
+  },
 ];
 
 const INITIAL_FORM = {
@@ -57,6 +73,9 @@ const INITIAL_FORM = {
   deliveryAddress: '',
   businessType: 'Retailer / Grocery',
   businessAddress: '',
+  fpoName: '',
+  registrationNumber: '',
+  memberCount: '',
 };
 
 function Register() {
@@ -72,7 +91,7 @@ function Register() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const activeRoleTitle = selectedRole
-    ? t(`auth.role${selectedRole.charAt(0).toUpperCase()}${selectedRole.slice(1)}`)
+    ? t(`auth.role${selectedRole.charAt(0).toUpperCase()}${selectedRole.slice(1)}`, selectedRole === 'fpo' ? 'FPO' : undefined)
     : '';
   const selectedCity = form.district === OTHER_CITY ? form.customDistrict : form.district;
   const villageSuggestions = getVillageSuggestions(form.state, selectedCity);
@@ -111,6 +130,10 @@ function Register() {
       if (!validateRequired(form.businessName)) nextErrors.businessName = t('register.businessNameRequired');
       if (!validateRequired(form.contactPerson)) nextErrors.contactPerson = t('register.contactPersonRequired');
       if (!validateRequired(form.businessAddress)) nextErrors.businessAddress = t('register.businessAddressRequired');
+    } else if (selectedRole === 'fpo') {
+      if (!validateRequired(form.fpoName)) nextErrors.fpoName = t('auth.fpoNameRequired');
+      if (!validateRequired(form.registrationNumber)) nextErrors.registrationNumber = t('auth.registrationNumberRequired');
+      if (Number(form.memberCount) <= 0) nextErrors.memberCount = t('auth.memberCountRequired');
     } else {
       if (!validateRequired(form.fullName)) nextErrors.fullName = t('register.fullNameRequired');
     }
@@ -160,8 +183,11 @@ function Register() {
         : form.district.trim();
       const payload = {
         role: selectedRole,
-        fullName: selectedRole === 'bulk' ? form.contactPerson : form.fullName,
-        businessName: form.businessName,
+        fullName: selectedRole === 'bulk' ? form.contactPerson : selectedRole === 'fpo' ? form.fpoName : form.fullName,
+        fpoName: form.fpoName.trim(),
+        registrationNumber: form.registrationNumber.trim(),
+        memberCount: Number(form.memberCount) || 0,
+        businessName: selectedRole === 'fpo' ? form.fpoName.trim() : form.businessName,
         mobile: form.mobile.trim(),
         email: form.email.trim(),
         password: form.password,
@@ -197,7 +223,7 @@ function Register() {
         transition={{ duration: 0.35 }}
       >
         <div className="ks-register-header">
-          <span className="ks-section__eyebrow">Join KisanSetu</span>
+          <span className="ks-section__eyebrow">{t('auth.joinKisanSetu')}</span>
           <h1>{t('auth.chooseAccountType')}</h1>
           <p className="ks-section__subtitle">
             {t('auth.chooseAccountTypeDescription')}
@@ -207,7 +233,7 @@ function Register() {
         <div className="ks-roles-grid">
           {ROLES.map((role) => {
             const Icon = role.icon;
-            const title = t(`auth.${role.titleKey}`);
+            const title = t(`auth.${role.titleKey}`, role.id === 'fpo' ? 'FPO' : undefined);
             return (
               <motion.div
                 key={role.id}
@@ -221,7 +247,7 @@ function Register() {
                     <Icon size={20} aria-hidden="true" />
                     <span>{title}</span>
                   </h3>
-                  <p className="ks-role-card__desc">{t(`auth.${role.descriptionKey}`)}</p>
+                  <p className="ks-role-card__desc">{t(`auth.${role.descriptionKey}`, role.id === 'fpo' ? 'Collective supply, member farmers, and bulk buyer RFQs.' : undefined)}</p>
                   <Button variant="primary" onClick={() => handleSelectRole(role.id)}>
                     {t('auth.continueAsRole').replace('{role}', title)}
                   </Button>
@@ -232,7 +258,7 @@ function Register() {
         </div>
 
         <div className="ks-login-footer">
-          Already have an account? <Link to="/login">Login here</Link>
+          {t('auth.alreadyAccount')} <Link to="/login">{t('auth.signInNow')}</Link>
         </div>
       </motion.div>
     );
@@ -261,7 +287,13 @@ function Register() {
             <ErrorMessage message={successMsg} type="success" />
           )}
 
-          {selectedRole === 'bulk' ? (
+          {selectedRole === 'fpo' ? (
+            <div className="ks-reg-grid">
+              <Input id="reg-fpo-name" label={t('auth.fpoName')} value={form.fpoName} onChange={handleChange('fpoName')} error={errors.fpoName} />
+              <Input id="reg-fpo-registration" label={t('auth.registrationNumber')} value={form.registrationNumber} onChange={handleChange('registrationNumber')} error={errors.registrationNumber} />
+              <Input id="reg-fpo-members" label={t('auth.memberCount')} type="number" value={form.memberCount} onChange={handleChange('memberCount')} error={errors.memberCount} />
+            </div>
+          ) : selectedRole === 'bulk' ? (
             <div className="ks-reg-grid">
               <Input
                 id="reg-business-name"

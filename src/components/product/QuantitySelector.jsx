@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 import './QuantitySelector.css';
 
 const QuantitySelector = ({
@@ -12,6 +13,7 @@ const QuantitySelector = ({
   onChange,
   onQuantityChange
 }) => {
+  const { t } = useLanguage();
   const [internalQuantity, setInternalQuantity] = useState(initialQuantity);
   const isControlled = controlledQuantity !== undefined;
   const quantity = isControlled ? controlledQuantity : internalQuantity;
@@ -45,14 +47,14 @@ const QuantitySelector = ({
 
   return (
     <div className="quantity-selector">
-      <label className="quantity-label">Quantity</label>
+      <label className="quantity-label">{t('pages.product.quantity')}</label>
 
       <div className="quantity-controls">
         <button
           className="quantity-btn decrement"
           onClick={handleDecrement}
           disabled={quantity <= minimum}
-          aria-label="Decrease quantity"
+          aria-label={t('pages.product.decreaseQuantity')}
         >
           <Minus size={16} />
         </button>
@@ -65,14 +67,14 @@ const QuantitySelector = ({
           onBlur={handleBlur}
           min={minimum}
           max={maximum}
-          aria-label="Quantity"
+          aria-label={t('pages.product.quantity')}
         />
 
         <button
           className="quantity-btn increment"
           onClick={handleIncrement}
           disabled={quantity >= maximum}
-          aria-label="Increase quantity"
+          aria-label={t('pages.product.increaseQuantity')}
         >
           <Plus size={16} />
         </button>
@@ -83,14 +85,16 @@ const QuantitySelector = ({
       {maxQuantity < 100 && (
         <p className="stock-info">
           <span className={quantity >= maximum ? 'low-stock' : ''}>
-            {quantity >= maxQuantity ? 'Only' : 'Available'} {maxQuantity} {unit} in stock
+            {quantity >= maxQuantity
+              ? t('pages.product.onlyInStock').replace('{count}', String(maxQuantity)).replace('{unit}', unit)
+              : t('pages.product.availableInStock').replace('{count}', String(maxQuantity)).replace('{unit}', unit)}
           </span>
         </p>
       )}
 
       {pricePerUnit > 0 && (
         <div className="total-price">
-          Total: <strong>₹{totalPrice.toFixed(2)}</strong>
+          {t('pages.product.total')}: <strong>₹{totalPrice.toFixed(2)}</strong>
         </div>
       )}
     </div>

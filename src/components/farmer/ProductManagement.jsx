@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Edit2, Eye, Search, ToggleLeft, ToggleRight, Trash2, X } from 'lucide-react';
+import { Edit2, Eye, QrCode, Search, ToggleLeft, ToggleRight, Trash2, X } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import Button from '../ui/Button';
 import { applyProductImageFallback, getProductImageFallback } from '../../utils/productImageFallback';
+import { getTraceabilityId, getTraceabilityUrl } from '../../utils/traceability';
 
 const CATEGORIES = ['All', 'Vegetables', 'Fruits', 'Grains', 'Pulses', 'Spices', 'Dairy Products'];
 
@@ -150,6 +152,15 @@ function ProductManagement({
                       <button
                         type="button"
                         className="ks-fd-icon-btn"
+                        title="Download QR / Print label"
+                        aria-label={`Download QR label for ${product.name}`}
+                        onClick={() => setViewingProduct(product)}
+                      >
+                        <QrCode size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="ks-fd-icon-btn"
                         title="Edit Product"
                         aria-label={`Edit ${product.name}`}
                         onClick={() => onEdit(product)}
@@ -220,6 +231,35 @@ function ProductManagement({
               {viewingProduct.description && (
                 <p><strong>Description:</strong> {viewingProduct.description}</p>
               )}
+              <div style={{ marginTop: '12px', padding: '12px', border: '1px solid var(--color-border)', borderRadius: '10px', textAlign: 'center' }}>
+                <QRCodeSVG
+                  value={getTraceabilityUrl(viewingProduct.id)}
+                  size={132}
+                  level="M"
+                  marginSize={2}
+                  bgColor="#ffffff"
+                  fgColor="#174D32"
+                />
+                <p style={{ margin: '6px 0', fontSize: '0.78rem', wordBreak: 'break-all' }}>
+                  Traceability ID: <strong>{getTraceabilityId(viewingProduct.id)}</strong>
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const url = getTraceabilityUrl(viewingProduct.id);
+                    const win = window.open('', '_blank', 'width=420,height=520');
+                    if (win) {
+                      win.document.write(
+                        `<html><head><title>QR Label - ${viewingProduct.name}</title></head><body style="font-family:sans-serif;text-align:center;padding:24px;"><h2>${viewingProduct.name}</h2><p>${viewingProduct.location || ''}</p><p style="font-family:monospace;font-size:12px;word-break:break-all;">${url}</p><p>Trace ID: <strong>${getTraceabilityId(viewingProduct.id)}</strong></p><button onclick="window.print()" style="margin-top:12px;padding:8px 16px;">Print Label</button></body></html>`,
+                      );
+                      win.document.close();
+                    }
+                  }}
+                >
+                  Download QR / Print label
+                </Button>
+              </div>
             </div>
             </section>
         </div>

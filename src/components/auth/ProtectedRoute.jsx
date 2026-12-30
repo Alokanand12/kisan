@@ -29,6 +29,7 @@ export function ProtectedRoute({ children, allowedRoles, requireAuth = true }) {
           admin: '/admin',
           farmer: '/farmer-dashboard',
           bulk: '/customer-dashboard',
+          fpo: '/fpo-dashboard',
           customer: '/customer-dashboard',
         };
         return <Navigate to={dashboardPaths[user.role] || '/'} replace />;
@@ -51,6 +52,7 @@ export function PublicRoute({ children, redirectTo }) {
       admin: '/admin',
       farmer: '/farmer-dashboard',
       bulk: '/customer-dashboard',
+      fpo: '/fpo-dashboard',
       customer: '/customer-dashboard',
     };
     return <Navigate to={redirectTo || dashboardPaths[user.role] || '/'} replace />;

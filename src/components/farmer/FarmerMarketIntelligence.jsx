@@ -25,6 +25,8 @@ import { DEMAND_FORECAST_CROPS } from '../../data/ai/cropDemandData.js';
 import { MARKET_DEMAND_RECORDS } from '../../data/ai/marketDemandData.js';
 import { calculateFarmerEarnings, buildMarketCropAnalysis } from '../../services/ai/marketIntelligence.js';
 import { getStorageItem, setStorageItem } from '../../utils/storage.js';
+import { getAllDemandRecords } from '../../services/demandForecastDataService.js';
+import { getBestModelForecastForCrop } from '../../utils/forecastModels.js';
 import './FarmerMarketIntelligence.css';
 
 const DEFAULT_COSTS = {
@@ -107,7 +109,7 @@ function PriceTrendTooltip({ active, payload, label }) {
   );
 }
 
-function getRecommendation(crop, earnings) {
+function getRecommendation(crop, earnings, bestForecast) {
   if (!crop) {
     return 'Choose a crop to compare the sample mandi history with a direct-sale reference.';
   }
@@ -125,13 +127,16 @@ function getRecommendation(crop, earnings) {
     : crop.demandTrend.direction === 'decreasing'
       ? ` Sample demand is easing (${formatPercent(crop.demandTrend.changePercentage)} over the recent sample windows).`
       : '';
+  const modelNote = bestForecast?.weeklyDemand !== null && bestForecast?.weeklyDemand !== undefined
+    ? ` Best backtested model (${bestForecast.bestModel}) forecasts ${bestForecast.weeklyDemand.toLocaleString('en-IN')} ${crop.unit}/week demand.`
+    : '';
   const priceNote = crop.priceTrend.direction === 'increasing'
     ? ' Mandi sample prices are rising; consider checking the next observation before scheduling a large lot.'
     : crop.priceTrend.direction === 'decreasing'
       ? ' Mandi sample prices are easing; avoid relying on an old price when planning a sale.'
       : '';
 
-  return `${recommendation}${demandNote}${priceNote} These are planning signals from demo data, not a guaranteed sale or price forecast.`;
+  return `${recommendation}${demandNote}${modelNote}${priceNote} These are planning signals from demo data, not a guaranteed sale or price forecast.`;
 }
 
 export default function FarmerMarketIntelligence({
@@ -145,6 +150,17 @@ export default function FarmerMarketIntelligence({
     catalogProducts,
     farmerProducts,
   }), [catalogProducts, farmerProducts]);
+  const bestForecastByCrop = useMemo(() => {
+    let records = [];
+    try {
+      records = getAllDemandRecords();
+    } catch (caughtError) {
+      console.error('Farmer Market Intelligence forecast records could not be loaded:', caughtError);
+    }
+    return Object.fromEntries(DEMAND_FORECAST_CROPS.map((crop) => (
+      [crop.id, getBestModelForecastForCrop(crop.id, records, 7)]
+    )));
+  }, []);
   const [scenario, setScenario] = useState(
     () => getSavedScenario(farmerId, marketAnalysis),
   );
@@ -152,6 +168,7 @@ export default function FarmerMarketIntelligence({
 
   const selectedCrop = marketAnalysis.find((crop) => crop.id === scenario.selectedCropId)
     ?? marketAnalysis[0];
+  const bestForecast = bestForecastByCrop[selectedCrop?.id];
   const numericScenario = {
     quantity: scenario.quantity,
     mandiPrice: scenario.mandiPrice,
@@ -307,6 +324,11 @@ export default function FarmerMarketIntelligence({
             <span><i className="ks-market-intel__legend-dot ks-market-intel__legend-dot--price" /> Mandi sample price (₹/{selectedCrop?.unit})</span>
             <span><i className="ks-market-intel__legend-dot ks-market-intel__legend-dot--demand" /> Weekly demand sample ({selectedCrop?.unit})</span>
           </div>
+          {bestForecast?.weeklyDemand !== null && bestForecast?.weeklyDemand !== undefined && (
+            <p className="ks-market-intel__forecast-badge">
+              Best model ({bestForecast.bestModel}) forecast: {bestForecast.weeklyDemand.toLocaleString('en-IN')} {selectedCrop?.unit}/week · {bestForecast.accuracy}% accuracy
+            </p>
+          )}
           <div className="ks-market-intel__chart">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -419,7 +441,7 @@ export default function FarmerMarketIntelligence({
           <div>
             <span>FARMER-FRIENDLY GUIDANCE · DEMO</span>
             <h2>Better selling opportunity</h2>
-            <p>{getRecommendation(selectedCrop, earnings)}</p>
+            <p>{getRecommendation(selectedCrop, earnings, bestForecast)}</p>
           </div>
         </article>
         <article className="ks-market-intel__panel ks-market-intel__opportunity">

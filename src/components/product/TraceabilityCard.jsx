@@ -26,11 +26,14 @@ export default function TraceabilityCard({ product }) {
       <div className="ks-trace-card__copy">
         <span className="ks-special__eyebrow">{t('special.sampleOnly')}</span>
         <h2 id="ks-trace-card-title"><QrCode size={20} />{t('special.traceTitle')}</h2>
-        <p>{t('special.traceId')}: <strong>{traceId}</strong></p>
+        <div className="ks-trace-card__id-row">
+          <span className="ks-trace-card__id-label">{t('special.traceId')}:</span>
+          <strong className="ks-trace-card__id-value">{traceId}</strong>
+        </div>
         <p className="ks-trace-card__note">{t('special.scanQr')}</p>
         <div className="ks-trace-card__actions">
-          <Link to={traceUrl} className="ks-trace-card__link">{t('special.openTrace')}</Link>
-          <button type="button" className="ks-trace-card__copy" onClick={copyLink}><Copy size={15} />{t('special.copyLink')}</button>
+          <Link to={`/traceability/${traceId}`} className="ks-trace-card__link">{t('special.openTrace')}</Link>
+          <button type="button" className="ks-trace-card__copy-btn" onClick={copyLink}><Copy size={15} />{t('special.copyLink')}</button>
         </div>
         {message && <small className="ks-trace-card__message" role="status">{message}</small>}
       </div>

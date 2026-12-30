@@ -11,6 +11,9 @@ export const DEMO_ADMIN_ACCOUNT = {
 
 export function ensureDemoAdminAccount(users) {
   const accounts = Array.isArray(users) ? users : [];
+  if (accounts.some((account) => String(account?.role || '').toLowerCase() === 'admin')) {
+    return accounts;
+  }
   const demoEmail = DEMO_ADMIN_ACCOUNT.email.toLowerCase();
   const demoAdminExists = accounts.some((account) => (
     account

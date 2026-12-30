@@ -42,6 +42,15 @@ function LanguageSelector({ compact = false, inMobileMenu = false }) {
     setQuery('');
   };
 
+  if (compact || inMobileMenu) {
+    return (
+      <div className={`ks-language-selector ks-language-toggle ${inMobileMenu ? 'ks-language-selector--mobile' : ''}`} ref={rootRef}>
+        <button type="button" className={language === 'en' ? 'is-active' : ''} onClick={() => selectLanguage('en')} aria-pressed={language === 'en'}>EN</button>
+        <button type="button" className={language === 'hi' ? 'is-active' : ''} onClick={() => selectLanguage('hi')} aria-pressed={language === 'hi'}>हिंदी</button>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`ks-language-selector ${inMobileMenu ? 'ks-language-selector--mobile' : ''}`}

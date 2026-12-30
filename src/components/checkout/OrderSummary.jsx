@@ -16,11 +16,11 @@ const OrderSummary = ({ subtotal, delivery, discount, total, formattedSubtotal, 
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      <h2>Order Summary</h2>
+      <h2>{t('pages.checkout.orderSummary')}</h2>
 
       {/* Subtotal */}
       <div className="summary-item">
-        <span>Subtotal</span>
+        <span>{t('pages.checkout.subtotal')}</span>
         <span>{formattedSubtotal}</span>
       </div>
 
@@ -33,14 +33,14 @@ const OrderSummary = ({ subtotal, delivery, discount, total, formattedSubtotal, 
 
       {/* Delivery Charges */}
       <div className="summary-item">
-        <span>Delivery Charges</span>
+        <span>{t('pages.checkout.deliveryCharges')}</span>
         <span>₹{delivery}</span>
       </div>
 
       {/* Discount */}
       {discount > 0 ? (
         <div className="summary-item discount-item">
-          <span>Discount</span>
+          <span>{t('pages.checkout.discount')}</span>
           <span>-₹{discount}</span>
         </div>
       ) : (
@@ -49,7 +49,7 @@ const OrderSummary = ({ subtotal, delivery, discount, total, formattedSubtotal, 
 
       {/* Total */}
       <div className="summary-item final-item">
-        <span>Total</span>
+        <span>{t('pages.checkout.total')}</span>
         <span>{formattedTotal}</span>
       </div>
 
@@ -57,7 +57,7 @@ const OrderSummary = ({ subtotal, delivery, discount, total, formattedSubtotal, 
       {items && items.length > 0 ? (
         <div className="cart-count-info">
           <span>
-            <ShoppingCartPlus size={14} /> {items.reduce((count, item) => count + (item.quantity || 0), 0)} items
+            <ShoppingCartPlus size={14} /> {t('pages.checkout.items').replace('{count}', String(items.reduce((count, item) => count + (item.quantity || 0), 0)))}
           </span>
         </div>
       ) : null}

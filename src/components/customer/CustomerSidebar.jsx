@@ -13,6 +13,7 @@ import {
   PackageCheck,
   Settings,
   ShoppingBag,
+  ClipboardList,
   ShoppingBasket,
   Star,
   UserRound,
@@ -20,12 +21,14 @@ import {
 } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 const primaryLinks = [
   { name: 'Overview', path: '/customer-dashboard/overview', icon: Home, end: true },
   { name: 'Browse Marketplace', path: '/marketplace', icon: ShoppingBasket },
   { name: 'Smart Buyer Matching', path: '/customer-dashboard/smart-matching', icon: Handshake },
   { name: 'FPO & Bulk Procurement', path: '/customer-dashboard/fpo-procurement', icon: Building2, bulkOnly: true },
+  { name: 'Post Requirement', path: '/customer-dashboard/post-requirement', icon: ClipboardList, bulkOnly: true },
 ];
 
 const accountLinks = [
@@ -46,6 +49,7 @@ const utilityLinks = [
 ];
 
 export default function CustomerSidebar({ onToggle, isOpen = false }) {
+  const { t } = useLanguage();
   const { unreadCount } = useNotifications();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -64,7 +68,7 @@ export default function CustomerSidebar({ onToggle, isOpen = false }) {
         onClick={closeMenu}
       >
         <Icon size={18} aria-hidden="true" />
-        <span>{item.name}</span>
+        <span>{item.name === 'Overview' ? t('common.home') : item.name === 'Browse Marketplace' ? t('common.marketplace') : item.name === 'Smart Buyer Matching' ? t('pages.sidebar.smartMatching') : item.name === 'FPO & Bulk Procurement' ? t('pages.sidebar.fpoProcurement') : item.name === 'Post Requirement' ? t('pages.sidebar.postRequirement') : item.name === 'My Orders' ? t('common.myOrders') : item.name === 'Track Orders' ? t('common.orderTracking') : item.name === 'My Wishlist' ? t('common.wishlist') : item.name === 'Recently Viewed' ? t('pages.sidebar.recent') : item.name === 'Saved Addresses' ? t('common.addresses') : item.name === 'Spending Analytics' ? t('pages.sidebar.spending') : item.name === 'My Reviews' ? t('common.myReviews') : item.name === 'Notifications' ? t('common.notifications') : item.name === 'My Profile' ? t('common.myProfile') : item.name === 'Settings' ? t('common.settings') : item.name === 'Help & Support' ? t('common.helpSupport') : item.name}</span>
         {item.badge && unreadCount > 0 && (
           <span className="ks-cd-nav-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
         )}
@@ -87,17 +91,17 @@ export default function CustomerSidebar({ onToggle, isOpen = false }) {
         </button>
       </div>
 
-      <div className="ks-cd-sidebar__section-label">Workspace</div>
+      <div className="ks-cd-sidebar__section-label">{t('pages.sidebar.workspace')}</div>
       <nav className="ks-cd-sidebar-nav" aria-label="Main">
         {primaryLinks.filter((item) => !item.bulkOnly || user?.role === 'bulk').map(renderLink)}
       </nav>
 
-      <div className="ks-cd-sidebar__section-label">Your account</div>
+      <div className="ks-cd-sidebar__section-label">{t('pages.sidebar.account')}</div>
       <nav className="ks-cd-sidebar-nav" aria-label="Customer account">
         {accountLinks.map(renderLink)}
       </nav>
 
-      <div className="ks-cd-sidebar__section-label">Preferences</div>
+      <div className="ks-cd-sidebar__section-label">{t('pages.sidebar.preferences')}</div>
       <nav className="ks-cd-sidebar-nav" aria-label="Preferences">
         {utilityLinks.map(renderLink)}
       </nav>
@@ -105,7 +109,7 @@ export default function CustomerSidebar({ onToggle, isOpen = false }) {
       <div className="ks-cd-sidebar__footer">
         <div className="ks-cd-sidebar-user">
           <span className="ks-cd-avatar">{displayName.charAt(0).toUpperCase()}</span>
-          <span><strong>{displayName}</strong><small>Customer</small></span>
+          <span><strong>{displayName}</strong><small>{t('common.customer')}</small></span>
         </div>
         <button
           type="button"
@@ -116,7 +120,7 @@ export default function CustomerSidebar({ onToggle, isOpen = false }) {
           }}
         >
           <LogOut size={18} aria-hidden="true" />
-          <span>Log out</span>
+          <span>{t('common.logout')}</span>
         </button>
       </div>
     </aside>

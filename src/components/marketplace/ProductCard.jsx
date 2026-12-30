@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, MapPin, Scale, ShoppingCart, Star } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
-import { applyProductImageFallback } from '../../utils/productImageFallback';
+import { applyProductImageFallback, getProductImageSource } from '../../utils/productImageFallback';
 import { DEMO_BULK_PRICE_TIERS, getBulkTier, getBulkUnitPrice } from '../../utils/bulkPricing';
 
 const CATEGORY_KEYS = {
@@ -28,7 +28,7 @@ export function ProductCard({
   const price = Number(product.pricePerUnit ?? product.pricePerKg ?? product.price ?? 0);
   const unit = product.unit || 'kg';
   const location = [product.farmerVillage, product.location].filter(Boolean).join(', ');
-  const image = product.image || '';
+  const image = getProductImageSource(product.category, product.name, product.image);
   const stock = Number(product.quantity ?? product.stock ?? 0);
   const isAvailable =
     product.status?.toLowerCase() !== 'out of stock' &&
@@ -83,6 +83,7 @@ export function ProductCard({
             {product.seasonal && <span>{t('seasonal')}</span>}
           </div>
         )}
+        {product.fpoLot && <span className="ks-marketplace__fpo-badge">FPO Collective Lot</span>}
       </div>
 
       <div className="product-info ks-marketplace__card-content">

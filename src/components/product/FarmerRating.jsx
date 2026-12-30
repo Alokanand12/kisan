@@ -2,10 +2,12 @@ import { motion } from 'framer-motion';
 import { useContext } from 'react';
 import { Star, Award, Users, Truck, RotateCcw, CheckCircle, MapPin } from 'lucide-react';
 import { ReviewContext } from '../../context/ReviewContext';
+import { useLanguage } from '../../context/LanguageContext';
 import RatingStars from './RatingStars';
 import './FarmerRating.css';
 
 const FarmerRating = ({ farmerName, farmerLocation, productCount = 0 }) => {
+  const { t } = useLanguage();
   const { getFarmerAverageRating, getFarmerReviews } = useContext(ReviewContext);
   const farmerReviews = getFarmerReviews(farmerName);
   const { average, count } = getFarmerAverageRating(farmerName);
@@ -112,22 +114,22 @@ const FarmerRating = ({ farmerName, farmerLocation, productCount = 0 }) => {
         <div className="trust-item">
           <CheckCircle size={18} className="trust-icon" />
           <div>
-            <span className="trust-label">Verified Farmer</span>
-            <span className="trust-desc">Identity verified by KisanSetu</span>
+            <span className="trust-label">{t('pages.product.verifiedFarmer')}</span>
+            <span className="trust-desc">{t('pages.product.identityVerified')}</span>
           </div>
         </div>
         <div className="trust-item">
           <Truck size={18} className="trust-icon" />
           <div>
-            <span className="trust-label">Fast Shipping</span>
-            <span className="trust-desc">Ships within 24 hours</span>
+            <span className="trust-label">{t('pages.product.fastShipping')}</span>
+            <span className="trust-desc">{t('pages.product.ships24')}</span>
           </div>
         </div>
         <div className="trust-item">
           <RotateCcw size={18} className="trust-icon" />
           <div>
-            <span className="trust-label">Easy Returns</span>
-            <span className="trust-desc">7-day return policy</span>
+            <span className="trust-label">{t('pages.product.easyReturns')}</span>
+            <span className="trust-desc">{t('pages.product.returnPolicy')}</span>
           </div>
         </div>
       </div>

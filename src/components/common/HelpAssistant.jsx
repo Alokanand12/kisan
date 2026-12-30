@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Bot, MessageCircle, Send, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { acquireOverlayScrollLock } from '../../utils/overlayScrollLock';
 import './HelpAssistant.css';
 
 const QUICK_QUESTIONS = [
@@ -36,27 +37,70 @@ export default function HelpAssistant() {
   const messageEndRef = useRef(null);
   const containerRef = useRef(null);
 
+  const clearChatHistoryMarker = () => {
+    if (window.history.state?.kisanSetuChatbot) {
+      const nextState = { ...window.history.state };
+      delete nextState.kisanSetuChatbot;
+      window.history.replaceState(nextState, '', window.location.href);
+    }
+  };
+
+  const closeChat = () => {
+    setOpen(false);
+    clearChatHistoryMarker();
+  };
+  const closeChatViaHistory = () => {
+    setOpen(false);
+    if (window.history.state?.kisanSetuChatbot) {
+      window.history.back();
+    } else {
+      clearChatHistoryMarker();
+    }
+  };
+
   useEffect(() => {
     if (open) messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, open]);
 
   useEffect(() => {
     if (!open) return undefined;
+    const releaseScrollLock = acquireOverlayScrollLock();
+    window.dispatchEvent(new CustomEvent('ks-overlay-open', { detail: 'chatbot' }));
 
-    const handleOutsidePointerDown = (event) => {
-      if (!containerRef.current?.contains(event.target)) setOpen(false);
+    if (!window.history.state?.kisanSetuChatbot) {
+      window.history.pushState(
+        { ...window.history.state, kisanSetuChatbot: true },
+        '',
+        window.location.href,
+      );
+    }
+
+    const handleSystemBack = () => {
+      setOpen(false);
+      clearChatHistoryMarker();
     };
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') closeChatViaHistory();
     };
 
-    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    window.addEventListener('popstate', handleSystemBack);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('pointerdown', handleOutsidePointerDown);
+      window.removeEventListener('popstate', handleSystemBack);
       document.removeEventListener('keydown', handleKeyDown);
+      releaseScrollLock();
+      clearChatHistoryMarker();
     };
   }, [open]);
+
+  useEffect(() => {
+    const handleOtherOverlayOpen = (event) => {
+      if (event.detail !== 'chatbot') setOpen(false);
+    };
+
+    window.addEventListener('ks-overlay-open', handleOtherOverlayOpen);
+    return () => window.removeEventListener('ks-overlay-open', handleOtherOverlayOpen);
+  }, []);
 
   const send = (question, answerKey) => {
     const text = question.trim();
@@ -85,38 +129,49 @@ export default function HelpAssistant() {
   return createPortal(
     <div className="ks-help" ref={containerRef}>
       {open && (
-        <section className="ks-help__panel" role="dialog" aria-modal="false" aria-labelledby="ks-help-title">
-          <header className="ks-help__header">
-            <span className="ks-help__avatar"><Bot size={19} /></span>
-            <div><h2 id="ks-help-title">{t('special.helpTitle')}</h2><small>{t('special.assistant')} · {t('common.demonstration')}</small></div>
-            <button type="button" className="ks-help__close" onClick={() => setOpen(false)} aria-label={t('special.close')}><X size={18} /></button>
-          </header>
-          <div className="ks-help__messages" aria-live="polite">
-            {messages.map((message) => (
-              <article className={`ks-help__message ks-help__message--${message.role}`} key={message.id}>
-                <span>{message.role === 'user' ? t('special.user') : t('special.assistant')}</span>
-                <p>{message.text || t(`special.${message.key}`)}</p>
-                {message.to && <Link to={message.to} onClick={() => setOpen(false)}>{t('special.openPage')}</Link>}
-              </article>
-            ))}
-            <div ref={messageEndRef} />
-          </div>
-          <div className="ks-help__suggestions">
-            <small>{t('special.suggestedQuestions')}</small>
-            <div>{QUICK_QUESTIONS.map(([questionKey, answerKey]) => (
-              <button type="button" key={questionKey} onClick={() => send(t(`special.${questionKey}`), answerKey)}>{t(`special.${questionKey}`)}</button>
-            ))}</div>
-          </div>
-          <form className="ks-help__form" onSubmit={submit}>
-            <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t('special.helpPlaceholder')} aria-label={t('special.helpPlaceholder')} />
-            <button type="submit" disabled={!draft.trim()} aria-label={t('special.sendMessage')}><Send size={17} /></button>
-          </form>
-        </section>
+        <>
+          <button
+            type="button"
+            className="ks-help__backdrop"
+            onClick={closeChatViaHistory}
+            aria-label={t('special.close')}
+          />
+          <section className="ks-help__panel" role="dialog" aria-modal="true" aria-labelledby="ks-help-title">
+            <header className="ks-help__header">
+              <span className="ks-help__avatar"><Bot size={19} /></span>
+              <div><h2 id="ks-help-title">{t('special.helpTitle')}</h2><small>{t('special.assistant')} · {t('common.demonstration')}</small></div>
+              <button type="button" className="ks-help__close" onClick={closeChatViaHistory} aria-label={t('special.close')}><X size={18} /></button>
+            </header>
+            <div className="ks-help__messages" aria-live="polite">
+              {messages.map((message) => (
+                <article className={`ks-help__message ks-help__message--${message.role}`} key={message.id}>
+                  <span>{message.role === 'user' ? t('special.user') : t('special.assistant')}</span>
+                  <p>{message.text || t(`special.${message.key}`)}</p>
+                  {message.to && <Link to={message.to} onClick={closeChat}>{t('special.openPage')}</Link>}
+                </article>
+              ))}
+              <div ref={messageEndRef} />
+            </div>
+            <div className="ks-help__suggestions">
+              <small>{t('special.suggestedQuestions')}</small>
+              <div>{QUICK_QUESTIONS.map(([questionKey, answerKey]) => (
+                <button type="button" key={questionKey} onClick={() => send(t(`special.${questionKey}`), answerKey)}>{t(`special.${questionKey}`)}</button>
+              ))}</div>
+            </div>
+            <form className="ks-help__form" onSubmit={submit}>
+              <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t('special.helpPlaceholder')} aria-label={t('special.helpPlaceholder')} />
+              <button type="submit" disabled={!draft.trim()} aria-label={t('special.sendMessage')}><Send size={17} /></button>
+            </form>
+          </section>
+        </>
       )}
       <button
         type="button"
         className={`ks-help__launcher${open ? ' is-open' : ''}`}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (open) closeChatViaHistory();
+          else setOpen(true);
+        }}
         aria-expanded={open}
         aria-label={t('special.helpButton')}
       >

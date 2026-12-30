@@ -12,10 +12,12 @@ import hiMarketplace from '../locales/hi/marketplace';
 import hiMajor from '../locales/hi/major';
 import hiReview from '../locales/hi/review';
 import hiSpecial from '../locales/hi/special';
+import enPages from '../locales/en/pages';
+import hiPages from '../locales/hi/pages';
 
 export const translations = {
-  en: { common: enCommon, home: enHome, auth: enAuth, register: enAuth, marketplace: enMarketplace, major: enMajor, review: enReview, special: enSpecial },
-  hi: { common: hiCommon, home: hiHome, auth: hiAuth, register: hiAuth, marketplace: hiMarketplace, major: hiMajor, review: hiReview, special: hiSpecial },
+  en: { common: enCommon, home: enHome, auth: enAuth, register: enAuth, marketplace: enMarketplace, major: enMajor, review: enReview, special: enSpecial, pages: enPages },
+  hi: { common: hiCommon, home: hiHome, auth: hiAuth, register: hiAuth, marketplace: hiMarketplace, major: hiMajor, review: hiReview, special: hiSpecial, pages: hiPages },
 };
 
 export function getTranslationBundle(code) {

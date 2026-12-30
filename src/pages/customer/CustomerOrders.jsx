@@ -5,6 +5,7 @@ import {
   FileText,
   Package,
   Printer,
+  QrCode,
   Search,
   ShoppingCart,
   Truck,
@@ -19,6 +20,7 @@ import useCustomerOrders from '../../hooks/useCustomerOrders';
 import { getMinimumOrderQuantity } from '../../utils/bulkPricing';
 import { isCustomerOrder } from '../../utils/customerDashboardData';
 import { getStorageItem, setStorageItem } from '../../utils/storage';
+import { getTraceabilityId } from '../../utils/traceability';
 
 const currency = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const dateLabel = (value) => {
@@ -284,7 +286,18 @@ export default function CustomerOrders() {
                         <td>
                           <span className="ks-cd-table-product">
                             <span className="ks-cd-table-product__image"><OrderImage image={firstItem?.image} name={firstItem?.name || 'Product'} /></span>
-                            <span><strong>{firstItem?.name || 'Order items'}</strong><small>{order.items.length > 1 ? `+${order.items.length - 1} more item${order.items.length === 2 ? '' : 's'}` : `${firstItem?.quantity || 0} ${firstItem?.unit || 'kg'}`}</small></span>
+                            <span>
+                              <strong>{firstItem?.name || 'Order items'}</strong>
+                              <small>{order.items.length > 1 ? `+${order.items.length - 1} more item${order.items.length === 2 ? '' : 's'}` : `${firstItem?.quantity || 0} ${firstItem?.unit || 'kg'}`}</small>
+                              {firstItem?.id && (
+                                <Link
+                                  to={`/traceability/${getTraceabilityId(firstItem.id)}`}
+                                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', marginTop: '2px', color: 'var(--color-primary)' }}
+                                >
+                                  <QrCode size={12} aria-hidden="true" /> Scan to verify
+                                </Link>
+                              )}
+                            </span>
                           </span>
                         </td>
                         <td>{order.farmer}</td>

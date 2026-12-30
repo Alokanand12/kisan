@@ -37,12 +37,12 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
 
   const validate = () => {
     const nextErrors = {};
-    if (!validateRequired(formData.name)) nextErrors.name = t('register.fullNameRequired');
-    if (!validateRequired(formData.street)) nextErrors.street = 'Street address is required.';
-    if (!validateRequired(formData.city)) nextErrors.city = 'City is required.';
-    if (!validateRequired(formData.state)) nextErrors.state = t('register.stateRequired');
-    if (!validatePincode(formData.pincode)) nextErrors.pincode = 'Enter a valid 6-digit pincode.';
-    if (!validateMobile(formData.phone)) nextErrors.phone = t('register.invalidMobile');
+    if (!validateRequired(formData.name)) nextErrors.name = t('auth.fullNameRequired');
+    if (!validateRequired(formData.street)) nextErrors.street = t('pages.checkout.streetRequired');
+    if (!validateRequired(formData.city)) nextErrors.city = t('pages.checkout.cityRequired');
+    if (!validateRequired(formData.state)) nextErrors.state = t('auth.stateRequired');
+    if (!validatePincode(formData.pincode)) nextErrors.pincode = t('pages.checkout.pincodeInvalid');
+    if (!validateMobile(formData.phone)) nextErrors.phone = t('auth.invalidMobile');
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -106,11 +106,11 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
         >
-          <h3>{isEditing ? 'Edit Address' : 'Add New Address'}</h3>
+          <h3>{isEditing ? t('pages.checkout.editAddress') : t('pages.checkout.addNewAddress')}</h3>
           <button
             className="close-form-btn"
             onClick={onClose}
-            aria-label="Close form"
+            aria-label={t('pages.checkout.closeForm')}
           >
             <X size={20} />
           </button>
@@ -125,8 +125,8 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
             <div className="form-group">
               <Input
                 id="addr-name"
-                label="Full Name"
-                placeholder="e.g., John Doe"
+                label={t('pages.checkout.fullName')}
+                placeholder={t('pages.checkout.placeholderName')}
                 value={formData.name}
                 onChange={handleChange('name')}
                 error={errors.name}
@@ -135,10 +135,10 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
             </div>
 
             <div className="form-group">
-              <label>Address Type</label>
+              <label>{t('pages.checkout.addressType')}</label>
               <select name="type" value={formData.type} onChange={handleTypeChange}>
-                <option value="home">Home</option>
-                <option value="work">Work</option>
+                <option value="home">{t('pages.checkout.home')}</option>
+                <option value="work">{t('pages.checkout.work')}</option>
               </select>
             </div>
           </div>
@@ -147,8 +147,8 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
             <div className="form-group">
               <Input
                 id="addr-street"
-                label="Street Address"
-                placeholder="e.g., 123 Main Street"
+                label={t('pages.checkout.streetAddress')}
+                placeholder={t('pages.checkout.placeholderStreet')}
                 value={formData.street}
                 onChange={handleChange('street')}
                 error={errors.street}
@@ -159,8 +159,8 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
             <div className="form-group">
               <Input
                 id="addr-city"
-                label="City"
-                placeholder="e.g., Bangalore"
+                label={t('pages.checkout.city')}
+                placeholder={t('pages.checkout.placeholderCity')}
                 value={formData.city}
                 onChange={handleChange('city')}
                 error={errors.city}
@@ -173,8 +173,8 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
             <div className="form-group">
               <Input
                 id="addr-state"
-                label="State"
-                placeholder="e.g., Karnataka"
+                label={t('pages.checkout.state')}
+                placeholder={t('pages.checkout.placeholderState')}
                 value={formData.state}
                 onChange={handleChange('state')}
                 error={errors.state}
@@ -185,8 +185,8 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
             <div className="form-group">
               <Input
                 id="addr-pincode"
-                label="Pincode"
-                placeholder="e.g., 560001"
+                label={t('pages.checkout.pincode')}
+                placeholder={t('pages.checkout.placeholderPincode')}
                 value={formData.pincode}
                 onChange={handleChange('pincode')}
                 error={errors.pincode}
@@ -199,9 +199,9 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
             <div className="form-group">
               <Input
                 id="addr-phone"
-                label="Phone Number"
+                label={t('pages.checkout.phoneNumber')}
                 type="tel"
-                placeholder="e.g., 9876543210"
+                placeholder={t('pages.checkout.placeholderPhone')}
                 value={formData.phone}
                 onChange={handleChange('phone')}
                 error={errors.phone}
@@ -212,10 +212,10 @@ const AddAddressForm = ({ showForm, onClose, onAddressAdd }) => {
 
           <div className="form-actions">
             <Button type="submit" variant="primary">
-              {isEditing ? 'Update Address' : 'Add Address'}
+              {isEditing ? t('pages.checkout.updateAddress') : t('pages.checkout.addAddress')}
             </Button>
             <Button type="button" variant="outline" onClick={onClose} disabled={isEditing}>
-              Cancel
+              {t('pages.checkout.cancel')}
             </Button>
           </div>
         </form>

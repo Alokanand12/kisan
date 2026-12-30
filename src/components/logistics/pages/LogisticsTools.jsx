@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Component, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
@@ -9,10 +9,13 @@ import {
   Package,
   Plus,
   Route,
+  Sparkles,
   Truck,
   X,
   XCircle,
 } from 'lucide-react';
+import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 import { useLogistics } from '../../../context/LogisticsContext';
 import {
   estimateRouteDistanceKm,
@@ -23,8 +26,8 @@ import {
 import {
   calculateSmartRouteEstimate,
   DEMO_ROUTE_VEHICLES,
-  suggestEfficientStopOrder,
 } from '../../../utils/smartRoutePlanning';
+import { optimizeRouteWithComparison } from '../../../utils/routeOptimizer';
 import './LogisticsTools.css';
 
 const TIMELINE_STAGES = [
@@ -466,7 +469,25 @@ function getShipmentMapStop(shipment) {
   };
 }
 
-function RouteMap({ origin, candidateStops, selectedStopIds, routeStops, pickupCity, onToggleStop }) {
+class MapErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+function SchematicRouteMap({ origin, candidateStops, selectedStopIds, routeStops, pickupCity, onToggleStop }) {
   const mapLocations = [
     ...LOGISTICS_SAMPLE_LOCATIONS,
     ...candidateStops,
@@ -556,6 +577,136 @@ function RouteMap({ origin, candidateStops, selectedStopIds, routeStops, pickupC
   );
 }
 
+function RouteMap({
+  origin,
+  candidateStops,
+  sampleHubs,
+  selectedStopIds,
+  routeStops,
+  unoptimizedStops,
+  pickupCity,
+  onToggleStop,
+}) {
+  const [tileFailed, setTileFailed] = useState(false);
+  const center = [Number(origin?.lat) || 20.5937, Number(origin?.lng) || 78.9629];
+  const optimizedPositions = [origin, ...routeStops]
+    .filter((pt) => pt && Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lng)))
+    .map((pt) => [Number(pt.lat), Number(pt.lng)]);
+  const unoptimizedPositions = [origin, ...(unoptimizedStops || [])]
+    .filter((pt) => pt && Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lng)))
+    .map((pt) => [Number(pt.lat), Number(pt.lng)]);
+
+  const allMarkers = [...candidateStops, ...(sampleHubs || [])];
+  const fallback = (
+    <SchematicRouteMap
+      origin={origin}
+      candidateStops={candidateStops}
+      selectedStopIds={selectedStopIds}
+      routeStops={routeStops}
+      pickupCity={pickupCity}
+      onToggleStop={onToggleStop}
+    />
+  );
+
+  if (tileFailed) {
+    return (
+      <div>
+        <p className="logistics-tools__inline-warning" style={{ marginBottom: '0.65rem' }}>
+          OpenStreetMap tiles could not load in this browser; showing coordinate plot fallback.
+        </p>
+        {fallback}
+      </div>
+    );
+  }
+
+  return (
+    <MapErrorBoundary fallback={fallback}>
+      <div className="logistics-tools__leaflet-wrap" aria-label="OpenStreetMap route optimization map">
+        <MapContainer
+          key={`${center[0]}-${center[1]}`}
+          center={center}
+          zoom={5}
+          scrollWheelZoom={false}
+          className="logistics-tools__leaflet-map"
+        >
+          <TileLayer
+            attribution="&copy; OpenStreetMap contributors"
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            eventHandlers={{
+              tileerror: () => setTileFailed(true),
+            }}
+          />
+          {unoptimizedPositions.length > 1 && (
+            <Polyline
+              positions={unoptimizedPositions}
+              pathOptions={{ color: '#E9A23B', weight: 3, dashArray: '6 6', opacity: 0.85 }}
+            />
+          )}
+          {optimizedPositions.length > 1 && (
+            <Polyline
+              positions={optimizedPositions}
+              pathOptions={{ color: '#174D32', weight: 4, opacity: 0.95 }}
+            />
+          )}
+          {allMarkers.map((stop) => {
+            const isSelected = selectedStopIds.includes(stop.id);
+            const seqIndex = routeStops.findIndex((item) => item.id === stop.id);
+            return (
+              <CircleMarker
+                key={stop.id}
+                center={[Number(stop.lat), Number(stop.lng)]}
+                radius={isSelected ? 9 : 6}
+                pathOptions={{
+                  color: isSelected ? '#174D32' : '#6B756D',
+                  fillColor: isSelected ? '#2E7D50' : '#E8F2E9',
+                  fillOpacity: 0.92,
+                  weight: 2,
+                }}
+                eventHandlers={{
+                  click: () => onToggleStop(stop.id),
+                }}
+              >
+                <Tooltip direction="top" offset={[0, -6]}>
+                  {seqIndex >= 0 ? `#${seqIndex + 1} · ` : ''}{stop.city} ({stop.weightKg} kg)
+                </Tooltip>
+                <Popup>
+                  <strong>{stop.label}</strong>
+                  <br />
+                  {stop.city}{stop.state ? `, ${stop.state}` : ''} · {stop.weightKg} kg
+                  <br />
+                  <button
+                    type="button"
+                    className="logistics-tools__text-button"
+                    onClick={() => onToggleStop(stop.id)}
+                  >
+                    {isSelected ? 'Remove stop' : 'Add stop'}
+                  </button>
+                </Popup>
+              </CircleMarker>
+            );
+          })}
+          {origin && (
+            <CircleMarker
+              center={[Number(origin.lat), Number(origin.lng)]}
+              radius={10}
+              pathOptions={{ color: '#9e6208', fillColor: '#E9A23B', fillOpacity: 0.95, weight: 2 }}
+            >
+              <Tooltip permanent direction="top" offset={[0, -8]}>
+                Pickup: {pickupCity}
+              </Tooltip>
+            </CircleMarker>
+          )}
+        </MapContainer>
+        <div className="logistics-tools__map-legend" aria-label="Map legend">
+          <span><i className="is-pickup" /> Pickup origin</span>
+          <span><i className="is-delivery" /> Optimized route (#1, #2…)</span>
+          <span><i className="is-available" /> Dashed: un-optimized order · Click pins to toggle</span>
+        </div>
+      </div>
+    </MapErrorBoundary>
+  );
+}
+
 function getSavedStopLabels(stops = []) {
   return stops.map((stop) => (typeof stop === 'string' ? stop : stop?.city || stop?.label || 'Stop')).join(', ');
 }
@@ -570,7 +721,9 @@ export function RouteManagement() {
   } = useLogistics();
   const [pickupCity, setPickupCity] = useState(LOGISTICS_SAMPLE_LOCATIONS[0].city);
   const [vehicleId, setVehicleId] = useState('van');
-  const [selectedStopIds, setSelectedStopIds] = useState([]);
+  const [selectedStopIds, setSelectedStopIds] = useState(() =>
+    LOGISTICS_SAMPLE_LOCATIONS.slice(1, 5).map((loc) => `sample:${loc.city}`),
+  );
   const [stopOrder, setStopOrder] = useState([]);
   const [sampleCity, setSampleCity] = useState('');
   const [dispatchDate, setDispatchDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -579,28 +732,29 @@ export function RouteManagement() {
     .filter((shipment) => !['delivered', 'cancelled', 'failed', 'returned'].includes(shipment.status))
     .map(getShipmentMapStop)
     .filter((stop) => stop && stop.weightKg > 0), [shipments]);
-  const selectedSampleStops = useMemo(() => LOGISTICS_SAMPLE_LOCATIONS
-    .filter((location) => selectedStopIds.includes(`sample:${location.city}`))
+  const sampleHubStops = useMemo(() => LOGISTICS_SAMPLE_LOCATIONS
+    .filter((location) => location.city !== pickupCity)
     .map((location) => ({
       ...location,
       id: `sample:${location.city}`,
-      label: `Sample drop · ${location.city}`,
+      label: `Agri Hub · ${location.city}`,
       sourceType: 'sample',
       weightKg: 20,
-    })), [selectedStopIds]);
-  const allStops = useMemo(() => [...candidateShipments, ...selectedSampleStops], [
+    })), [pickupCity]);
+  const allStops = useMemo(() => [...candidateShipments, ...sampleHubStops], [
     candidateShipments,
-    selectedSampleStops,
+    sampleHubStops,
   ]);
   const selectedStops = useMemo(() => allStops.filter((stop) => selectedStopIds.includes(stop.id)), [
     allStops,
     selectedStopIds,
   ]);
   const origin = LOGISTICS_SAMPLE_LOCATIONS.find((location) => location.city === pickupCity);
-  const suggestedStops = useMemo(() => suggestEfficientStopOrder(origin, selectedStops), [
-    origin,
-    selectedStops,
-  ]);
+  const optimization = useMemo(
+    () => optimizeRouteWithComparison({ origin, stops: selectedStops, vehicleId }),
+    [origin, selectedStops, vehicleId],
+  );
+  const suggestedStops = optimization.optimizedStops;
   const orderedStops = useMemo(() => {
     if (stopOrder.length !== selectedStops.length
       || !stopOrder.every((id) => selectedStopIds.includes(id))) return suggestedStops;
@@ -703,33 +857,75 @@ export function RouteManagement() {
     <section className="logistics-tools">
       <div className="logistics-tools__page-header">
         <div>
-          <p className="logistics-tools__eyebrow">Route planning</p>
+          <p className="logistics-tools__eyebrow">AI Route Optimization · PS 26033</p>
           <h1>Route management</h1>
-          <p>Build a multi-stop delivery route from sample shipment locations.</p>
+          <p>Select multiple pickup/delivery stops and optimize the sequence with Haversine distances.</p>
         </div>
-        <span className="logistics-tools__demo-label">SAMPLE ROUTE · NO LIVE TRAFFIC</span>
+        <span className="logistics-tools__demo-label">Algorithm: Nearest Neighbour + 2-opt</span>
       </div>
+
+      <div className="logistics-tools__algo-banner" role="note">
+        <Sparkles size={18} aria-hidden="true" />
+        <div>
+          <strong>Algorithm: Nearest Neighbour + 2-opt</strong>
+          <p>
+            Builds an initial tour by always visiting the nearest unvisited delivery point (Nearest Neighbour), then iteratively reverses crossing sub-segments (2-opt local search) to minimize total Haversine distance, travel time, and fuel cost.
+          </p>
+        </div>
+      </div>
+
+      {optimization.valid && (
+        <article className="logistics-tools__panel logistics-tools__comparison-card" aria-label="Optimized vs un-optimized route comparison">
+          <div className="logistics-tools__panel-heading">
+            <div>
+              <h2>Optimized vs. Un-optimized Route Comparison</h2>
+              <p>Comparing your selected order against Nearest Neighbour + 2-opt across {selectedStops.length} stop{selectedStops.length === 1 ? '' : 's'}.</p>
+            </div>
+            <span className="logistics-tools__saved-badge">
+              {optimization.distanceSavedPercent}% distance saved ({optimization.distanceSavedKm} km)
+            </span>
+          </div>
+          <div className="logistics-tools__comparison-grid">
+            <div className="logistics-tools__comparison-box">
+              <small>Un-optimized (Selection Order)</small>
+              <strong>{optimization.unoptimized.distanceKm} km</strong>
+              <span>{optimization.unoptimized.estimatedTimeHours} hrs · ₹{optimization.unoptimized.fuelCostInr} fuel est.</span>
+            </div>
+            <div className="logistics-tools__comparison-box is-optimized">
+              <small>Optimized (Nearest Neighbour + 2-opt)</small>
+              <strong>{optimization.optimized.distanceKm} km</strong>
+              <span>{optimization.optimized.estimatedTimeHours} hrs · ₹{optimization.optimized.fuelCostInr} fuel est.</span>
+            </div>
+            <div className="logistics-tools__comparison-box is-savings">
+              <small>Net Savings</small>
+              <strong>{optimization.distanceSavedPercent}% distance saved</strong>
+              <span>{optimization.timeSavedHours} hrs faster · ₹{optimization.fuelSavedInr} fuel saved</span>
+            </div>
+          </div>
+        </article>
+      )}
+
       <div className="logistics-tools__route-planner">
         <article className="logistics-tools__panel logistics-tools__route-map-panel">
           <div className="logistics-tools__panel-heading">
             <div>
-              <h2>Interactive sample location map</h2>
-              <p>Click a shipment pin to add or remove its delivery stop.</p>
+              <h2>OpenStreetMap &amp; Route Visualizer</h2>
+              <p>Solid green line = optimized route. Click any marker to add or remove a stop.</p>
             </div>
-            <span className="logistics-tools__map-badge">Coordinates only</span>
+            <span className="logistics-tools__map-badge">Leaflet + OSM</span>
           </div>
           <RouteMap
             origin={origin}
             candidateStops={candidateShipments}
+            sampleHubs={sampleHubStops}
             selectedStopIds={selectedStopIds}
             routeStops={orderedStops}
+            unoptimizedStops={optimization.unoptimizedStops}
             pickupCity={pickupCity}
             onToggleStop={toggleStop}
           />
           <p className="logistics-tools__footnote">
-            Schematic geographic plot of sample coordinates—not a road map, live GPS feed, or live-traffic optimizer.
-            Distance estimates use straight-line coordinates with a 1.22 illustrative road-distance factor.
-            Totals end at the last delivery stop and do not include a return leg.
+            Haversine distance optimization over sample coordinates. OpenStreetMap tiles are used for visual context with an automatic coordinate plot fallback if offline.
           </p>
         </article>
 
@@ -792,6 +988,26 @@ export function RouteManagement() {
             ) : (
               <p className="logistics-tools__footnote">No active shipments with usable sample coordinates.</p>
             )}
+            <div className="logistics-tools__subheading">
+              <h3>Sample Agri Hubs (Multi-select)</h3>
+              <span>{sampleHubStops.length} hubs</span>
+            </div>
+            <div className="logistics-tools__shipment-stop-list">
+              {sampleHubStops.map((stop) => (
+                <label className="logistics-tools__shipment-stop" key={stop.id}>
+                  <input
+                    type="checkbox"
+                    checked={selectedStopIds.includes(stop.id)}
+                    onChange={() => toggleStop(stop.id)}
+                  />
+                  <span>
+                    <strong>{stop.label}</strong>
+                    <small>{stop.city}, {stop.state} · {stop.weightKg} kg</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+
             <div className="logistics-tools__add-sample-stop">
               <label>
                 Add a sample delivery location
@@ -824,7 +1040,7 @@ export function RouteManagement() {
                 type="button"
                 disabled={!selectedStops.length}
                 onClick={() => {
-                  setStopOrder(suggestEfficientStopOrder(origin, selectedStops).map((stop) => stop.id));
+                  setStopOrder(optimizeRouteWithComparison({ origin, stops: selectedStops, vehicleId }).optimizedStops.map((stop) => stop.id));
                   setMessage('');
                 }}
               >

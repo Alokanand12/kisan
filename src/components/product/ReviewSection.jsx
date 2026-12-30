@@ -100,7 +100,7 @@ const ReviewSection = ({ product, farmerName, farmerLocation, productCount }) =>
         </div>
 
         {/* Tabs Navigation */}
-        <div className="review-tabs" role="tablist" aria-label="Review sections">
+        <div className="review-tabs" role="tablist" aria-label={t('pages.product.reviewSections')}>
           <button
             role="tab"
             aria-selected={activeTab === 'reviews'}

@@ -1,4 +1,7 @@
 import {
+  useMemo,
+} from 'react';
+import {
   Bar,
   BarChart,
   CartesianGrid,
@@ -61,16 +64,28 @@ export default function DemandChart({
   selectedCropId,
   historicalChartData,
   comparableForecasts,
+  modelComparison,
 }) {
   const unit = forecast?.unit ?? selectedCrop?.unit ?? 'units';
   const freshnessStatus = forecast?.freshness?.status;
   const chartNote = freshnessStatus === 'stale'
-    ? 'No forecast is shown because the latest valid observation is stale. Add current observations to calculate a future outlook.'
+    ? 'Historical sample forecast shown from the best backtested model. The latest observation is stale, so this is not a current live-market outlook.'
     : freshnessStatus === 'aging'
       ? `Forecast dates begin after ${forecast.asOfDate}. The estimate extrapolates from an observation ${forecast.observationAgeDays} days old and is directional only.`
       : forecast?.forecastDateRange
         ? `Forecast dates: ${forecast.forecastDateRange.startDate} to ${forecast.forecastDateRange.endDate}. The forecast uses the latest valid weekly observation.`
         : 'A forecast will appear when at least two valid observations are available and the latest data is not stale.';
+  const backtestChartData = useMemo(() => {
+    const data = historicalChartData.map((item) => ({ ...item }));
+    const result = modelComparison?.bestResult;
+    result?.testDates?.forEach((historyIndex, predictionIndex) => {
+      if (data[historyIndex]) {
+        data[historyIndex].backtestActual = result.testActuals[predictionIndex];
+        data[historyIndex].backtestPredicted = result.predictions[predictionIndex];
+      }
+    });
+    return data;
+  }, [historicalChartData, modelComparison]);
 
   return (
     <section className="demand-intelligence__chart-grid" aria-label="Demand charts">
@@ -90,7 +105,7 @@ export default function DemandChart({
         {historicalChartData.length ? (
           <div className="demand-intelligence__chart">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={historicalChartData} margin={{ top: 10, right: 12, left: -12, bottom: 4 }}>
+              <LineChart data={backtestChartData} margin={{ top: 10, right: 12, left: -12, bottom: 4 }}>
                 <CartesianGrid stroke="var(--color-chart-grid)" strokeDasharray="4 5" vertical={false} />
                 <XAxis
                   dataKey="date"
@@ -117,6 +132,24 @@ export default function DemandChart({
                   strokeWidth={2.5}
                   dot={{ r: 3, fill: 'var(--color-surface)', strokeWidth: 2 }}
                   activeDot={{ r: 5 }}
+                  connectNulls
+                />
+                <Line
+                  type="monotone"
+                  name="Backtest actual"
+                  dataKey="backtestActual"
+                  stroke="#64748b"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  connectNulls
+                />
+                <Line
+                  type="monotone"
+                  name="Best model predicted"
+                  dataKey="backtestPredicted"
+                  stroke="#f97316"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
                   connectNulls
                 />
                 <Line

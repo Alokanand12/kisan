@@ -3,9 +3,11 @@ import { User, MapPin, Truck, Award, ArrowRight, Store } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useContext } from 'react';
 import { ProductContext } from '../../context/ProductContext';
+import { useLanguage } from '../../context/LanguageContext';
 import './FarmerInfoCard.css';
 
 const FarmerInfoCard = ({ farmerName, location, farmerId, productCount }) => {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const { products } = useContext(ProductContext);
 
@@ -17,7 +19,8 @@ const FarmerInfoCard = ({ farmerName, location, farmerId, productCount }) => {
   };
 
   const formatLocation = (loc) => {
-    const parts = loc.split(', ');
+    const parts = String(loc || '').split(', ');
+    if (!parts[0]) return { village: t('pages.product.locationUnavailable'), district: '', state: '' };
     if (parts.length >= 3) {
       return { village: parts[0], district: parts[1], state: parts[2] };
     }
@@ -53,21 +56,21 @@ const FarmerInfoCard = ({ farmerName, location, farmerId, productCount }) => {
           <Truck size={18} />
           <div>
             <span className="stat-value">{productCountDisplay}</span>
-            <span className="stat-label">Products</span>
+            <span className="stat-label">{t('pages.product.products')}</span>
           </div>
         </div>
         <div className="stat">
           <Award size={18} />
           <div>
-            <span className="stat-value">Verified</span>
-            <span className="stat-label">Farmer</span>
+            <span className="stat-value">{t('pages.product.verified')}</span>
+            <span className="stat-label">{t('pages.product.farmer')}</span>
           </div>
         </div>
         <div className="stat">
           <Store size={18} />
           <div>
-            <span className="stat-value">Direct</span>
-            <span className="stat-label">From Farm</span>
+            <span className="stat-value">{t('pages.product.direct')}</span>
+            <span className="stat-label">{t('pages.product.fromFarm')}</span>
           </div>
         </div>
       </div>
@@ -77,7 +80,7 @@ const FarmerInfoCard = ({ farmerName, location, farmerId, productCount }) => {
         onClick={handleViewFarmerProducts}
       >
         <ArrowRight size={16} />
-        View Farmer's Products
+        {t('pages.product.viewFarmerProducts')}
       </button>
     </motion.div>
   );

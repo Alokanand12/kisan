@@ -20,6 +20,15 @@ export default function ForecastExplanation({ forecast }) {
         </div>
       </div>
       <div className="demand-intelligence__explanation-details">
+        <p>
+          Models compared: Moving Average, Exponential Smoothing, and Linear Regression.
+          The last 20-30% of history is held out as a test set; MAE and MAPE are calculated
+          for each model, and the lowest-error model becomes the Best model.
+        </p>
+        <p>
+          Data is demo/historical sample data from local sample records and browser-stored
+          demo observations, not live market data.
+        </p>
         <p>{explanation?.method}</p>
         <div className="demand-intelligence__explanation-metrics">
           <span>Weighted observations <b>{weights.length}</b></span>

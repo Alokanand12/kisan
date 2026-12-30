@@ -5,6 +5,7 @@ import {
   Brain,
   Calculator,
   Handshake,
+  ClipboardList,
   IndianRupee,
   LineChart,
   Boxes,
@@ -18,6 +19,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 const MENU_ITEMS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -30,6 +32,7 @@ const MENU_ITEMS = [
   { id: 'ai-insights', label: 'AI Selling Assistant', icon: Brain },
   { id: 'market-intelligence', label: 'Market Intelligence & Profit', icon: LineChart },
   { id: 'smart-matching', label: 'Smart Buyer Matching', icon: Handshake },
+  { id: 'rfq-inbox', label: 'RFQ Inbox', icon: ClipboardList },
   { id: 'profit-calculator', label: 'Profit Calculator', icon: Calculator },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'My Profile', icon: User },
@@ -44,6 +47,7 @@ function FarmerSidebar({
   mobileOpen,
   onCloseMobile,
 }) {
+  const { t } = useLanguage();
   return (
     <>
       {mobileOpen && (
@@ -91,7 +95,7 @@ function FarmerSidebar({
                 }}
               >
                 <Icon size={18} aria-hidden="true" />
-                <span>{item.label}</span>
+                <span>{item.id === 'overview' ? t('common.home') : item.id === 'products' ? t('common.myProducts') : item.id === 'add-product' ? t('common.addProduct') : item.id === 'orders' ? t('common.ordersReceived') : item.id === 'inventory' ? 'Inventory' : item.id === 'analytics' ? t('common.analytics') : item.id === 'earnings' ? t('common.earnings') : item.id === 'notifications' ? t('common.notifications') : item.id === 'profile' ? t('common.profile') : item.id === 'settings' ? t('common.settings') : item.label}</span>
                 {item.id === 'notifications' && unreadCount > 0 && (
                   <span className="ks-fd-nav-badge">{unreadCount}</span>
                 )}

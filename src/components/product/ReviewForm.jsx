@@ -49,7 +49,7 @@ const ReviewForm = ({ productId, productName, farmerName, onClose, onSubmitted }
     // Check if user already reviewed this product
     if (hasUserReviewed(productId, user.id, user.email)) {
       addNotification({
-        title: 'Already Reviewed',
+        title: t('review.alreadyReviewedTitle'),
         message: 'You have already reviewed this product',
         type: 'warning',
       });
@@ -139,7 +139,7 @@ const ReviewForm = ({ productId, productName, farmerName, onClose, onSubmitted }
           onClick={setRating}
           size={32}
           className="rating-input"
-          aria-label="Select rating"
+          aria-label={t('pages.product.selectRating')}
         />
         {errors.rating && <ErrorMessage message={errors.rating} type="error" />}
       </div>
